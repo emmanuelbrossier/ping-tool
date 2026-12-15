@@ -45,7 +45,7 @@ export function LossReport({ targets, focusMs, intervalMs }: { targets: Target[]
   }
 
   return (
-    <section className="rounded-xl border border-line bg-surface p-4">
+    <section>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex items-center gap-2">
           <GitCompare className="size-4 text-signal" aria-hidden="true" />
