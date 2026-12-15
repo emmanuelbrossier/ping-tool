@@ -1,15 +1,16 @@
 import { create } from "zustand";
-import { MAX_TARGETS, normalizeHost } from "./hosts";
+import { PROBE_LIMIT, normalizeHost } from "./hosts";
 import type { HopResult, PathMode, ProbeMethod, ProbeResult, PathResult } from "./probe-types";
 import type { Sample } from "./stats";
 
-const STORAGE_KEY = "tracegrid.v1";
+const STORAGE_KEY = "tracegrid.v2";
 const MAX_SAMPLES = 900;
 
 export type Target = {
   id: string;
   host: string;
   running: boolean;
+  inReport: boolean;
   ip: string | null;
   method: ProbeMethod | null;
   port: number | null;
@@ -21,10 +22,11 @@ export type Target = {
 };
 
 type Persisted = {
-  targets: Array<Pick<Target, "id" | "host" | "running">>;
+  targets: Array<Pick<Target, "id" | "host" | "running" | "inReport">>;
   selectedId: string | null;
   intervalMs: number;
   focusMs: number;
+  capacity: number;
 };
 
 type MonitorState = {
@@ -32,6 +34,7 @@ type MonitorState = {
   selectedId: string | null;
   intervalMs: number;
   focusMs: number;
+  capacity: number;
   hydrated: boolean;
   hydrate: () => void;
   addTarget: (raw: string) => string | null;
@@ -40,15 +43,24 @@ type MonitorState = {
   select: (id: string) => void;
   setIntervalMs: (intervalMs: number) => void;
   setFocusMs: (focusMs: number) => void;
+  setCapacity: (capacity: number) => void;
+  toggleReport: (id: string) => void;
+  setAllReport: (included: boolean) => void;
   applyProbes: (results: ProbeResult[]) => void;
   applyPaths: (results: PathResult[]) => void;
 };
+
+function clampCapacity(value: number | undefined): number {
+  if (typeof value !== "number" || !Number.isFinite(value)) return 10;
+  return Math.min(PROBE_LIMIT, Math.max(1, Math.round(value)));
+}
 
 function blankTarget(host: string): Target {
   return {
     id: crypto.randomUUID(),
     host,
     running: true,
+    inReport: true,
     ip: null,
     method: null,
     port: null,
@@ -63,10 +75,11 @@ function blankTarget(host: string): Target {
 function persist(state: MonitorState) {
   if (typeof window === "undefined") return;
   const payload: Persisted = {
-    targets: state.targets.map(({ id, host, running }) => ({ id, host, running })),
+    targets: state.targets.map(({ id, host, running, inReport }) => ({ id, host, running, inReport })),
     selectedId: state.selectedId,
     intervalMs: state.intervalMs,
     focusMs: state.focusMs,
+    capacity: state.capacity,
   };
   window.localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
 }
@@ -76,20 +89,23 @@ export const useMonitor = create<MonitorState>((set, get) => ({
   selectedId: null,
   intervalMs: 2000,
   focusMs: 5 * 60 * 1000,
+  capacity: 10,
   hydrated: false,
   hydrate: () => {
     if (get().hydrated || typeof window === "undefined") return;
     try {
-      const raw = window.localStorage.getItem(STORAGE_KEY);
+      const raw =
+        window.localStorage.getItem(STORAGE_KEY) ?? window.localStorage.getItem("tracegrid.v1");
       if (!raw) {
         set({ hydrated: true });
         return;
       }
       const saved = JSON.parse(raw) as Persisted;
-      const targets = (saved.targets ?? []).slice(0, MAX_TARGETS).map((item) => ({
+      const targets = (saved.targets ?? []).slice(0, PROBE_LIMIT).map((item) => ({
         ...blankTarget(item.host),
         id: item.id || crypto.randomUUID(),
         running: item.running !== false,
+        inReport: item.inReport !== false,
       }));
       const selectedId = targets.some((target) => target.id === saved.selectedId)
         ? saved.selectedId
@@ -99,6 +115,7 @@ export const useMonitor = create<MonitorState>((set, get) => ({
         selectedId,
         intervalMs: saved.intervalMs || 2000,
         focusMs: typeof saved.focusMs === "number" ? saved.focusMs : 5 * 60 * 1000,
+        capacity: clampCapacity(saved.capacity),
         hydrated: true,
       });
     } catch {
@@ -112,8 +129,8 @@ export const useMonitor = create<MonitorState>((set, get) => ({
     } catch (error) {
       return error instanceof Error ? error.message : "Hôte invalide.";
     }
-    const { targets } = get();
-    if (targets.length >= MAX_TARGETS) return `${MAX_TARGETS} cibles maximum.`;
+    const { targets, capacity } = get();
+    if (targets.length >= capacity) return `${capacity} cibles : augmentez le nombre pour en ajouter.`;
     if (targets.some((target) => target.host === host)) return "Cette cible est déjà suivie.";
     const target = blankTarget(host);
     set({ targets: [...targets, target], selectedId: target.id });
@@ -141,6 +158,22 @@ export const useMonitor = create<MonitorState>((set, get) => ({
   },
   setFocusMs: (focusMs) => {
     set({ focusMs });
+    persist(get());
+  },
+  setCapacity: (value) => {
+    set({ capacity: clampCapacity(value) });
+    persist(get());
+  },
+  toggleReport: (id) => {
+    set({
+      targets: get().targets.map((target) =>
+        target.id === id ? { ...target, inReport: !target.inReport } : target,
+      ),
+    });
+    persist(get());
+  },
+  setAllReport: (included) => {
+    set({ targets: get().targets.map((target) => ({ ...target, inReport: included })) });
     persist(get());
   },
   applyProbes: (results) => {

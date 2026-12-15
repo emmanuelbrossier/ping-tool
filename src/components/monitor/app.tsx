@@ -2,9 +2,10 @@ import { useEffect, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { Activity, Pause, Play, Plus, Radio, Route, Trash2 } from "lucide-react";
 import { discoverPaths, probeTargets } from "@/lib/probe.functions";
-import { MAX_TARGETS } from "@/lib/hosts";
+import { PROBE_LIMIT } from "@/lib/hosts";
 import { useMonitor, type Target } from "@/lib/monitor-store";
 import { formatMs, formatPct, summarize } from "@/lib/stats";
+import { LossReport } from "./report";
 import { TimelineChart } from "./timeline";
 
 const INTERVALS = [
@@ -61,6 +62,8 @@ export function MonitorApp() {
   const selectedId = useMonitor((state) => state.selectedId);
   const intervalMs = useMonitor((state) => state.intervalMs);
   const focusMs = useMonitor((state) => state.focusMs);
+  const capacity = useMonitor((state) => state.capacity);
+  const setCapacity = useMonitor((state) => state.setCapacity);
   const addTarget = useMonitor((state) => state.addTarget);
   const removeTarget = useMonitor((state) => state.removeTarget);
   const toggle = useMonitor((state) => state.toggle);
@@ -81,7 +84,12 @@ export function MonitorApp() {
       const started = Date.now();
       if (running.length) {
         try {
-          const results = await probe({ data: { hosts: running.map((target) => target.host) } });
+          const hosts = running.map((target) => target.host);
+          const results = [];
+          for (let index = 0; index < hosts.length; index += 20) {
+            const part = await probe({ data: { hosts: hosts.slice(index, index + 20) } });
+            results.push(...part);
+          }
           if (alive) useMonitor.getState().applyProbes(results);
         } catch {
           /* next tick retries */
@@ -111,7 +119,11 @@ export function MonitorApp() {
         .map((target) => target.host);
       if (!hosts.length) return;
       try {
-        const paths = await discover({ data: { hosts } });
+        const paths = [];
+        for (let index = 0; index < hosts.length; index += 20) {
+          const part = await discover({ data: { hosts: hosts.slice(index, index + 20) } });
+          paths.push(...part);
+        }
         if (alive && discovering.current === ticket) useMonitor.getState().applyPaths(paths);
       } catch {
         /* path is optional */
@@ -144,8 +156,8 @@ export function MonitorApp() {
           </div>
           <h1 className="mt-1 text-2xl font-semibold tracking-tight">Latence et pertes</h1>
           <p className="mt-1 max-w-xl text-sm text-muted">
-            Jusqu’à {MAX_TARGETS} cibles en parallèle. Les mesures partent du serveur de l’application.
-            Le traceroute s’active là où il est installé ; sinon seule la destination est suivie.
+            Le nombre de cibles se règle ici, jusqu’à {PROBE_LIMIT}. Les mesures partent du serveur de
+            l’application. Le traceroute s’active là où il est installé.
           </p>
         </div>
         <div className="flex flex-col gap-2">
@@ -175,6 +187,18 @@ export function MonitorApp() {
               </button>
             ))}
           </fieldset>
+          <label className="flex h-11 items-center gap-2 self-start rounded-full border border-line px-3 text-sm">
+            <span className="text-muted">Nombre</span>
+            <input
+              type="number"
+              min={1}
+              max={PROBE_LIMIT}
+              value={capacity}
+              aria-label="Nombre de cibles"
+              onChange={(event) => setCapacity(Number(event.target.value))}
+              className="w-14 bg-transparent font-mono text-fg outline-none"
+            />
+          </label>
         </div>
       </header>
 
@@ -222,7 +246,8 @@ export function MonitorApp() {
             ))}
           </div>
           <p className="font-mono text-xs text-muted">
-            {targets.length} / {MAX_TARGETS} cibles
+            {targets.length} / {capacity} cibles
+            {targets.length > capacity ? " — retirez-en ou augmentez le nombre" : ""}
           </p>
           <ul className="flex flex-col gap-2">
             {targets.map((target) => {
@@ -338,6 +363,7 @@ export function MonitorApp() {
           )}
         </section>
       </div>
+      {targets.length ? <LossReport targets={targets} focusMs={focusMs} intervalMs={intervalMs} /> : null}
     </main>
   );
 }

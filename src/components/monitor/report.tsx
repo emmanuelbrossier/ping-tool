@@ -1,0 +1,175 @@
+import { Download, GitCompare } from "lucide-react";
+import {
+  alignBuckets,
+  interpret,
+  lossIncidents,
+  scopeLabel,
+  type Series,
+} from "@/lib/correlation";
+import { downloadText, exportNames, timelineCsv, timelineHtml } from "@/lib/export-report";
+import { useMonitor, type Target } from "@/lib/monitor-store";
+
+export function LossReport({ targets, focusMs, intervalMs }: { targets: Target[]; focusMs: number; intervalMs: number }) {
+  const toggleReport = useMonitor((state) => state.toggleReport);
+  const setAllReport = useMonitor((state) => state.setAllReport);
+  const chosen = targets.filter((target) => target.inReport);
+  const series: Series[] = chosen.map((target) => ({ host: target.host, samples: target.samples }));
+  const buckets = alignBuckets(series, focusMs, intervalMs);
+  const incidents = lossIncidents(buckets, intervalMs);
+  const summary = interpret(incidents);
+  const isolated = incidents.filter((incident) => incident.scope === "isolee").length;
+  const simultaneous = incidents.filter((incident) => incident.scope === "simultanee").length;
+  const partial = incidents.filter((incident) => incident.scope === "partielle").length;
+
+  function exportCsv() {
+    const names = exportNames();
+    downloadText(names.csv, "text/csv;charset=utf-8", timelineCsv(series, focusMs, intervalMs));
+  }
+
+  function exportHtml() {
+    const names = exportNames();
+    downloadText(
+      names.html,
+      "text/html;charset=utf-8",
+      timelineHtml(series, focusMs, intervalMs, incidents, summary),
+    );
+  }
+
+  return (
+    <section className="rounded-xl border border-line bg-surface p-4">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="flex items-center gap-2">
+          <GitCompare className="size-4 text-signal" aria-hidden="true" />
+          <h2 className="text-sm font-medium">Rapport entre cibles</h2>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <button type="button" onClick={exportHtml} disabled={!chosen.length} className={exportButton(true)}>
+            <Download className="size-4" aria-hidden="true" />
+            Rapport HTML
+          </button>
+          <button type="button" onClick={exportCsv} disabled={!chosen.length} className={exportButton(false)}>
+            CSV
+          </button>
+        </div>
+      </div>
+      <p className="mt-2 max-w-3xl text-sm text-muted">
+        Cochez les cibles à superposer. Une perte isolée, pendant que les autres répondent, incrimine
+        plutôt le port, le câble ou l’équipement. Une perte simultanée pointe vers un tronçon commun.
+      </p>
+      <div className="mt-3 flex flex-wrap items-center gap-2">
+        <button type="button" onClick={() => setAllReport(true)} className="h-11 rounded-full border border-line px-3 text-sm text-muted">
+          Toutes
+        </button>
+        <button type="button" onClick={() => setAllReport(false)} className="h-11 rounded-full border border-line px-3 text-sm text-muted">
+          Aucune
+        </button>
+        {targets.map((target) => (
+          <label key={target.id} className="inline-flex h-11 items-center gap-2 rounded-full border border-line px-3 text-sm">
+            <input
+              type="checkbox"
+              checked={target.inReport}
+              onChange={() => toggleReport(target.id)}
+              className="size-4 accent-signal"
+            />
+            {target.host}
+          </label>
+        ))}
+      </div>
+
+      {chosen.length < 2 ? (
+        <p className="mt-4 text-sm text-muted">Choisissez au moins deux cibles pour distinguer une panne isolée d’une panne commune.</p>
+      ) : (
+        <>
+          <dl className="mt-4 grid grid-cols-3 gap-3">
+            <Count label="Isolées" value={isolated} hot={isolated > 0} />
+            <Count label="Partielles" value={partial} hot={partial > 0} />
+            <Count label="Simultanées" value={simultaneous} hot={simultaneous > 0} />
+          </dl>
+          <p className="mt-3 text-sm">{summary}</p>
+          <LossLanes series={series} focusMs={focusMs} />
+          <ul className="mt-4 flex flex-col gap-2">
+            {incidents.length === 0 ? (
+              <li className="text-sm text-muted">Aucun épisode de perte dans cette fenêtre.</li>
+            ) : (
+              incidents
+                .slice()
+                .reverse()
+                .map((incident) => (
+                  <li key={`${incident.start}-${incident.scope}`} className="rounded-lg border border-line px-3 py-2 text-sm">
+                    <span className="font-medium text-loss">{scopeLabel(incident.scope)}</span>
+                    <span className="font-mono text-muted">
+                      {" "}
+                      · {formatClock(incident.start)} – {formatClock(incident.end)}
+                    </span>
+                    <p>
+                      En perte : {incident.losers.join(", ")}
+                      {incident.healthy.length ? ` · toujours OK : ${incident.healthy.join(", ")}` : ""}
+                    </p>
+                  </li>
+                ))
+            )}
+          </ul>
+        </>
+      )}
+    </section>
+  );
+}
+
+function exportButton(primary: boolean): string {
+  return `inline-flex h-11 items-center gap-2 rounded-xl px-3 text-sm disabled:opacity-40 ${
+    primary ? "bg-signal font-medium text-bg" : "border border-line text-fg"
+  }`;
+}
+
+function Count({ label, value, hot }: { label: string; value: number; hot: boolean }) {
+  return (
+    <div>
+      <dt className="text-xs text-muted">{label}</dt>
+      <dd className={`font-mono text-lg ${hot ? "text-loss" : "text-fg"}`}>{value}</dd>
+    </div>
+  );
+}
+
+function LossLanes({ series, focusMs }: { series: Series[]; focusMs: number }) {
+  const now = Date.now();
+  const times = series.flatMap((serie) => serie.samples.map((sample) => sample.t));
+  if (times.length < 2) return <p className="mt-4 text-sm text-muted">Pas encore assez de mesures pour superposer.</p>;
+  const start = focusMs === 0 ? Math.min(...times) : Math.max(Math.min(...times), now - focusMs);
+  const end = Math.max(...times, now);
+  const span = Math.max(1, end - start);
+  const width = 640;
+
+  return (
+    <div className="mt-4 flex flex-col gap-2">
+      {series.map((serie) => (
+        <div key={serie.host} className="flex items-center gap-2">
+          <p className="w-24 shrink-0 truncate font-mono text-xs text-muted sm:w-36">{serie.host}</p>
+          <svg viewBox={`0 0 ${width} 18`} className="h-5 w-full" role="img" aria-label={`Pertes de ${serie.host}`}>
+            {serie.samples
+              .filter((sample) => sample.t >= start)
+              .map((sample) => {
+                const x = ((sample.t - start) / span) * (width - 4);
+                return (
+                  <rect
+                    key={`${serie.host}-${sample.t}`}
+                    x={x}
+                    y={sample.loss ? 2 : 7}
+                    width="3"
+                    height={sample.loss ? 14 : 4}
+                    fill={sample.loss ? "var(--color-loss)" : "var(--color-signal)"}
+                  />
+                );
+              })}
+          </svg>
+        </div>
+      ))}
+      <p className="font-mono text-xs text-muted">
+        <span className="text-signal">trait vert</span> réponse · <span className="text-loss">barre rouge</span> perte
+      </p>
+    </div>
+  );
+}
+
+function formatClock(time: number): string {
+  return new Date(time).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+}

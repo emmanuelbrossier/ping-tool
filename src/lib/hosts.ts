@@ -6,7 +6,7 @@ const METADATA_HOSTS = new Set([
   "metadata.google.internal.",
 ]);
 
-export const MAX_TARGETS = 10;
+export const PROBE_LIMIT = 100;
 
 export function parseIpv4(host: string): [number, number, number, number] | null {
   const match = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(host);
@@ -49,8 +49,8 @@ export function assertHosts(hosts: string[]): string[] {
   if (!Array.isArray(hosts) || hosts.length === 0) {
     throw new Error("Aucune cible à mesurer.");
   }
-  if (hosts.length > MAX_TARGETS) {
-    throw new Error(`${MAX_TARGETS} cibles maximum.`);
+  if (hosts.length > PROBE_LIMIT) {
+    throw new Error(`${PROBE_LIMIT} cibles maximum par mesure.`);
   }
   const seen = new Set<string>();
   const cleaned: string[] = [];

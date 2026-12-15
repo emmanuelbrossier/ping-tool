@@ -4,10 +4,11 @@ Surveillance réseau, jusqu'à 10 cibles en parallèle : latence, pertes de paqu
 
 ## Fonctions
 
-- Suivi continu (1 s, 2 s ou 5 s) avec graphique de latence et marqueurs de perte
-- Résumé : actuelle, moyenne, min, max, pertes, gigue
+- Suivi continu (1 s, 2 s ou 5 s). Le nombre de cibles se choisit, jusqu'à 100
+- Graphique de latence, avec les pertes marquées
+- Rapport entre les cibles choisies : perte isolée, partielle ou simultanée
+- Export CSV et HTML de la chronologie superposée, pertes mises en évidence
 - Découverte de chemin via `traceroute`, `tracepath` ou `tracert` quand l'outil est installé
-- Sans ICMP, repli sur une sonde TCP (port 443, puis 80)
 
 Les mesures partent de la machine qui exécute le serveur, pas du navigateur.
 Sur Windows, `ping` et `tracert` sont utilisés automatiquement s'ils répondent.
