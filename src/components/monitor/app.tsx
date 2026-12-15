@@ -15,11 +15,15 @@ const INTERVALS = [
 ];
 
 const WINDOWS = [
-  { label: "1 min", value: 60 * 1000 },
   { label: "5 min", value: 5 * 60 * 1000 },
   { label: "10 min", value: 10 * 60 * 1000 },
-  { label: "Session", value: 0 },
+  { label: "30 min", value: 30 * 60 * 1000 },
+  { label: "1 h", value: 60 * 60 * 1000 },
+  { label: "2 h", value: 2 * 60 * 60 * 1000 },
 ];
+
+const MIN_FOCUS_MS = 60 * 1000;
+const MAX_FOCUS_MS = 24 * 60 * 60 * 1000;
 
 const PRESETS = [
   { host: "1.1.1.1", label: "Cloudflare" },
@@ -72,6 +76,7 @@ export function MonitorApp() {
   const setFocusMs = useMonitor((state) => state.setFocusMs);
   const [draft, setDraft] = useState("");
   const [formError, setFormError] = useState<string | null>(null);
+  const [customUnit, setCustomUnit] = useState<"min" | "h">("min");
   const discovering = useRef(0);
 
   useEffect(() => {
@@ -137,6 +142,15 @@ export function MonitorApp() {
     };
   }, [discover, hostKey]);
 
+  const customFocus = !WINDOWS.some((item) => item.value === focusMs);
+  const customAmount = customUnit === "h" ? Math.max(1, Math.round(focusMs / (60 * 60 * 1000))) : Math.max(1, Math.round(focusMs / (60 * 1000)));
+
+  function applyCustom(amount: number, unit: "min" | "h") {
+    if (!Number.isFinite(amount) || amount <= 0) return;
+    const ms = unit === "h" ? amount * 60 * 60 * 1000 : amount * 60 * 1000;
+    setFocusMs(Math.min(MAX_FOCUS_MS, Math.max(MIN_FOCUS_MS, Math.round(ms))));
+  }
+
   const selected = targets.find((target) => target.id === selectedId) ?? null;
   const summary = selected ? summarize(selected.samples, focusMs) : null;
 
@@ -186,6 +200,42 @@ export function MonitorApp() {
                 {item.label}
               </button>
             ))}
+            <button
+              type="button"
+              onClick={() => {
+                if (!customFocus) applyCustom(15, "min");
+              }}
+              className={chip(customFocus)}
+            >
+              Personnalisée
+            </button>
+            {customFocus ? (
+              <label className="flex h-11 items-center gap-2 rounded-full border border-line px-3 text-sm">
+                <input
+                  type="number"
+                  min={1}
+                  max={customUnit === "h" ? 24 : 1440}
+                  value={customAmount}
+                  aria-label="Durée personnalisée"
+                  onChange={(event) => applyCustom(Number(event.target.value), customUnit)}
+                  className="w-14 bg-transparent font-mono text-fg outline-none"
+                />
+                <select
+                  value={customUnit}
+                  aria-label="Unité de durée"
+                  onChange={(event) => {
+                    const unit = event.target.value === "h" ? "h" : "min";
+                    setCustomUnit(unit);
+                    const amount = unit === "h" ? Math.max(1, Math.round(focusMs / (60 * 60 * 1000))) : Math.max(1, Math.round(focusMs / (60 * 1000)));
+                    applyCustom(amount, unit);
+                  }}
+                  className="bg-transparent text-fg outline-none"
+                >
+                  <option value="min">min</option>
+                  <option value="h">h</option>
+                </select>
+              </label>
+            ) : null}
           </fieldset>
           <label className="flex h-11 items-center gap-2 self-start rounded-full border border-line px-3 text-sm">
             <span className="text-muted">Nombre</span>

@@ -4,7 +4,7 @@ import type { HopResult, PathMode, ProbeMethod, ProbeResult, PathResult } from "
 import type { Sample } from "./stats";
 
 const STORAGE_KEY = "tracegrid.v2";
-const MAX_SAMPLES = 900;
+const MAX_SAMPLES = 90_000;
 
 export type Target = {
   id: string;
@@ -53,6 +53,16 @@ type MonitorState = {
 function clampCapacity(value: number | undefined): number {
   if (typeof value !== "number" || !Number.isFinite(value)) return 10;
   return Math.min(PROBE_LIMIT, Math.max(1, Math.round(value)));
+}
+
+function normalizeFocus(value: number | undefined): number {
+  if (typeof value !== "number" || !Number.isFinite(value) || value < 60 * 1000) return 5 * 60 * 1000;
+  return Math.min(24 * 60 * 60 * 1000, Math.round(value));
+}
+
+function keepCount(intervalMs: number, focusMs: number): number {
+  const windowMs = Math.min(Math.max(focusMs, 5 * 60 * 1000), 24 * 60 * 60 * 1000);
+  return Math.min(MAX_SAMPLES, Math.ceil(windowMs / Math.max(intervalMs, 250)) + 120);
 }
 
 function blankTarget(host: string): Target {
@@ -114,7 +124,7 @@ export const useMonitor = create<MonitorState>((set, get) => ({
         targets,
         selectedId,
         intervalMs: saved.intervalMs || 2000,
-        focusMs: typeof saved.focusMs === "number" ? saved.focusMs : 5 * 60 * 1000,
+        focusMs: normalizeFocus(saved.focusMs),
         capacity: clampCapacity(saved.capacity),
         hydrated: true,
       });
@@ -189,7 +199,7 @@ export const useMonitor = create<MonitorState>((set, get) => ({
           method: result.method,
           port: result.port,
           error: result.error,
-          samples: [...target.samples, sample].slice(-MAX_SAMPLES),
+          samples: [...target.samples, sample].slice(-keepCount(get().intervalMs, get().focusMs)),
         };
       }),
     });
