@@ -76,7 +76,7 @@ function sameHosts(current: Set<string>, next: string[]): boolean {
 }
 
 export function lossIncidents(buckets: Bucket[], bucketMs: number): Incident[] {
-  const gap = Math.max(1000, bucketMs) * 1.5;
+  const gap = Math.max(1000, bucketMs) * 3;
   const incidents: Incident[] = [];
   let open: {
     start: number;

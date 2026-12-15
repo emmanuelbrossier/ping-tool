@@ -17,6 +17,7 @@ export function LossReport({ targets, focusMs, intervalMs }: { targets: Target[]
   const buckets = alignBuckets(series, focusMs, intervalMs);
   const incidents = lossIncidents(buckets, intervalMs);
   const summary = interpret(incidents);
+  const shown = incidents.slice(-12).reverse();
   const isolated = incidents.filter((incident) => incident.scope === "isolee").length;
   const simultaneous = incidents.filter((incident) => incident.scope === "simultanee").length;
   const partial = incidents.filter((incident) => incident.scope === "partielle").length;
@@ -95,28 +96,30 @@ export function LossReport({ targets, focusMs, intervalMs }: { targets: Target[]
           </dl>
           <p className="mt-3 text-sm">{summary}</p>
           <LossLanes series={series} focusMs={focusMs} />
-          <ul className="mt-4 flex flex-col gap-2">
-            {incidents.length === 0 ? (
+          <ul className="mt-4 flex max-h-80 flex-col gap-2 overflow-y-auto">
+            {shown.length === 0 ? (
               <li className="text-sm text-muted">Aucun épisode de perte dans cette fenêtre.</li>
             ) : (
-              incidents
-                .slice()
-                .reverse()
-                .map((incident) => (
-                  <li key={`${incident.start}-${incident.scope}`} className="rounded-lg border border-line px-3 py-2 text-sm">
-                    <span className="font-medium text-loss">{scopeLabel(incident.scope)}</span>
-                    <span className="font-mono text-muted">
-                      {" "}
-                      · {formatClock(incident.start)} – {formatClock(incident.end)}
-                    </span>
-                    <p>
-                      En perte : {incident.losers.join(", ")}
-                      {incident.healthy.length ? ` · toujours OK : ${incident.healthy.join(", ")}` : ""}
-                    </p>
-                  </li>
-                ))
+              shown.map((incident) => (
+                <li key={`${incident.start}-${incident.end}-${incident.scope}`} className="rounded-lg border border-line px-3 py-2 text-sm">
+                  <span className="font-medium text-loss">{scopeLabel(incident.scope)}</span>
+                  <span className="font-mono text-muted">
+                    {" "}
+                    · {formatClock(incident.start)} – {formatClock(incident.end)}
+                  </span>
+                  <p>
+                    En perte : {incident.losers.join(", ")}
+                    {incident.healthy.length ? ` · toujours OK : ${incident.healthy.join(", ")}` : ""}
+                  </p>
+                </li>
+              ))
             )}
           </ul>
+          {incidents.length > shown.length ? (
+            <p className="mt-2 text-sm text-muted">
+              {shown.length} derniers épisodes sur {incidents.length}. L’historique complet est dans l’export HTML ou CSV.
+            </p>
+          ) : null}
         </>
       )}
     </section>
@@ -146,31 +149,40 @@ function LossLanes({ series, focusMs }: { series: Series[]; focusMs: number }) {
   const end = Math.max(...times, now);
   const span = Math.max(1, end - start);
   const width = 640;
+  const columns = 180;
+  const columnWidth = width / columns;
 
   return (
     <div className="mt-4 flex flex-col gap-2">
-      {series.map((serie) => (
-        <div key={serie.host} className="flex items-center gap-2">
-          <p className="w-24 shrink-0 truncate font-mono text-xs text-muted sm:w-36">{serie.host}</p>
-          <svg viewBox={`0 0 ${width} 18`} className="h-5 w-full" role="img" aria-label={`Pertes de ${serie.host}`}>
-            {serie.samples
-              .filter((sample) => sample.t >= start)
-              .map((sample) => {
-                const x = ((sample.t - start) / span) * (width - 4);
+      {series.map((serie) => {
+        const bins = Array.from({ length: columns }, () => ({ loss: false, ok: false }));
+        for (const sample of serie.samples) {
+          if (sample.t < start) continue;
+          const index = Math.min(columns - 1, Math.max(0, Math.floor(((sample.t - start) / span) * columns)));
+          if (sample.loss) bins[index].loss = true;
+          else bins[index].ok = true;
+        }
+        return (
+          <div key={serie.host} className="flex items-center gap-2">
+            <p className="w-24 shrink-0 truncate font-mono text-xs text-muted sm:w-36">{serie.host}</p>
+            <svg viewBox={`0 0 ${width} 18`} className="h-5 w-full" role="img" aria-label={`Pertes de ${serie.host}`}>
+              {bins.map((bin, index) => {
+                if (!bin.loss && !bin.ok) return null;
                 return (
                   <rect
-                    key={`${serie.host}-${sample.t}`}
-                    x={x}
-                    y={sample.loss ? 2 : 7}
-                    width="3"
-                    height={sample.loss ? 14 : 4}
-                    fill={sample.loss ? "var(--color-loss)" : "var(--color-signal)"}
+                    key={index}
+                    x={index * columnWidth}
+                    y={bin.loss ? 2 : 7}
+                    width={Math.max(1, columnWidth - 0.4)}
+                    height={bin.loss ? 14 : 4}
+                    fill={bin.loss ? "var(--color-loss)" : "var(--color-signal)"}
                   />
                 );
               })}
-          </svg>
-        </div>
-      ))}
+            </svg>
+          </div>
+        );
+      })}
       <p className="font-mono text-xs text-muted">
         <span className="text-signal">trait vert</span> réponse · <span className="text-loss">barre rouge</span> perte
       </p>
