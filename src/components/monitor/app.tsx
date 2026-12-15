@@ -173,115 +173,132 @@ export function MonitorApp() {
 
   return (
     <main className="mx-auto flex min-h-screen max-w-6xl flex-col gap-4 p-4 lg:p-6">
-      <header className="flex flex-col gap-4 border-b border-line pb-4 lg:flex-row lg:items-end lg:justify-between">
-        <div>
-          <div className="flex items-center gap-2 text-signal">
-            <Activity className="size-5" aria-hidden="true" />
-            <p className="font-mono text-xs tracking-widest uppercase">Tracegrid</p>
+      <header className="flex flex-col gap-4">
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <div className="flex items-center gap-2 text-signal">
+              <Activity className="size-5 shrink-0" aria-hidden="true" />
+              <p className="font-mono text-xs tracking-widest uppercase">Tracegrid</p>
+            </div>
+            <h1 className="mt-1 text-2xl font-semibold tracking-tight">Latence et pertes</h1>
+            <p className="mt-1 max-w-2xl text-sm text-muted">
+              {import.meta.env.VITE_DESKTOP === "1"
+                ? `Jusqu’à ${PROBE_LIMIT} cibles, mesurées depuis ce PC. Ping ICMP et tracert sont utilisés dès qu’ils sont disponibles.`
+                : `Le nombre de cibles se règle ici, jusqu’à ${PROBE_LIMIT}. Les mesures partent du serveur de l’application. Le traceroute s’active là où il est installé.`}
+            </p>
+            {import.meta.env.VITE_DESKTOP === "1" ? null : (
+              <a href="/telecharger" className="mt-2 inline-flex text-sm text-signal underline">
+                Télécharger le programme Windows
+              </a>
+            )}
           </div>
-          <h1 className="mt-1 text-2xl font-semibold tracking-tight">Latence et pertes</h1>
-          <p className="mt-1 max-w-xl text-sm text-muted">
-            {import.meta.env.VITE_DESKTOP === "1"
-              ? `Jusqu’à ${PROBE_LIMIT} cibles, mesurées depuis ce PC. Ping ICMP et tracert sont utilisés dès qu’ils sont disponibles.`
-              : `Le nombre de cibles se règle ici, jusqu’à ${PROBE_LIMIT}. Les mesures partent du serveur de l’application. Le traceroute s’active là où il est installé.`}
-          </p>
-          {import.meta.env.VITE_DESKTOP === "1" ? null : (
-            <a href="/telecharger" className="mt-3 inline-flex text-sm text-signal underline">
-              Télécharger le programme Windows
-            </a>
-          )}
-        </div>
-        <div className="flex flex-col gap-2">
-          <fieldset className="flex flex-wrap gap-2">
+          <fieldset className="shrink-0">
             <legend className="sr-only">Thème</legend>
-            <button type="button" onClick={() => setTheme("dark")} className={chip(theme === "dark")}>
-              Foncé
-            </button>
-            <button type="button" onClick={() => setTheme("light")} className={chip(theme === "light")}>
-              Clair
-            </button>
-          </fieldset>
-          <fieldset className="flex flex-wrap gap-2">
-            <legend className="sr-only">Intervalle</legend>
-            {INTERVALS.map((item) => (
-              <button
-                key={item.value}
-                type="button"
-                onClick={() => setIntervalMs(item.value)}
-                className={chip(intervalMs === item.value)}
-              >
-                {item.label}
+            <div className="flex rounded-full border border-line p-1">
+              <button type="button" onClick={() => setTheme("dark")} className={segment(theme === "dark")}>
+                Foncé
               </button>
-            ))}
-          </fieldset>
-          <fieldset className="flex flex-wrap gap-2">
-            <legend className="sr-only">Fenêtre</legend>
-            {WINDOWS.map((item) => (
-              <button
-                key={item.label}
-                type="button"
-                onClick={() => setFocusMs(item.value)}
-                className={chip(focusMs === item.value)}
-              >
-                {item.label}
+              <button type="button" onClick={() => setTheme("light")} className={segment(theme === "light")}>
+                Clair
               </button>
-            ))}
-            <button
-              type="button"
-              onClick={() => {
-                if (!customFocus) applyCustom(15, "min");
-              }}
-              className={chip(customFocus)}
-            >
-              Personnalisée
-            </button>
-            {customFocus ? (
-              <label className="flex h-11 items-center gap-2 rounded-full border border-line px-3 text-sm">
-                <input
-                  type="number"
-                  min={1}
-                  max={customUnit === "h" ? 24 : 1440}
-                  value={customAmount}
-                  aria-label="Durée personnalisée"
-                  onChange={(event) => applyCustom(Number(event.target.value), customUnit)}
-                  className="w-14 bg-transparent font-mono text-fg outline-none"
-                />
-                <select
-                  value={customUnit}
-                  aria-label="Unité de durée"
-                  onChange={(event) => {
-                    const unit = event.target.value === "h" ? "h" : "min";
-                    setCustomUnit(unit);
-                    const amount = unit === "h" ? Math.max(1, Math.round(focusMs / (60 * 60 * 1000))) : Math.max(1, Math.round(focusMs / (60 * 1000)));
-                    applyCustom(amount, unit);
-                  }}
-                  className="bg-transparent text-fg outline-none"
+            </div>
+          </fieldset>
+        </div>
+
+        <div className="grid items-start gap-3 md:grid-cols-2 xl:grid-cols-[auto_minmax(0,1fr)_12rem]">
+          <fieldset className="rounded-xl border border-line bg-surface p-3">
+            <legend className="px-1 text-xs text-muted">Intervalle</legend>
+            <div className="flex flex-wrap gap-2">
+              {INTERVALS.map((item) => (
+                <button
+                  key={item.value}
+                  type="button"
+                  onClick={() => setIntervalMs(item.value)}
+                  className={chip(intervalMs === item.value)}
                 >
-                  <option value="min">min</option>
-                  <option value="h">h</option>
-                </select>
-              </label>
-            ) : null}
+                  {item.label}
+                </button>
+              ))}
+            </div>
           </fieldset>
-          <label className="flex h-11 items-center gap-2 self-start rounded-full border border-line px-3 text-sm">
-            <span className="text-muted">Nombre</span>
-            <input
-              type="number"
-              min={1}
-              max={PROBE_LIMIT}
-              value={capacity}
-              aria-label="Nombre de cibles"
-              onChange={(event) => setCapacity(Number(event.target.value))}
-              className="w-14 bg-transparent font-mono text-fg outline-none"
-            />
-          </label>
+
+          <fieldset className="min-w-0 rounded-xl border border-line bg-surface p-3">
+            <legend className="px-1 text-xs text-muted">Fenêtre affichée</legend>
+            <div className="flex flex-wrap gap-2">
+              {WINDOWS.map((item) => (
+                <button
+                  key={item.label}
+                  type="button"
+                  onClick={() => setFocusMs(item.value)}
+                  className={chip(focusMs === item.value)}
+                >
+                  {item.label}
+                </button>
+              ))}
+              <button
+                type="button"
+                onClick={() => {
+                  if (!customFocus) applyCustom(15, "min");
+                }}
+                className={chip(customFocus)}
+              >
+                Personnalisée
+              </button>
+              {customFocus ? (
+                <label className="flex h-11 items-center gap-2 rounded-full border border-line px-3 text-sm">
+                  <input
+                    type="number"
+                    min={1}
+                    max={customUnit === "h" ? 24 : 1440}
+                    value={customAmount}
+                    aria-label="Durée personnalisée"
+                    onChange={(event) => applyCustom(Number(event.target.value), customUnit)}
+                    className="w-14 bg-transparent font-mono text-fg outline-none"
+                  />
+                  <select
+                    value={customUnit}
+                    aria-label="Unité de durée"
+                    onChange={(event) => {
+                      const unit = event.target.value === "h" ? "h" : "min";
+                      setCustomUnit(unit);
+                      const amount =
+                        unit === "h"
+                          ? Math.max(1, Math.round(focusMs / (60 * 60 * 1000)))
+                          : Math.max(1, Math.round(focusMs / (60 * 1000)));
+                      applyCustom(amount, unit);
+                    }}
+                    className="bg-transparent text-fg outline-none"
+                  >
+                    <option value="min">min</option>
+                    <option value="h">h</option>
+                  </select>
+                </label>
+              ) : null}
+            </div>
+          </fieldset>
+
+          <fieldset className="rounded-xl border border-line bg-surface p-3">
+            <legend className="px-1 text-xs text-muted">Nombre de cibles</legend>
+            <label className="flex h-11 items-center gap-2 rounded-full border border-line px-3 text-sm">
+              <input
+                type="number"
+                min={1}
+                max={PROBE_LIMIT}
+                value={capacity}
+                aria-label="Nombre de cibles"
+                onChange={(event) => setCapacity(Number(event.target.value))}
+                className="w-14 bg-transparent font-mono text-fg outline-none"
+              />
+              <span className="text-muted">/ {PROBE_LIMIT}</span>
+            </label>
+          </fieldset>
         </div>
       </header>
 
-      <div className="flex flex-col gap-4 lg:flex-row">
+      <div className="flex flex-col gap-4 lg:flex-row lg:items-start">
         <aside className="flex w-full shrink-0 flex-col gap-3 lg:w-80">
           <form
-            className="flex gap-2"
+            className="flex flex-col gap-2 sm:flex-row lg:flex-col xl:flex-row"
             onSubmit={(event) => {
               event.preventDefault();
               submit(draft);
@@ -302,20 +319,20 @@ export function MonitorApp() {
             />
             <button
               type="submit"
-              className="inline-flex h-11 items-center gap-1 rounded-xl bg-signal px-3 text-sm font-medium text-bg"
+              className="inline-flex h-11 items-center justify-center gap-1 rounded-xl bg-signal px-3 text-sm font-medium text-bg"
             >
               <Plus className="size-4" aria-hidden="true" />
               Ajouter
             </button>
           </form>
           {formError ? <p className="text-sm text-loss">{formError}</p> : null}
-          <div className="flex flex-wrap gap-2">
+          <div className="grid grid-cols-2 gap-2">
             {PRESETS.map((preset) => (
               <button
                 key={preset.host}
                 type="button"
                 onClick={() => submit(preset.host)}
-                className="h-11 rounded-full border border-line px-3 text-xs text-muted"
+                className="h-11 rounded-xl border border-line px-3 text-sm text-muted"
               >
                 {preset.label}
               </button>
@@ -382,7 +399,7 @@ export function MonitorApp() {
 
         <section className="min-w-0 flex-1">
           {!selected || !summary ? (
-            <div className="flex h-80 flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-line text-center">
+            <div className="flex min-h-56 flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-line px-4 text-center sm:min-h-80">
               <Radio className="size-6 text-signal" aria-hidden="true" />
               <p className="font-medium">Aucune cible sélectionnée</p>
               <p className="max-w-sm text-sm text-muted">
@@ -446,8 +463,12 @@ export function MonitorApp() {
 
 function chip(active: boolean): string {
   return `h-11 rounded-full border px-3 text-sm ${
-    active ? "border-signal bg-signal-dim text-signal" : "border-line text-muted"
+    active ? "border-signal bg-signal-dim text-signal" : "border-line bg-bg text-muted"
   }`;
+}
+
+function segment(active: boolean): string {
+  return `h-9 rounded-full px-3 text-sm ${active ? "bg-signal-dim text-signal" : "text-muted"}`;
 }
 
 function Stat({

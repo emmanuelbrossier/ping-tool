@@ -4,7 +4,7 @@ Surveillance de latence et de pertes sur plusieurs cibles à la fois. Le program
 
 ## Télécharger
 
-[Tracegrid pour Windows](https://github.com/emmanuelbrossier/ping-tool/releases/latest/download/Tracegrid-1.0.0-win.zip)
+[Tracegrid pour Windows](https://github.com/emmanuelbrossier/ping-tool/releases/latest/download/Tracegrid-windows.zip)
 
 Décompressez l’archive et lancez `Tracegrid.exe`. Les fichiers du dossier doivent rester ensemble : l’exécutable a besoin des bibliothèques qui l’accompagnent.
 
@@ -81,7 +81,7 @@ Latency and packet-loss monitoring for several targets at once. The Windows prog
 
 ## Download
 
-[Tracegrid for Windows](https://github.com/emmanuelbrossier/ping-tool/releases/latest/download/Tracegrid-1.0.0-win.zip)
+[Tracegrid for Windows](https://github.com/emmanuelbrossier/ping-tool/releases/latest/download/Tracegrid-windows.zip)
 
 Unzip the archive and run `Tracegrid.exe`. Keep the folder intact: the executable needs the libraries shipped next to it.
 

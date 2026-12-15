@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { Download } from "lucide-react";
 
 export const DOWNLOAD_URL =
-  "https://github.com/emmanuelbrossier/ping-tool/releases/latest/download/Tracegrid-1.0.0-win.zip";
+  "https://github.com/emmanuelbrossier/ping-tool/releases/latest/download/Tracegrid-windows.zip";
 
 export const Route = createFileRoute("/telecharger")({ component: DownloadPage });
 

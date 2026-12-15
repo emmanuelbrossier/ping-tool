@@ -53,6 +53,10 @@
 }
 
 @layer base {
+  fieldset {
+    min-inline-size: 0;
+  }
+
   button:not(:disabled),
   [role="button"]:not(:disabled) {
     cursor: pointer;
