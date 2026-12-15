@@ -1,6 +1,6 @@
 {
   "name": "tracegrid",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "Surveillance de latence et de pertes sur Windows et dans le navigateur.",
   "author": "Manu",
   "private": true,
@@ -29,12 +29,14 @@
   "main": "desktop/main.cjs",
   "build": {
     "appId": "app.tracegrid.desktop",
-    "productName": "Tracegrid",
+    "productName": "Pingouille",
+    "afterPack": "scripts/stamp-win-icon.cjs",
     "directories": {
       "output": "desktop/release"
     },
     "files": [
       "desktop/main.cjs",
+      "desktop/icon.png",
       "desktop/renderer/**/*"
     ],
     "asar": true,
@@ -48,8 +50,9 @@
           ]
         }
       ],
+      "icon": "build/icon.ico",
       "signAndEditExecutable": false,
-      "artifactName": "Tracegrid-windows.${ext}"
+      "artifactName": "Pingouille-windows.${ext}"
     }
   },
   "dependencies": {

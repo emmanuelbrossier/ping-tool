@@ -118,7 +118,8 @@ async function openWindow() {
     minWidth: 900,
     minHeight: 640,
     backgroundColor: "#0e1412",
-    title: "Tracegrid",
+    title: "Pingouille",
+    icon: join(__dirname, "icon.png"),
     autoHideMenuBar: true,
     webPreferences: {
       contextIsolation: true,

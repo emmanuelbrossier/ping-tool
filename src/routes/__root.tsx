@@ -3,7 +3,7 @@ import { AuthProvider } from "@/lib/auth/provider";
 import { PreviewHostBridge } from "@/components/preview-host-bridge";
 import appCss from "../styles.css?url";
 
-const APP_NAME = "Tracegrid";
+const APP_NAME = "Pingouille";
 
 export const Route = createRootRoute({
   head: () => ({

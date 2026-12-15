@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Activity, Pause, Play, Plus, Radio, Route, Trash2 } from "lucide-react";
+import { Pause, Play, Plus, Radio, Route, Trash2 } from "lucide-react";
 import { PROBE_LIMIT } from "@/lib/hosts";
 import { useMonitor, type Target } from "@/lib/monitor-store";
 import { formatMs, formatPct, summarize } from "@/lib/stats";
@@ -177,8 +177,12 @@ export function MonitorApp() {
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <div className="flex items-center gap-2 text-signal">
-              <Activity className="size-5 shrink-0" aria-hidden="true" />
-              <p className="font-mono text-xs tracking-widest uppercase">Tracegrid</p>
+              <svg className="size-5 shrink-0" viewBox="0 0 64 64" aria-hidden="true">
+                <rect x="27" y="33" width="10" height="22" rx="3" fill="#d6b06e" />
+                <ellipse cx="30" cy="24" rx="20" ry="19" fill="#e24e42" />
+                <circle cx="48" cy="49" r="8" fill="#ece4d6" />
+              </svg>
+              <p className="font-mono text-xs tracking-widest uppercase">Pingouille</p>
             </div>
             <h1 className="mt-1 text-2xl font-semibold tracking-tight">Latence et pertes</h1>
             <p className="mt-1 max-w-2xl text-sm text-muted">

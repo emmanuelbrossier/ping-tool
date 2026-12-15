@@ -1,18 +1,18 @@
-# Tracegrid
+# Pingouille
 
 Surveillance de latence et de pertes sur plusieurs cibles à la fois. Le programme Windows mesure depuis le PC, avec `ping` et `tracert`.
 
 ## Télécharger
 
-[Tracegrid pour Windows](https://github.com/emmanuelbrossier/ping-tool/releases/latest/download/Tracegrid-windows.zip)
+[Pingouille pour Windows](https://github.com/emmanuelbrossier/ping-tool/releases/latest/download/Pingouille-windows.zip)
 
-Décompressez l’archive et lancez `Tracegrid.exe`. Les fichiers du dossier doivent rester ensemble : l’exécutable a besoin des bibliothèques qui l’accompagnent.
+Décompressez l’archive et lancez `Pingouille.exe`. Les fichiers du dossier doivent rester ensemble : l’exécutable a besoin des bibliothèques qui l’accompagnent.
 
 Toutes les versions : [github.com/emmanuelbrossier/ping-tool/releases](https://github.com/emmanuelbrossier/ping-tool/releases)
 
 ## Ce que ça fait
 
-Tracegrid envoie des mesures à intervalle régulier vers chaque cible, puis affiche la latence, les pertes et le chemin réseau. Le vert indique une réponse, le rouge une perte.
+Pingouille envoie des mesures à intervalle régulier vers chaque cible, puis affiche la latence, les pertes et le chemin réseau. Le vert indique une réponse, le rouge une perte.
 
 ### Cibles
 
@@ -81,15 +81,15 @@ Latency and packet-loss monitoring for several targets at once. The Windows prog
 
 ## Download
 
-[Tracegrid for Windows](https://github.com/emmanuelbrossier/ping-tool/releases/latest/download/Tracegrid-windows.zip)
+[Pingouille for Windows](https://github.com/emmanuelbrossier/ping-tool/releases/latest/download/Pingouille-windows.zip)
 
-Unzip the archive and run `Tracegrid.exe`. Keep the folder intact: the executable needs the libraries shipped next to it.
+Unzip the archive and run `Pingouille.exe`. Keep the folder intact: the executable needs the libraries shipped next to it.
 
 All releases: [github.com/emmanuelbrossier/ping-tool/releases](https://github.com/emmanuelbrossier/ping-tool/releases)
 
 ## What it does
 
-Tracegrid probes every target on a fixed interval, then shows latency, loss, and the network path. Green means a reply. Red means a loss.
+Pingouille probes every target on a fixed interval, then shows latency, loss, and the network path. Green means a reply. Red means a loss.
 
 ### Targets
 

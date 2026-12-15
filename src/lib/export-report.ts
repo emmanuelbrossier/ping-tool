@@ -108,7 +108,7 @@ export function timelineHtml(
 <html lang="fr">
 <head>
 <meta charset="utf-8"/>
-<title>Tracegrid — chronologie</title>
+<title>Pingouille — chronologie</title>
 <style>
   body { font-family: IBM Plex Sans, sans-serif; background: ${light ? "#f3f6f4" : "#0e1412"}; color: ${light ? "#14201a" : "#e7f2eb"}; margin: 24px; }
   h1 { font-size: 22px; margin-bottom: 4px; }
@@ -122,7 +122,7 @@ export function timelineHtml(
 </style>
 </head>
 <body>
-<h1>Tracegrid — chronologie superposée</h1>
+<h1>Pingouille — chronologie superposée</h1>
 <p class="muted">Cibles : ${esc(hosts.join(", ") || "aucune")} · exporté le ${esc(stamp(now))}</p>
 <p>${esc(summary)}</p>
 <h2>Épisodes</h2>
@@ -150,7 +150,7 @@ export function downloadText(filename: string, mime: string, body: string) {
 export function exportNames(now = Date.now()) {
   const stampName = fileStamp(now);
   return {
-    csv: `tracegrid-chronologie-${stampName}.csv`,
-    html: `tracegrid-chronologie-${stampName}.html`,
+    csv: `pingouille-chronologie-${stampName}.csv`,
+    html: `pingouille-chronologie-${stampName}.html`,
   };
 }
