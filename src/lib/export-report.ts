@@ -72,6 +72,7 @@ export function timelineHtml(
   incidents: Incident[],
   summary: string,
   now = Date.now(),
+  light = false,
 ): string {
   const buckets = alignBuckets(series, focusMs, bucketMs, now);
   const hosts = series.map((serie) => serie.host);
@@ -109,15 +110,15 @@ export function timelineHtml(
 <meta charset="utf-8"/>
 <title>Tracegrid — chronologie</title>
 <style>
-  body { font-family: IBM Plex Sans, sans-serif; background: #0e1412; color: #e7f2eb; margin: 24px; }
+  body { font-family: IBM Plex Sans, sans-serif; background: ${light ? "#f3f6f4" : "#0e1412"}; color: ${light ? "#14201a" : "#e7f2eb"}; margin: 24px; }
   h1 { font-size: 22px; margin-bottom: 4px; }
   p, li { line-height: 1.5; }
-  .muted { color: #8ea398; }
+  .muted { color: ${light ? "#5c7268" : "#8ea398"}; }
   table { border-collapse: collapse; width: 100%; margin-top: 16px; font-size: 13px; }
-  th, td { border-bottom: 1px solid #2a3b33; text-align: left; padding: 6px 8px; white-space: nowrap; }
-  th { color: #8ea398; font-weight: 500; }
-  tr.hit { background: #3a2220; }
-  td.loss { color: #ef6b5a; font-weight: 600; }
+  th, td { border-bottom: 1px solid ${light ? "#d3e2da" : "#2a3b33"}; text-align: left; padding: 6px 8px; white-space: nowrap; }
+  th { color: ${light ? "#5c7268" : "#8ea398"}; font-weight: 500; }
+  tr.hit { background: ${light ? "#f8e8e6" : "#3a2220"}; }
+  td.loss { color: ${light ? "#c5342c" : "#ef6b5a"}; font-weight: 600; }
 </style>
 </head>
 <body>

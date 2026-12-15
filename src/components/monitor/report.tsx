@@ -31,7 +31,15 @@ export function LossReport({ targets, focusMs, intervalMs }: { targets: Target[]
     downloadText(
       names.html,
       "text/html;charset=utf-8",
-      timelineHtml(series, focusMs, intervalMs, incidents, summary),
+      timelineHtml(
+        series,
+        focusMs,
+        intervalMs,
+        incidents,
+        summary,
+        Date.now(),
+        document.documentElement.dataset.theme === "light",
+      ),
     );
   }
 

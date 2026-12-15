@@ -1,17 +1,55 @@
 @import "tailwindcss";
+@source "./components";
+@source "./lib";
+@source "./desktop.tsx";
 
-@theme {
+@theme inline {
   --font-sans: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, monospace;
-  --color-bg: #0e1412;
-  --color-surface: #16201c;
-  --color-fg: #e7f2eb;
-  --color-muted: #8ea398;
-  --color-line: #2a3b33;
-  --color-signal: #3ddc97;
-  --color-signal-dim: #163528;
-  --color-loss: #ef6b5a;
-  --color-warn: #e0b15a;
+  --color-bg: var(--tg-bg);
+  --color-surface: var(--tg-surface);
+  --color-fg: var(--tg-fg);
+  --color-muted: var(--tg-muted);
+  --color-line: var(--tg-line);
+  --color-signal: var(--tg-signal);
+  --color-signal-dim: var(--tg-signal-dim);
+  --color-loss: var(--tg-loss);
+  --color-warn: var(--tg-warn);
+}
+
+:root {
+  color-scheme: dark;
+  --tg-bg: #0e1412;
+  --tg-surface: #16201c;
+  --tg-fg: #e7f2eb;
+  --tg-muted: #8ea398;
+  --tg-line: #2a3b33;
+  --tg-signal: #3ddc97;
+  --tg-signal-dim: #163528;
+  --tg-loss: #ef6b5a;
+  --tg-warn: #e0b15a;
+  --color-bg: var(--tg-bg);
+  --color-surface: var(--tg-surface);
+  --color-fg: var(--tg-fg);
+  --color-muted: var(--tg-muted);
+  --color-line: var(--tg-line);
+  --color-signal: var(--tg-signal);
+  --color-signal-dim: var(--tg-signal-dim);
+  --color-loss: var(--tg-loss);
+  --color-warn: var(--tg-warn);
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --tg-bg: #f3f6f4;
+  --tg-surface: #ffffff;
+  --tg-fg: #14201a;
+  --tg-muted: #5c7268;
+  --tg-line: #d3e2da;
+  --tg-signal: #0c8a56;
+  --tg-signal-dim: #e4f6ec;
+  --tg-loss: #c5342c;
+  --tg-warn: #8a5a10;
 }
 
 @layer base {
@@ -23,10 +61,16 @@
   body {
     margin: 0;
     min-height: 100vh;
-    background: var(--color-bg);
-    color: var(--color-fg);
+    background: var(--tg-bg);
+    color: var(--tg-fg);
     font-family: var(--font-sans);
     line-height: 1.5;
+  }
+
+  select,
+  option {
+    background: var(--tg-surface);
+    color: var(--tg-fg);
   }
 
   @media (prefers-reduced-motion: reduce) {

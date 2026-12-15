@@ -6,3 +6,6 @@ screenshots
 artifacts
 *.log
 .DS_Store
+desktop/renderer
+desktop/release
+desktop/main.cjs

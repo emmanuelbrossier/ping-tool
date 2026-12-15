@@ -1,10 +1,9 @@
-import { useEffect, useRef, useState } from "react";
-import { useServerFn } from "@tanstack/react-start";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Activity, Pause, Play, Plus, Radio, Route, Trash2 } from "lucide-react";
-import { discoverPaths, probeTargets } from "@/lib/probe.functions";
 import { PROBE_LIMIT } from "@/lib/hosts";
 import { useMonitor, type Target } from "@/lib/monitor-store";
 import { formatMs, formatPct, summarize } from "@/lib/stats";
+import { useProbes } from "@/lib/use-probes";
 import { LossReport } from "./report";
 import { TimelineChart } from "./timeline";
 
@@ -60,8 +59,7 @@ function Sparkline({ target }: { target: Target }) {
 }
 
 export function MonitorApp() {
-  const probe = useServerFn(probeTargets);
-  const discover = useServerFn(discoverPaths);
+  const { probe, discover } = useProbes();
   const targets = useMonitor((state) => state.targets);
   const selectedId = useMonitor((state) => state.selectedId);
   const intervalMs = useMonitor((state) => state.intervalMs);
@@ -78,6 +76,19 @@ export function MonitorApp() {
   const [formError, setFormError] = useState<string | null>(null);
   const [customUnit, setCustomUnit] = useState<"min" | "h">("min");
   const discovering = useRef(0);
+  const [theme, setThemeState] = useState<"dark" | "light">("dark");
+
+  useLayoutEffect(() => {
+    const saved = window.localStorage.getItem("tracegrid.theme") === "light" ? "light" : "dark";
+    document.documentElement.dataset.theme = saved;
+    setThemeState(saved);
+  }, []);
+
+  function setTheme(next: "dark" | "light") {
+    document.documentElement.dataset.theme = next;
+    window.localStorage.setItem("tracegrid.theme", next);
+    setThemeState(next);
+  }
 
   useEffect(() => {
     useMonitor.getState().hydrate();
@@ -92,7 +103,7 @@ export function MonitorApp() {
           const hosts = running.map((target) => target.host);
           const results = [];
           for (let index = 0; index < hosts.length; index += 20) {
-            const part = await probe({ data: { hosts: hosts.slice(index, index + 20) } });
+            const part = await probe(hosts.slice(index, index + 20));
             results.push(...part);
           }
           if (alive) useMonitor.getState().applyProbes(results);
@@ -126,7 +137,7 @@ export function MonitorApp() {
       try {
         const paths = [];
         for (let index = 0; index < hosts.length; index += 20) {
-          const part = await discover({ data: { hosts: hosts.slice(index, index + 20) } });
+          const part = await discover(hosts.slice(index, index + 20));
           paths.push(...part);
         }
         if (alive && discovering.current === ticket) useMonitor.getState().applyPaths(paths);
@@ -170,11 +181,26 @@ export function MonitorApp() {
           </div>
           <h1 className="mt-1 text-2xl font-semibold tracking-tight">Latence et pertes</h1>
           <p className="mt-1 max-w-xl text-sm text-muted">
-            Le nombre de cibles se règle ici, jusqu’à {PROBE_LIMIT}. Les mesures partent du serveur de
-            l’application. Le traceroute s’active là où il est installé.
+            {import.meta.env.VITE_DESKTOP === "1"
+              ? `Jusqu’à ${PROBE_LIMIT} cibles, mesurées depuis ce PC. Ping ICMP et tracert sont utilisés dès qu’ils sont disponibles.`
+              : `Le nombre de cibles se règle ici, jusqu’à ${PROBE_LIMIT}. Les mesures partent du serveur de l’application. Le traceroute s’active là où il est installé.`}
           </p>
+          {import.meta.env.VITE_DESKTOP === "1" ? null : (
+            <a href="/telecharger" className="mt-3 inline-flex text-sm text-signal underline">
+              Télécharger le programme Windows
+            </a>
+          )}
         </div>
         <div className="flex flex-col gap-2">
+          <fieldset className="flex flex-wrap gap-2">
+            <legend className="sr-only">Thème</legend>
+            <button type="button" onClick={() => setTheme("dark")} className={chip(theme === "dark")}>
+              Foncé
+            </button>
+            <button type="button" onClick={() => setTheme("light")} className={chip(theme === "light")}>
+              Clair
+            </button>
+          </fieldset>
           <fieldset className="flex flex-wrap gap-2">
             <legend className="sr-only">Intervalle</legend>
             {INTERVALS.map((item) => (
