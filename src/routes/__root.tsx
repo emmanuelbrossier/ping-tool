@@ -12,7 +12,7 @@ export const Route = createRootRoute({
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title: APP_NAME },
       { name: "description", content: "Surveillance de latence et de pertes sur plusieurs cibles." },
-      { name: "theme-color", content: "#0e1412" },
+      { name: "theme-color", content: "#060b16" },
     ],
     links: [
       { rel: "icon", type: "image/svg+xml", href: "/favicon.svg" },

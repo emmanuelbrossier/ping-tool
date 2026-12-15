@@ -110,13 +110,13 @@ export function timelineHtml(
 <meta charset="utf-8"/>
 <title>Pingouille — chronologie</title>
 <style>
-  body { font-family: IBM Plex Sans, sans-serif; background: ${light ? "#f3f6f4" : "#0e1412"}; color: ${light ? "#14201a" : "#e7f2eb"}; margin: 24px; }
+  body { font-family: IBM Plex Sans, sans-serif; background: ${light ? "#f4f7fb" : "#060b16"}; color: ${light ? "#152033" : "#e7eef8"}; margin: 24px; }
   h1 { font-size: 22px; margin-bottom: 4px; }
   p, li { line-height: 1.5; }
-  .muted { color: ${light ? "#5c7268" : "#8ea398"}; }
+  .muted { color: ${light ? "#5d7090" : "#8fa0b8"}; }
   table { border-collapse: collapse; width: 100%; margin-top: 16px; font-size: 13px; }
-  th, td { border-bottom: 1px solid ${light ? "#d3e2da" : "#2a3b33"}; text-align: left; padding: 6px 8px; white-space: nowrap; }
-  th { color: ${light ? "#5c7268" : "#8ea398"}; font-weight: 500; }
+  th, td { border-bottom: 1px solid ${light ? "#d5e1ef" : "#24344d"}; text-align: left; padding: 6px 8px; white-space: nowrap; }
+  th { color: ${light ? "#5d7090" : "#8fa0b8"}; font-weight: 500; }
   tr.hit { background: ${light ? "#f8e8e6" : "#3a2220"}; }
   td.loss { color: ${light ? "#c5342c" : "#ef6b5a"}; font-weight: 600; }
 </style>

@@ -117,7 +117,7 @@ async function openWindow() {
     height: 860,
     minWidth: 900,
     minHeight: 640,
-    backgroundColor: "#0e1412",
+    backgroundColor: "#060b16",
     title: "Pingouille",
     icon: join(__dirname, "icon.png"),
     autoHideMenuBar: true,
