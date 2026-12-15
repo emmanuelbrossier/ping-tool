@@ -1,14 +1,68 @@
 # Tracegrid
 
-Surveillance de latence et de pertes. Le programme Windows mesure depuis le PC, avec `ping` et `tracert`.
+Surveillance de latence et de pertes sur plusieurs cibles à la fois. Le programme Windows mesure depuis le PC, avec `ping` et `tracert`.
 
 ## Télécharger
 
 [Tracegrid pour Windows](https://github.com/emmanuelbrossier/ping-tool/releases/latest/download/Tracegrid-1.0.0-win.zip)
 
-Décompressez l’archive et lancez `Tracegrid.exe`. Les fichiers du dossier doivent rester ensemble.
+Décompressez l’archive et lancez `Tracegrid.exe`. Les fichiers du dossier doivent rester ensemble : l’exécutable a besoin des bibliothèques qui l’accompagnent.
 
 Toutes les versions : [github.com/emmanuelbrossier/ping-tool/releases](https://github.com/emmanuelbrossier/ping-tool/releases)
+
+## Ce que ça fait
+
+Tracegrid envoie des mesures à intervalle régulier vers chaque cible, puis affiche la latence, les pertes et le chemin réseau. Le vert indique une réponse, le rouge une perte.
+
+### Cibles
+
+- Jusqu’à **100 cibles** en même temps. Le nombre se règle dans l’interface (1 à 100).
+- Adresse IPv4 ou nom de domaine (`1.1.1.1`, `192.168.1.1`, `google.com`).
+- Raccourcis : Cloudflare, Google DNS, Google, GitHub.
+- Chaque cible se met en pause, se relance ou se retire sans arrêter les autres.
+- La liste, les échantillons et le réglage du nombre de cibles restent enregistrés dans le navigateur ou le programme.
+
+### Mesures
+
+- Intervalle au choix : **1 s**, **2 s** ou **5 s**.
+- Sur Windows, `ping` ICMP est utilisé dès qu’il est disponible. Sinon, repli sur une connexion TCP 443, puis TCP 80.
+- Fenêtre affichée : **5 min**, **10 min**, **30 min**, **1 h**, **2 h**, ou une durée **personnalisée** de 1 minute à 24 heures.
+- Pour chaque cible, sur la fenêtre choisie : latence courante, minimum, moyenne, maximum, gigue et pourcentage de perte.
+- Graphique chronologique : courbe de latence et barres de perte. Une bande verte marque la zone sous 100 ms quand l’échelle le permet, une bande ambre entre 100 et 200 ms.
+
+### Chemin
+
+- `tracert` (Windows) ou `traceroute` / `tracepath` (ailleurs) cartographie jusqu’à **12 sauts**.
+- Le tableau liste chaque routeur : adresse, latence du sondage et perte si le saut n’a pas répondu.
+- Le suivi continu interroge les **destinations**. Le traceroute décrit le chemin ; il n’envoie pas un ping permanent à chaque saut.
+
+### Comparer les pertes
+
+- On choisit les cibles à superposer.
+- Les mesures sont alignées sur le même intervalle.
+- Un épisode est classé :
+  - **Isolée** — une seule cible perd pendant que les autres répondent. Ça oriente vers un port, un câble ou cet équipement.
+  - **Simultanée** — toutes les cibles mesurées à cet instant perdent ensemble. Ça oriente vers un tronçon commun (box, lien WAN, switch amont).
+  - **Partielle** — plusieurs cibles, mais pas toutes. Le groupe touché partage peut-être un même équipement.
+- Des couloirs superposés montrent, cible par cible, les réponses et les pertes sur la même échelle de temps.
+
+### Export
+
+- **CSV** : une ligne par instant, avec la latence et le marqueur `PERTE` de chaque cible, plus la portée (aucune, isolée, partielle, simultanée).
+- **HTML** : le même historique, les lignes de perte en évidence, et le résumé des épisodes. L’export reprend le thème clair ou foncé actif.
+
+### Thèmes
+
+- **Foncé** et **Clair**. Le choix est mémorisé.
+- Le vert et le rouge gardent le même sens dans les deux thèmes.
+
+## Programme Windows et version web
+
+| | Programme Windows | Version web |
+| --- | --- | --- |
+| D’où partent les mesures | Du PC | Du serveur qui héberge la page |
+| ICMP et tracert | `ping` et `tracert` du système | Uniquement si ces commandes existent sur le serveur |
+| Adresses privées | Oui, le LAN du PC | Non, si l’application est hébergée |
 
 ## Reconstruire
 
@@ -18,3 +72,80 @@ npm run desktop:win
 ```
 
 L’archive est dans `desktop/release/`.
+
+---
+
+# English
+
+Latency and packet-loss monitoring for several targets at once. The Windows program measures from the PC, using `ping` and `tracert`.
+
+## Download
+
+[Tracegrid for Windows](https://github.com/emmanuelbrossier/ping-tool/releases/latest/download/Tracegrid-1.0.0-win.zip)
+
+Unzip the archive and run `Tracegrid.exe`. Keep the folder intact: the executable needs the libraries shipped next to it.
+
+All releases: [github.com/emmanuelbrossier/ping-tool/releases](https://github.com/emmanuelbrossier/ping-tool/releases)
+
+## What it does
+
+Tracegrid probes every target on a fixed interval, then shows latency, loss, and the network path. Green means a reply. Red means a loss.
+
+### Targets
+
+- Up to **100 targets** at once. The limit is set in the UI (1 to 100).
+- IPv4 address or hostname (`1.1.1.1`, `192.168.1.1`, `google.com`).
+- Shortcuts: Cloudflare, Google DNS, Google, GitHub.
+- Each target can be paused, resumed, or removed without stopping the others.
+- The list, samples, and capacity are stored locally in the browser or the app.
+
+### Probes
+
+- Interval: **1 s**, **2 s**, or **5 s**.
+- On Windows, ICMP `ping` is used when it is available. Otherwise the probe falls back to a TCP connection on port 443, then port 80.
+- Visible window: **5 min**, **10 min**, **30 min**, **1 h**, **2 h**, or a **custom** duration from 1 minute to 24 hours.
+- Per target, over the chosen window: current latency, minimum, average, maximum, jitter, and loss percentage.
+- Timeline chart: a latency line and loss bars. A green band marks the area under 100 ms when the scale allows it, and an amber band covers 100–200 ms.
+
+### Path
+
+- `tracert` (Windows) or `traceroute` / `tracepath` (elsewhere) maps up to **12 hops**.
+- The table lists each router: address, probe latency, and loss when the hop did not answer.
+- Continuous probing hits the **destinations**. Traceroute describes the path; it does not keep pinging every hop.
+
+### Comparing loss
+
+- Pick which targets to overlay.
+- Samples are aligned on the same interval.
+- An episode is classified as:
+  - **Isolated** — one target drops while the others reply. That points to a port, a cable, or that device.
+  - **Simultaneous** — every target measured at that moment drops together. That points to a shared segment (gateway, WAN link, upstream switch).
+  - **Partial** — several targets, but not all of them. The affected group may share one device.
+- Overlay lanes show replies and losses for each target on the same time scale.
+
+### Export
+
+- **CSV**: one row per instant, with latency and a `PERTE` flag for each target, plus the scope (none, isolated, partial, simultaneous).
+- **HTML**: the same history, loss rows highlighted, and the episode summary. The file follows the active light or dark theme.
+
+### Themes
+
+- **Dark** and **Light**. The choice is remembered.
+- Green and red keep the same meaning in both themes.
+
+## Windows program and web app
+
+| | Windows program | Web app |
+| --- | --- | --- |
+| Where probes run | On the PC | On the server hosting the page |
+| ICMP and traceroute | The system `ping` and `tracert` | Only if those commands exist on the server |
+| Private addresses | Yes, the PC’s LAN | No, when the app is hosted |
+
+## Rebuild
+
+```bash
+npm install
+npm run desktop:win
+```
+
+The archive is written to `desktop/release/`.
