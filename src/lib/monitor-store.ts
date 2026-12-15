@@ -60,9 +60,14 @@ function normalizeFocus(value: number | undefined): number {
   return Math.min(24 * 60 * 60 * 1000, Math.round(value));
 }
 
+function clampInterval(value: number | undefined, fallback = 100): number {
+  if (typeof value !== "number" || !Number.isFinite(value)) return fallback;
+  return Math.min(60_000, Math.max(10, Math.round(value)));
+}
+
 function keepCount(intervalMs: number, focusMs: number): number {
   const windowMs = Math.min(Math.max(focusMs, 5 * 60 * 1000), 24 * 60 * 60 * 1000);
-  return Math.min(MAX_SAMPLES, Math.ceil(windowMs / Math.max(intervalMs, 250)) + 120);
+  return Math.min(MAX_SAMPLES, Math.ceil(windowMs / Math.max(intervalMs, 10)) + 120);
 }
 
 function blankTarget(host: string): Target {
@@ -97,7 +102,7 @@ function persist(state: MonitorState) {
 export const useMonitor = create<MonitorState>((set, get) => ({
   targets: [],
   selectedId: null,
-  intervalMs: 2000,
+  intervalMs: 100,
   focusMs: 5 * 60 * 1000,
   capacity: 10,
   hydrated: false,
@@ -123,7 +128,7 @@ export const useMonitor = create<MonitorState>((set, get) => ({
       set({
         targets,
         selectedId,
-        intervalMs: saved.intervalMs || 2000,
+        intervalMs: clampInterval(saved.intervalMs, 100),
         focusMs: normalizeFocus(saved.focusMs),
         capacity: clampCapacity(saved.capacity),
         hydrated: true,
@@ -163,7 +168,7 @@ export const useMonitor = create<MonitorState>((set, get) => ({
   },
   select: (id) => set({ selectedId: id }),
   setIntervalMs: (intervalMs) => {
-    set({ intervalMs });
+    set({ intervalMs: clampInterval(intervalMs, get().intervalMs) });
     persist(get());
   },
   setFocusMs: (focusMs) => {

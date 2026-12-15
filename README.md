@@ -24,7 +24,7 @@ Pingouille envoie des mesures à intervalle régulier vers chaque cible, puis af
 
 ### Mesures
 
-- Intervalle au choix : **1 s**, **2 s** ou **5 s**.
+- Intervalle au choix : **50 ms**, **100 ms**, **250 ms**, **500 ms**, **1 s**, **2 s**, **5 s**, ou une valeur libre de **10 ms** à **60 s**. Sous 100 ms, certains équipements peuvent limiter les réponses.
 - Sur Windows, `ping` ICMP est utilisé dès qu’il est disponible. Sinon, repli sur une connexion TCP 443, puis TCP 80.
 - Fenêtre affichée : **5 min**, **10 min**, **30 min**, **1 h**, **2 h**, ou une durée **personnalisée** de 1 minute à 24 heures.
 - Pour chaque cible, sur la fenêtre choisie : latence courante, minimum, moyenne, maximum, gigue et pourcentage de perte.
@@ -101,7 +101,7 @@ Pingouille probes every target on a fixed interval, then shows latency, loss, an
 
 ### Probes
 
-- Interval: **1 s**, **2 s**, or **5 s**.
+- Interval: **50 ms**, **100 ms**, **250 ms**, **500 ms**, **1 s**, **2 s**, **5 s**, or a custom value from **10 ms** to **60 s**. Below 100 ms, some equipment may limit replies.
 - On Windows, ICMP `ping` is used when it is available. Otherwise the probe falls back to a TCP connection on port 443, then port 80.
 - Visible window: **5 min**, **10 min**, **30 min**, **1 h**, **2 h**, or a **custom** duration from 1 minute to 24 hours.
 - Per target, over the chosen window: current latency, minimum, average, maximum, jitter, and loss percentage.

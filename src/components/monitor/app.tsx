@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Download, Pause, Play, Plus, Radio, Route, Trash2 } from "lucide-react";
+import { Check, ChevronDown, Download, Pause, Play, Plus, Radio, Route, Trash2 } from "lucide-react";
 import { PROBE_LIMIT } from "@/lib/hosts";
 import { downloadText, exportNames, timelineHtml } from "@/lib/export-report";
 import { lossIncidents, interpret, alignBuckets, type Series } from "@/lib/correlation";
@@ -9,11 +9,18 @@ import { useProbes } from "@/lib/use-probes";
 import { LossReport } from "./report";
 import { TimelineChart } from "./timeline";
 
-const INTERVALS = [
+const INTERVALS: { label: string; value: number; hint?: string; warn?: boolean }[] = [
+  { label: "50 ms", value: 50, warn: true },
+  { label: "100 ms", value: 100, hint: "par défaut" },
+  { label: "250 ms", value: 250 },
+  { label: "500 ms", value: 500 },
   { label: "1 s", value: 1000 },
   { label: "2 s", value: 2000 },
   { label: "5 s", value: 5000 },
 ];
+
+const RATE_WARNING =
+  "Certains équipements limitent les réponses à cette cadence : les pertes affichées peuvent augmenter.";
 
 const WINDOWS = [
   { label: "5 min", value: 5 * 60 * 1000 },
@@ -131,7 +138,7 @@ export function MonitorApp() {
         }
       }
       if (!alive) return;
-      const wait = Math.max(250, useMonitor.getState().intervalMs - (Date.now() - started));
+      const wait = Math.max(0, useMonitor.getState().intervalMs - (Date.now() - started));
       timer = setTimeout(loop, wait);
     };
     void loop();
@@ -241,21 +248,7 @@ export function MonitorApp() {
           {import.meta.env.VITE_DESKTOP === "1" ? "Mesures depuis ce poste" : "Mesures depuis le serveur"}
         </p>
         <div className="ml-auto flex flex-wrap items-center gap-2">
-          <label className="flex items-center gap-2 text-xs text-muted">
-            Intervalle
-            <select
-              value={intervalMs}
-              aria-label="Intervalle"
-              onChange={(event) => setIntervalMs(Number(event.target.value))}
-              className="h-8 rounded-lg border border-line bg-surface px-2 text-sm text-fg"
-            >
-              {INTERVALS.map((item) => (
-                <option key={item.value} value={item.value}>
-                  {item.label}
-                </option>
-              ))}
-            </select>
-          </label>
+          <IntervalPicker value={intervalMs} onChange={setIntervalMs} />
           <button
             type="button"
             onClick={() => setRunning(!anyRunning)}
@@ -545,6 +538,124 @@ export function MonitorApp() {
           )}
         </section>
       </div>
+    </div>
+  );
+}
+
+function formatInterval(ms: number): string {
+  if (ms >= 1000 && ms % 1000 === 0) return `${ms / 1000} s`;
+  if (ms > 1000) return `${(ms / 1000).toFixed(1).replace(".", ",")} s`;
+  return `${ms} ms`;
+}
+
+function parseInterval(raw: string): number | null {
+  const text = raw.trim().toLowerCase().replace(/\s+/g, "");
+  const match = /^(\d+(?:[.,]\d+)?)(ms|s)?$/.exec(text);
+  if (!match) return null;
+  const amount = Number(match[1].replace(",", "."));
+  if (!Number.isFinite(amount) || amount <= 0) return null;
+  const asSeconds = match[2] === "s" || (!match[2] && amount < 10);
+  const ms = Math.round(asSeconds ? amount * 1000 : amount);
+  if (ms < 10 || ms > 60_000) return null;
+  return ms;
+}
+
+function IntervalPicker({ value, onChange }: { value: number; onChange: (ms: number) => void }) {
+  const [open, setOpen] = useState(false);
+  const [draft, setDraft] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const root = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    function onPointer(event: PointerEvent) {
+      if (!root.current?.contains(event.target as Node)) setOpen(false);
+    }
+    function onKey(event: KeyboardEvent) {
+      if (event.key === "Escape") setOpen(false);
+    }
+    window.addEventListener("pointerdown", onPointer);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("pointerdown", onPointer);
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+
+  function choose(ms: number) {
+    onChange(ms);
+    setDraft("");
+    setError(null);
+    setOpen(false);
+  }
+
+  function applyDraft() {
+    const parsed = parseInterval(draft);
+    if (parsed == null) {
+      setError("Entre 10 ms et 60 s.");
+      return;
+    }
+    choose(parsed);
+  }
+
+  return (
+    <div ref={root} className="relative">
+      <button
+        type="button"
+        aria-label="Intervalle"
+        aria-expanded={open}
+        aria-haspopup="listbox"
+        onClick={() => setOpen((current) => !current)}
+        className="inline-flex h-8 items-center gap-2 rounded-lg border border-line bg-surface px-2.5 text-sm"
+      >
+        {formatInterval(value)}
+        <ChevronDown className="size-3.5 text-muted" aria-hidden="true" />
+      </button>
+      {open ? (
+        <div className="absolute right-0 z-30 mt-1 w-72 rounded-xl border border-line bg-surface p-1 shadow-lg" role="listbox">
+          {INTERVALS.map((item) => {
+            const active = value === item.value;
+            return (
+              <button
+                key={item.value}
+                type="button"
+                role="option"
+                aria-selected={active}
+                onClick={() => choose(item.value)}
+                className="flex w-full flex-col rounded-lg px-3 py-2 text-left hover:bg-bg"
+              >
+                <span className="flex items-center gap-2 text-sm">
+                  {active ? <Check className="size-4 text-signal" aria-hidden="true" /> : <span className="size-4" />}
+                  {item.label}
+                </span>
+                {item.hint ? <span className="pl-6 text-xs text-muted">{item.hint}</span> : null}
+                {item.warn ? <span className="pl-6 text-xs text-warn">{RATE_WARNING}</span> : null}
+              </button>
+            );
+          })}
+          <form
+            className="mt-1 border-t border-line px-3 py-2"
+            onSubmit={(event) => {
+              event.preventDefault();
+              applyDraft();
+            }}
+          >
+            <p className="text-xs text-muted">Autre valeur (10 ms à 60 s)</p>
+            <input
+              value={draft}
+              onChange={(event) => {
+                setDraft(event.target.value);
+                setError(null);
+              }}
+              placeholder="ex. 50 ms, 1,5 s"
+              aria-label="Intervalle personnalisé"
+              className="mt-2 h-9 w-full rounded-lg border border-line bg-bg px-3 text-sm outline-none placeholder:text-muted focus:border-signal"
+            />
+            {error ? <p className="mt-1 text-xs text-loss">{error}</p> : null}
+          </form>
+          <p className="px-3 pb-2 text-xs text-warn">Sous 100 ms : {RATE_WARNING}</p>
+        </div>
+      ) : null}
     </div>
   );
 }
