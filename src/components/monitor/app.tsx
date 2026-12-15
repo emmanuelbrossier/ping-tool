@@ -1,0 +1,426 @@
+import { useEffect, useRef, useState } from "react";
+import { useServerFn } from "@tanstack/react-start";
+import { Activity, Pause, Play, Plus, Radio, Route, Trash2 } from "lucide-react";
+import { discoverPaths, probeTargets } from "@/lib/probe.functions";
+import { MAX_TARGETS } from "@/lib/hosts";
+import { useMonitor, type Target } from "@/lib/monitor-store";
+import { formatMs, formatPct, summarize } from "@/lib/stats";
+import { TimelineChart } from "./timeline";
+
+const INTERVALS = [
+  { label: "1 s", value: 1000 },
+  { label: "2 s", value: 2000 },
+  { label: "5 s", value: 5000 },
+];
+
+const WINDOWS = [
+  { label: "1 min", value: 60 * 1000 },
+  { label: "5 min", value: 5 * 60 * 1000 },
+  { label: "10 min", value: 10 * 60 * 1000 },
+  { label: "Session", value: 0 },
+];
+
+const PRESETS = [
+  { host: "1.1.1.1", label: "Cloudflare" },
+  { host: "8.8.8.8", label: "Google DNS" },
+  { host: "google.com", label: "Google" },
+  { host: "github.com", label: "GitHub" },
+];
+
+function methodLabel(target: Target): string {
+  if (!target.method) return "en attente";
+  if (target.method === "icmp") return "ICMP";
+  return target.port ? `TCP ${target.port}` : "TCP";
+}
+
+function Sparkline({ target }: { target: Target }) {
+  const samples = target.samples.slice(-36);
+  if (samples.length < 2) return <div className="h-8" />;
+  const max = Math.max(1, ...samples.map((sample) => sample.rttMs ?? 0));
+  const width = 140;
+  const height = 32;
+  const path = samples
+    .map((sample, index) => {
+      const x = (index / (samples.length - 1)) * width;
+      const y =
+        sample.loss || sample.rttMs == null ? height - 1 : height - 2 - (sample.rttMs / max) * (height - 4);
+      return `${index === 0 ? "M" : "L"}${x.toFixed(1)} ${y.toFixed(1)}`;
+    })
+    .join(" ");
+  return (
+    <svg viewBox={`0 0 ${width} ${height}`} className="mt-2 h-8 w-full" aria-hidden="true">
+      <path d={path} fill="none" stroke="var(--color-signal)" strokeWidth="1.5" />
+    </svg>
+  );
+}
+
+export function MonitorApp() {
+  const probe = useServerFn(probeTargets);
+  const discover = useServerFn(discoverPaths);
+  const targets = useMonitor((state) => state.targets);
+  const selectedId = useMonitor((state) => state.selectedId);
+  const intervalMs = useMonitor((state) => state.intervalMs);
+  const focusMs = useMonitor((state) => state.focusMs);
+  const addTarget = useMonitor((state) => state.addTarget);
+  const removeTarget = useMonitor((state) => state.removeTarget);
+  const toggle = useMonitor((state) => state.toggle);
+  const select = useMonitor((state) => state.select);
+  const setIntervalMs = useMonitor((state) => state.setIntervalMs);
+  const setFocusMs = useMonitor((state) => state.setFocusMs);
+  const [draft, setDraft] = useState("");
+  const [formError, setFormError] = useState<string | null>(null);
+  const discovering = useRef(0);
+
+  useEffect(() => {
+    useMonitor.getState().hydrate();
+    let alive = true;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const loop = async () => {
+      if (!alive) return;
+      const running = useMonitor.getState().targets.filter((target) => target.running);
+      const started = Date.now();
+      if (running.length) {
+        try {
+          const results = await probe({ data: { hosts: running.map((target) => target.host) } });
+          if (alive) useMonitor.getState().applyProbes(results);
+        } catch {
+          /* next tick retries */
+        }
+      }
+      if (!alive) return;
+      const wait = Math.max(250, useMonitor.getState().intervalMs - (Date.now() - started));
+      timer = setTimeout(loop, wait);
+    };
+    void loop();
+    return () => {
+      alive = false;
+      if (timer) clearTimeout(timer);
+    };
+  }, [probe]);
+
+  const hostKey = targets.map((target) => `${target.host}:${target.running ? 1 : 0}`).join("|");
+
+  useEffect(() => {
+    let alive = true;
+    const run = async () => {
+      const ticket = discovering.current + 1;
+      discovering.current = ticket;
+      const hosts = useMonitor
+        .getState()
+        .targets.filter((target) => target.running)
+        .map((target) => target.host);
+      if (!hosts.length) return;
+      try {
+        const paths = await discover({ data: { hosts } });
+        if (alive && discovering.current === ticket) useMonitor.getState().applyPaths(paths);
+      } catch {
+        /* path is optional */
+      }
+    };
+    void run();
+    const id = setInterval(run, 30000);
+    return () => {
+      alive = false;
+      clearInterval(id);
+    };
+  }, [discover, hostKey]);
+
+  const selected = targets.find((target) => target.id === selectedId) ?? null;
+  const summary = selected ? summarize(selected.samples, focusMs) : null;
+
+  function submit(host: string) {
+    const error = addTarget(host);
+    setFormError(error);
+    if (!error) setDraft("");
+  }
+
+  return (
+    <main className="mx-auto flex min-h-screen max-w-6xl flex-col gap-4 p-4 lg:p-6">
+      <header className="flex flex-col gap-4 border-b border-line pb-4 lg:flex-row lg:items-end lg:justify-between">
+        <div>
+          <div className="flex items-center gap-2 text-signal">
+            <Activity className="size-5" aria-hidden="true" />
+            <p className="font-mono text-xs tracking-widest uppercase">Tracegrid</p>
+          </div>
+          <h1 className="mt-1 text-2xl font-semibold tracking-tight">Latence et pertes</h1>
+          <p className="mt-1 max-w-xl text-sm text-muted">
+            Jusqu’à {MAX_TARGETS} cibles en parallèle. Les mesures partent du serveur de l’application.
+            Le traceroute s’active là où il est installé ; sinon seule la destination est suivie.
+          </p>
+        </div>
+        <div className="flex flex-col gap-2">
+          <fieldset className="flex flex-wrap gap-2">
+            <legend className="sr-only">Intervalle</legend>
+            {INTERVALS.map((item) => (
+              <button
+                key={item.value}
+                type="button"
+                onClick={() => setIntervalMs(item.value)}
+                className={chip(intervalMs === item.value)}
+              >
+                {item.label}
+              </button>
+            ))}
+          </fieldset>
+          <fieldset className="flex flex-wrap gap-2">
+            <legend className="sr-only">Fenêtre</legend>
+            {WINDOWS.map((item) => (
+              <button
+                key={item.label}
+                type="button"
+                onClick={() => setFocusMs(item.value)}
+                className={chip(focusMs === item.value)}
+              >
+                {item.label}
+              </button>
+            ))}
+          </fieldset>
+        </div>
+      </header>
+
+      <div className="flex flex-col gap-4 lg:flex-row">
+        <aside className="flex w-full shrink-0 flex-col gap-3 lg:w-80">
+          <form
+            className="flex gap-2"
+            onSubmit={(event) => {
+              event.preventDefault();
+              submit(draft);
+            }}
+          >
+            <label className="sr-only" htmlFor="target">
+              Cible
+            </label>
+            <input
+              id="target"
+              value={draft}
+              onChange={(event) => setDraft(event.target.value)}
+              placeholder="exemple.com ou 1.1.1.1"
+              className="h-11 min-w-0 flex-1 rounded-xl border border-line bg-surface px-3 text-sm text-fg outline-none placeholder:text-muted focus:border-signal"
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
+            />
+            <button
+              type="submit"
+              className="inline-flex h-11 items-center gap-1 rounded-xl bg-signal px-3 text-sm font-medium text-bg"
+            >
+              <Plus className="size-4" aria-hidden="true" />
+              Ajouter
+            </button>
+          </form>
+          {formError ? <p className="text-sm text-loss">{formError}</p> : null}
+          <div className="flex flex-wrap gap-2">
+            {PRESETS.map((preset) => (
+              <button
+                key={preset.host}
+                type="button"
+                onClick={() => submit(preset.host)}
+                className="h-11 rounded-full border border-line px-3 text-xs text-muted"
+              >
+                {preset.label}
+              </button>
+            ))}
+          </div>
+          <p className="font-mono text-xs text-muted">
+            {targets.length} / {MAX_TARGETS} cibles
+          </p>
+          <ul className="flex flex-col gap-2">
+            {targets.map((target) => {
+              const card = summarize(target.samples, focusMs);
+              const active = target.id === selected?.id;
+              return (
+                <li key={target.id}>
+                  <div
+                    className={`rounded-xl border bg-surface p-3 ${active ? "border-signal" : "border-line"}`}
+                  >
+                    <button type="button" onClick={() => select(target.id)} className="w-full text-left">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <p className="truncate font-medium">{target.host}</p>
+                          <p className="truncate font-mono text-xs text-muted">
+                            {target.ip ?? "résolution…"} · {methodLabel(target)}
+                          </p>
+                        </div>
+                        <span
+                          className={`mt-1 size-2.5 shrink-0 rounded-full ${
+                            !target.running ? "bg-muted" : card.curLoss ? "bg-loss" : "bg-signal"
+                          }`}
+                        />
+                      </div>
+                      <div className="mt-3 grid grid-cols-2 gap-2 font-mono text-sm">
+                        <span>{card.cur != null ? `${formatMs(card.cur)} ms` : card.curLoss ? "perte" : "—"}</span>
+                        <span className="text-right text-loss">{formatPct(card.lossPct)}</span>
+                      </div>
+                      <Sparkline target={target} />
+                      {target.error ? <p className="mt-1 text-xs text-loss">{target.error}</p> : null}
+                    </button>
+                    <div className="mt-2 flex gap-2">
+                      <button
+                        type="button"
+                        onClick={() => toggle(target.id)}
+                        className="inline-flex h-11 flex-1 items-center justify-center gap-1 rounded-lg border border-line text-sm"
+                      >
+                        {target.running ? <Pause className="size-4" /> : <Play className="size-4" />}
+                        {target.running ? "Pause" : "Reprendre"}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => removeTarget(target.id)}
+                        className="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-line text-muted"
+                        aria-label={`Retirer ${target.host}`}
+                      >
+                        <Trash2 className="size-4" />
+                      </button>
+                    </div>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </aside>
+
+        <section className="min-w-0 flex-1">
+          {!selected || !summary ? (
+            <div className="flex h-80 flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-line text-center">
+              <Radio className="size-6 text-signal" aria-hidden="true" />
+              <p className="font-medium">Aucune cible sélectionnée</p>
+              <p className="max-w-sm text-sm text-muted">
+                Ajoutez une adresse pour lancer le suivi de latence et de pertes.
+              </p>
+            </div>
+          ) : (
+            <div className="flex flex-col gap-4">
+              <div className="rounded-xl border border-line bg-surface p-4">
+                <div className="flex flex-wrap items-end justify-between gap-3">
+                  <div>
+                    <h2 className="text-xl font-semibold">{selected.host}</h2>
+                    <p className="font-mono text-xs text-muted">
+                      {selected.ip ?? "—"} · sonde {methodLabel(selected)}
+                      {selected.running ? "" : " · en pause"}
+                    </p>
+                  </div>
+                </div>
+                <dl className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+                  <Stat label="Actuelle" value={summary.curLoss ? "perte" : formatMs(summary.cur)} unit={summary.curLoss ? "" : "ms"} />
+                  <Stat label="Moyenne" value={formatMs(summary.avg)} unit="ms" />
+                  <Stat label="Min" value={formatMs(summary.min)} unit="ms" />
+                  <Stat label="Max" value={formatMs(summary.max)} unit="ms" />
+                  <Stat label="Pertes" value={formatPct(summary.lossPct)} warn={(summary.lossPct ?? 0) > 0} />
+                  <Stat label="Gigue" value={formatMs(summary.jitter)} unit="ms" />
+                </dl>
+              </div>
+
+              <div className="rounded-xl border border-line bg-surface p-4">
+                <div className="mb-2 flex items-center justify-between gap-3">
+                  <h3 className="text-sm font-medium">Chronologie</h3>
+                  <p className="flex items-center gap-3 font-mono text-xs text-muted">
+                    <span className="text-signal">latence</span>
+                    <span className="text-loss">perte</span>
+                  </p>
+                </div>
+                <TimelineChart samples={summary.windowed} />
+              </div>
+
+              <div className="rounded-xl border border-line bg-surface p-4">
+                <div className="mb-3 flex items-center gap-2">
+                  <Route className="size-4 text-signal" aria-hidden="true" />
+                  <h3 className="text-sm font-medium">Chemin</h3>
+                  <span className="font-mono text-xs text-muted">
+                    {selected.pathMode === "traceroute"
+                      ? "traceroute, rafraîchi toutes les 30 s"
+                      : "destination uniquement"}
+                  </span>
+                </div>
+                {selected.pathError ? <p className="mb-3 text-sm text-warn">{selected.pathError}</p> : null}
+                <HopTable target={selected} summaryLoss={summary.lossPct} summaryAvg={summary.avg} summaryCur={summary.cur} />
+              </div>
+            </div>
+          )}
+        </section>
+      </div>
+    </main>
+  );
+}
+
+function chip(active: boolean): string {
+  return `h-11 rounded-full border px-3 text-sm ${
+    active ? "border-signal bg-signal-dim text-signal" : "border-line text-muted"
+  }`;
+}
+
+function Stat({
+  label,
+  value,
+  unit,
+  warn,
+}: {
+  label: string;
+  value: string;
+  unit?: string;
+  warn?: boolean;
+}) {
+  return (
+    <div>
+      <dt className="text-xs text-muted">{label}</dt>
+      <dd className={`font-mono text-lg ${warn ? "text-loss" : "text-fg"}`}>
+        {value}
+        {unit && value !== "—" ? <span className="ml-1 text-xs text-muted">{unit}</span> : null}
+      </dd>
+    </div>
+  );
+}
+
+function HopTable({
+  target,
+  summaryLoss,
+  summaryAvg,
+  summaryCur,
+}: {
+  target: Target;
+  summaryLoss: number | null;
+  summaryAvg: number | null;
+  summaryCur: number | null;
+}) {
+  const hops = target.hops.length
+    ? target.hops
+    : target.ip
+      ? [{ hop: 1, ip: target.ip, name: target.host, rttMs: summaryCur, loss: false }]
+      : [];
+  if (!hops.length) {
+    return <p className="text-sm text-muted">Cartographie en cours…</p>;
+  }
+  return (
+    <div className="overflow-x-auto">
+      <table className="w-full min-w-xl text-left text-sm">
+        <thead className="font-mono text-xs text-muted">
+          <tr>
+            <th className="py-2 pr-3 font-normal">Saut</th>
+            <th className="py-2 pr-3 font-normal">Adresse</th>
+            <th className="py-2 pr-3 font-normal">Nom</th>
+            <th className="py-2 pr-3 font-normal">RTT</th>
+            <th className="py-2 font-normal">Pertes</th>
+          </tr>
+        </thead>
+        <tbody>
+          {hops.map((hop) => {
+            const isDest = hop.hop === hops[hops.length - 1].hop && target.pathMode !== "traceroute";
+            const rtt = isDest ? summaryCur : hop.rttMs;
+            return (
+              <tr key={hop.hop} className="border-t border-line">
+                <td className="py-2 pr-3 font-mono">{hop.hop}</td>
+                <td className="py-2 pr-3 font-mono">{hop.ip}</td>
+                <td className="py-2 pr-3">{hop.name}</td>
+                <td className={`py-2 pr-3 font-mono ${hop.loss ? "text-loss" : ""}`}>
+                  {hop.loss ? "perte" : `${formatMs(isDest && summaryAvg != null ? summaryAvg : rtt)} ms`}
+                </td>
+                <td className="py-2 font-mono text-loss">
+                  {isDest ? formatPct(summaryLoss) : hop.loss ? "oui" : "—"}
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  );
+}
