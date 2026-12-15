@@ -12,7 +12,7 @@ Toutes les versions : [github.com/emmanuelbrossier/ping-tool/releases](https://g
 
 ## Ce que ça fait
 
-Pingouille envoie des mesures à intervalle régulier vers chaque cible, puis affiche la latence, les pertes et le chemin réseau. Le vert indique une réponse, le rouge une perte.
+Pingouille envoie des mesures à intervalle régulier vers chaque cible, puis affiche la latence, les pertes et le chemin réseau. Le bleu indique une réponse, le rouge une perte.
 
 ### Cibles
 
@@ -28,7 +28,7 @@ Pingouille envoie des mesures à intervalle régulier vers chaque cible, puis af
 - Sur Windows, `ping` ICMP est utilisé dès qu’il est disponible. Sinon, repli sur une connexion TCP 443, puis TCP 80.
 - Fenêtre affichée : **5 min**, **10 min**, **30 min**, **1 h**, **2 h**, ou une durée **personnalisée** de 1 minute à 24 heures.
 - Pour chaque cible, sur la fenêtre choisie : latence courante, minimum, moyenne, maximum, gigue et pourcentage de perte.
-- Graphique chronologique : courbe de latence et barres de perte. Une bande verte marque la zone sous 100 ms quand l’échelle le permet, une bande ambre entre 100 et 200 ms.
+- Graphique chronologique : courbe de latence et barres de perte. Une bande bleue marque la zone sous 100 ms quand l’échelle le permet, une bande ambre entre 100 et 200 ms.
 
 ### Chemin
 
@@ -54,7 +54,7 @@ Pingouille envoie des mesures à intervalle régulier vers chaque cible, puis af
 ### Thèmes
 
 - **Foncé** et **Clair**. Le choix est mémorisé.
-- Le vert et le rouge gardent le même sens dans les deux thèmes.
+- Le bleu et le rouge gardent le même sens dans les deux thèmes.
 
 ## Programme Windows et version web
 
@@ -89,7 +89,7 @@ All releases: [github.com/emmanuelbrossier/ping-tool/releases](https://github.co
 
 ## What it does
 
-Pingouille probes every target on a fixed interval, then shows latency, loss, and the network path. Green means a reply. Red means a loss.
+Pingouille probes every target on a fixed interval, then shows latency, loss, and the network path. Blue means a reply. Red means a loss.
 
 ### Targets
 
@@ -105,7 +105,7 @@ Pingouille probes every target on a fixed interval, then shows latency, loss, an
 - On Windows, ICMP `ping` is used when it is available. Otherwise the probe falls back to a TCP connection on port 443, then port 80.
 - Visible window: **5 min**, **10 min**, **30 min**, **1 h**, **2 h**, or a **custom** duration from 1 minute to 24 hours.
 - Per target, over the chosen window: current latency, minimum, average, maximum, jitter, and loss percentage.
-- Timeline chart: a latency line and loss bars. A green band marks the area under 100 ms when the scale allows it, and an amber band covers 100–200 ms.
+- Timeline chart: a latency line and loss bars. A blue band marks the area under 100 ms when the scale allows it, and an amber band covers 100–200 ms.
 
 ### Path
 
@@ -131,7 +131,7 @@ Pingouille probes every target on a fixed interval, then shows latency, loss, an
 ### Themes
 
 - **Dark** and **Light**. The choice is remembered.
-- Green and red keep the same meaning in both themes.
+- Blue and red keep the same meaning in both themes.
 
 ## Windows program and web app
 

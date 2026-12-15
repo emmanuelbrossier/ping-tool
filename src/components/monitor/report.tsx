@@ -184,7 +184,7 @@ function LossLanes({ series, focusMs }: { series: Series[]; focusMs: number }) {
         );
       })}
       <p className="font-mono text-xs text-muted">
-        <span className="text-signal">trait vert</span> réponse · <span className="text-loss">barre rouge</span> perte
+        <span className="text-signal">trait bleu</span> réponse · <span className="text-loss">barre rouge</span> perte
       </p>
     </div>
   );
