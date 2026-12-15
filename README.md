@@ -4,9 +4,9 @@ Surveillance de latence et de pertes sur plusieurs cibles à la fois. Le program
 
 ## Télécharger
 
-[Pingouille pour Windows](https://github.com/emmanuelbrossier/ping-tool/releases/latest/download/Pingouille-windows.zip)
+[Pingouille pour Windows](https://github.com/emmanuelbrossier/ping-tool/releases/latest/download/Pingouille-setup.exe)
 
-Décompressez l’archive et lancez `Pingouille.exe`. Les fichiers du dossier doivent rester ensemble : l’exécutable a besoin des bibliothèques qui l’accompagnent.
+Lancez `Pingouille-setup.exe`. Le programme utilise le navigateur déjà inclus dans Windows : il n’embarque plus Chromium, et il est beaucoup plus léger. Les mesures partent du PC, avec `ping` et `tracert`.
 
 Toutes les versions : [github.com/emmanuelbrossier/ping-tool/releases](https://github.com/emmanuelbrossier/ping-tool/releases)
 
@@ -71,7 +71,7 @@ npm install
 npm run desktop:win
 ```
 
-L’archive est dans `desktop/release/`.
+La commande se lance sur Windows. Elle produit l’installateur dans `src-tauri/target/release/bundle/nsis/`. Le même build est aussi lancé par GitHub Actions, fichier `.github/workflows/windows.yml`.
 
 ---
 
@@ -81,9 +81,9 @@ Latency and packet-loss monitoring for several targets at once. The Windows prog
 
 ## Download
 
-[Pingouille for Windows](https://github.com/emmanuelbrossier/ping-tool/releases/latest/download/Pingouille-windows.zip)
+[Pingouille for Windows](https://github.com/emmanuelbrossier/ping-tool/releases/latest/download/Pingouille-setup.exe)
 
-Unzip the archive and run `Pingouille.exe`. Keep the folder intact: the executable needs the libraries shipped next to it.
+Run `Pingouille-setup.exe`. The program uses the browser already included with Windows, so it no longer ships Chromium and is much lighter. Measurements come from the PC, using `ping` and `tracert`.
 
 All releases: [github.com/emmanuelbrossier/ping-tool/releases](https://github.com/emmanuelbrossier/ping-tool/releases)
 
@@ -148,4 +148,4 @@ npm install
 npm run desktop:win
 ```
 
-The archive is written to `desktop/release/`.
+Run it on Windows. The installer is written to `src-tauri/target/release/bundle/nsis/`. The same build also runs in GitHub Actions, from `.github/workflows/windows.yml`.

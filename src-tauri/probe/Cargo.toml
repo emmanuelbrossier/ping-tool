@@ -1,0 +1,9 @@
+[package]
+name = "pingouille-probe"
+version = "1.0.7"
+edition = "2021"
+description = "Mesures ping et traceroute pour Pingouille"
+
+[dependencies]
+regex = "1"
+serde = { version = "1", features = ["derive"] }

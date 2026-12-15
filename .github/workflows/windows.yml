@@ -1,0 +1,26 @@
+name: Windows
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Dépendances
+        run: npm ci
+      - name: Installateur
+        run: npx tauri build --bundles nsis
+      - name: Nom stable
+        shell: pwsh
+        run: Copy-Item (Get-ChildItem src-tauri/target/release/bundle/nsis/*.exe | Select-Object -First 1).FullName Pingouille-setup.exe
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Pingouille-setup
+          path: Pingouille-setup.exe

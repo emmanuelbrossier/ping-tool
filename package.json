@@ -1,6 +1,6 @@
 {
   "name": "tracegrid",
-  "version": "1.0.6",
+  "version": "1.0.7",
   "description": "Surveillance de latence et de pertes sur Windows et dans le navigateur.",
   "author": "Manu",
   "private": true,
@@ -19,41 +19,11 @@
     "preview:stop": "node scripts/preview.mjs stop",
     "typecheck": "tsc --noEmit",
     "desktop:renderer": "vite build --config vite.desktop.config.ts",
-    "desktop:main": "esbuild desktop/main.ts --bundle --platform=node --format=cjs --outfile=desktop/main.cjs --external:electron",
-    "desktop:win": "npm run desktop:renderer && npm run desktop:main && electron-builder --win zip --x64",
+    "desktop:win": "tauri build --bundles nsis",
     "check:auth": "node scripts/check-auth-invariant.mjs",
     "test": "node --test 'scripts/**/*.test.mjs' && node --experimental-strip-types --test src/lib/app-data/app-data.test.ts src/lib/app-data/readiness-schedule.test.ts src/lib/auth/gate-identity.test.ts src/lib/auth/sign-in-gate.test.ts src/lib/preview-path-prefix.test.ts",
     "lint": "eslint .",
     "format": "prettier --write ."
-  },
-  "main": "desktop/main.cjs",
-  "build": {
-    "appId": "app.tracegrid.desktop",
-    "productName": "Pingouille",
-    "afterPack": "scripts/stamp-win-icon.cjs",
-    "directories": {
-      "output": "desktop/release"
-    },
-    "files": [
-      "desktop/main.cjs",
-      "desktop/icon.png",
-      "desktop/renderer/**/*"
-    ],
-    "asar": true,
-    "npmRebuild": false,
-    "win": {
-      "target": [
-        {
-          "target": "zip",
-          "arch": [
-            "x64"
-          ]
-        }
-      ],
-      "icon": "build/icon.ico",
-      "signAndEditExecutable": false,
-      "artifactName": "Pingouille-windows.${ext}"
-    }
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.5.4",
@@ -85,6 +55,7 @@
     "@tanstack/react-start": "^1.168.60",
     "@tanstack/react-table": "^8.21.0",
     "@tanstack/router-plugin": "^1.168.0",
+    "@tauri-apps/api": "^2.13.0",
     "@vitejs/plugin-react": "^5.2.0",
     "better-auth": "~1.6.30",
     "class-variance-authority": "^0.7.1",
@@ -115,12 +86,11 @@
   },
   "devDependencies": {
     "@eslint/js": "^9.20.0",
+    "@tauri-apps/cli": "^2.13.1",
     "@types/node": "^22.16.5",
     "@types/pg": "^8.11.10",
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",
-    "electron": "^33.4.11",
-    "electron-builder": "^25.1.8",
     "esbuild": "^0.28.2",
     "eslint": "^9.20.0",
     "eslint-config-prettier": "^10.1.1",

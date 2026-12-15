@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { Download } from "lucide-react";
 
 export const DOWNLOAD_URL =
-  "https://github.com/emmanuelbrossier/ping-tool/releases/latest/download/Pingouille-windows.zip";
+  "https://github.com/emmanuelbrossier/ping-tool/releases/latest/download/Pingouille-setup.exe";
 
 export const Route = createFileRoute("/telecharger")({ component: DownloadPage });
 
@@ -13,8 +13,9 @@ function DownloadPage() {
         <p className="font-mono text-xs tracking-widest text-signal uppercase">Pingouille</p>
         <h1 className="mt-2 text-2xl font-semibold tracking-tight">Programme Windows</h1>
         <p className="mt-2 text-sm text-muted">
-          Décompressez l’archive et lancez <span className="font-mono text-fg">Pingouille.exe</span>. Gardez les
-          fichiers du dossier ensemble. Les mesures partent du PC, avec ping et tracert.
+          Lancez <span className="font-mono text-fg">Pingouille-setup.exe</span>. Le programme utilise le
+          navigateur déjà présent dans Windows, donc il est bien plus léger. Les mesures partent du PC, avec ping
+          et tracert.
         </p>
       </div>
       <a

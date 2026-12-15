@@ -9,3 +9,7 @@ artifacts
 desktop/renderer
 desktop/release
 desktop/main.cjs
+src-tauri/target
+src-tauri/probe/target
+src-tauri/gen
+

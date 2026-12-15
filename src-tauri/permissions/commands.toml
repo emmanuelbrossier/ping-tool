@@ -1,0 +1,9 @@
+[[permission]]
+identifier = "allow-probe"
+description = "Mesure la latence des cibles."
+commands.allow = ["probe"]
+
+[[permission]]
+identifier = "allow-discover"
+description = "Trace le chemin vers les cibles."
+commands.allow = ["discover"]
