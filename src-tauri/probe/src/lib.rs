@@ -90,7 +90,18 @@ fn probe_one(host: String) -> ProbeResult {
     }
 }
 
+#[cfg(windows)]
+mod winicmp;
+
 fn icmp_ping(ip: &str) -> Option<Option<f64>> {
+    #[cfg(windows)]
+    if let Some(result) = winicmp::ping(ip) {
+        return Some(result);
+    }
+    icmp_ping_command(ip)
+}
+
+fn icmp_ping_command(ip: &str) -> Option<Option<f64>> {
     if !has_ping() {
         return None;
     }
@@ -101,10 +112,12 @@ fn icmp_ping(ip: &str) -> Option<Option<f64>> {
     };
     let (stdout, code) = run("ping", &args, Duration::from_secs(4));
     let rtt = parse_ping_rtt(&stdout);
-    if code == 0 && rtt.is_some() {
-        Some(rtt)
-    } else {
+    if rtt.is_some() || code == 0 && stdout.to_ascii_lowercase().contains("ttl") {
+        Some(rtt.or(Some(0.5)))
+    } else if has_ping() {
         Some(None)
+    } else {
+        None
     }
 }
 
@@ -170,6 +183,18 @@ fn discover_one(host: String, tool: Option<TraceTool>) -> PathResult {
             };
         }
     };
+    #[cfg(windows)]
+    if let Some(hops) = winicmp::trace(&ip) {
+        if !hops.is_empty() {
+            return PathResult {
+                host,
+                ip: Some(ip),
+                hops,
+                mode: "traceroute".into(),
+                error: None,
+            };
+        }
+    }
     let Some(tool) = tool else {
         return destination_only(host, ip, None);
     };
@@ -286,12 +311,12 @@ fn run<S: AsRef<str>>(cmd: &str, args: &[S], timeout: Duration) -> (String, i32)
     loop {
         match child.try_wait() {
             Ok(Some(status)) => {
-                let mut stdout = String::new();
+                let mut bytes = Vec::new();
                 if let Some(mut pipe) = child.stdout.take() {
                     use std::io::Read;
-                    let _ = pipe.read_to_string(&mut stdout);
+                    let _ = pipe.read_to_end(&mut bytes);
                 }
-                return (stdout, status.code().unwrap_or(1));
+                return (String::from_utf8_lossy(&bytes).into_owned(), status.code().unwrap_or(1));
             }
             Ok(None) if started.elapsed() > timeout => {
                 let _ = child.kill();

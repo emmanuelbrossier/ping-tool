@@ -61,7 +61,7 @@ Pingouille envoie des mesures à intervalle régulier vers chaque cible, puis af
 | | Programme Windows | Version web |
 | --- | --- | --- |
 | D’où partent les mesures | Du PC | Du serveur qui héberge la page |
-| ICMP et tracert | `ping` et `tracert` du système | Uniquement si ces commandes existent sur le serveur |
+| ICMP et chemin | API ICMP de Windows. `ping` et `tracert` servent de repli | Uniquement si ces commandes existent sur le serveur |
 | Adresses privées | Oui, le LAN du PC | Non, si l’application est hébergée |
 
 ## Reconstruire
@@ -138,7 +138,7 @@ Pingouille probes every target on a fixed interval, then shows latency, loss, an
 | | Windows program | Web app |
 | --- | --- | --- |
 | Where probes run | On the PC | On the server hosting the page |
-| ICMP and traceroute | The system `ping` and `tracert` | Only if those commands exist on the server |
+| ICMP and path | The Windows ICMP API. `ping` and `tracert` are the fallback | Only if those commands exist on the server |
 | Private addresses | Yes, the PC’s LAN | No, when the app is hosted |
 
 ## Rebuild

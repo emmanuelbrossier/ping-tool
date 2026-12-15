@@ -1,9 +1,15 @@
 [package]
 name = "pingouille-probe"
-version = "1.0.7"
+version = "1.0.8"
 edition = "2021"
 description = "Mesures ping et traceroute pour Pingouille"
 
 [dependencies]
 regex = "1"
 serde = { version = "1", features = ["derive"] }
+
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.61", features = [
+  "Win32_Foundation",
+  "Win32_NetworkManagement_IpHelper",
+] }
