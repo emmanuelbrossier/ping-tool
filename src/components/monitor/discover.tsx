@@ -45,9 +45,10 @@ export function DiscoverPanel({ onAdd }: { onAdd: (ip: string) => void }) {
         setCustom(true);
         if (saved) setRange(saved);
       })
-      .catch(() => {
+      .catch((caught) => {
         if (!alive) return;
         setCustom(true);
+        setError(failure(caught));
       });
     return () => {
       alive = false;
@@ -82,7 +83,7 @@ export function DiscoverPanel({ onAdd }: { onAdd: (ip: string) => void }) {
       setScanned(covered);
       setDone(true);
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Analyse impossible.");
+      setError(failure(caught));
     } finally {
       setBusy(false);
     }
@@ -142,7 +143,7 @@ export function DiscoverPanel({ onAdd }: { onAdd: (ip: string) => void }) {
             className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-signal px-3 text-sm font-medium text-bg disabled:opacity-50"
           >
             <Monitor className="size-4" aria-hidden="true" />
-            {busy ? "Analyse…" : "Analyser"}
+            {busy ? "Analyse… une grande plage peut prendre une minute" : "Analyser"}
           </button>
           {done ? (
             <p className="font-mono text-xs text-muted">
@@ -210,6 +211,16 @@ export function DiscoverPanel({ onAdd }: { onAdd: (ip: string) => void }) {
       ) : null}
     </section>
   );
+}
+
+function failure(caught: unknown): string {
+  if (typeof caught === "string" && caught.trim()) return caught;
+  if (caught instanceof Error && caught.message.trim()) return caught.message;
+  if (caught && typeof caught === "object" && "message" in caught) {
+    const message = (caught as { message?: unknown }).message;
+    if (typeof message === "string" && message.trim()) return message;
+  }
+  return "Analyse impossible.";
 }
 
 function uniqueActions(services: ScanService[]): ScanService[] {

@@ -5,7 +5,7 @@ use std::time::Duration;
 use serde::Serialize;
 
 const MAX_HOSTS: u32 = 512;
-const WORKERS: usize = 32;
+const WORKERS: usize = 16;
 
 const SERVICES: &[(u16, &str, &str)] = &[
     (80, "web", "Web"),
@@ -44,6 +44,13 @@ pub struct ScanReport {
 }
 
 pub fn scan_range(spec: String) -> Result<ScanReport, String> {
+    match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| scan_range_inner(spec))) {
+        Ok(result) => result,
+        Err(_) => Err("L’analyse a été interrompue. Essaie une plage plus courte.".into()),
+    }
+}
+
+fn scan_range_inner(spec: String) -> Result<ScanReport, String> {
     let ips = parse_range(&spec)?;
     let pending = Mutex::new(ips.clone());
     let found = Mutex::new(Vec::new());
@@ -71,24 +78,16 @@ pub fn scan_range(spec: String) -> Result<ScanReport, String> {
 }
 
 fn inspect(ip: Ipv4Addr) -> Option<ScanHost> {
-    let (rtt_ms, services) = std::thread::scope(|scope| {
-        let ping = scope.spawn(move || ping_quick(ip));
-        let checks: Vec<_> = SERVICES
-            .iter()
-            .map(|service| scope.spawn(move || port_open(ip, service.0).then_some(*service)))
-            .collect();
-        let rtt_ms = ping.join().ok().flatten();
-        let services = checks
-            .into_iter()
-            .filter_map(|handle| handle.join().ok().flatten())
-            .map(|(port, kind, label)| ScanService {
-                port,
-                kind: kind.to_string(),
-                label: label.to_string(),
-            })
-            .collect::<Vec<_>>();
-        (rtt_ms, services)
-    });
+    let rtt_ms = ping_quick(ip);
+    let services = SERVICES
+        .iter()
+        .filter(|(port, _, _)| port_open(ip, *port))
+        .map(|(port, kind, label)| ScanService {
+            port: *port,
+            kind: (*kind).to_string(),
+            label: (*label).to_string(),
+        })
+        .collect::<Vec<_>>();
     if rtt_ms.is_none() && services.is_empty() {
         return None;
     }
@@ -103,11 +102,12 @@ fn inspect(ip: Ipv4Addr) -> Option<ScanHost> {
 
 fn port_open(ip: Ipv4Addr, port: u16) -> bool {
     let address = SocketAddr::from((ip, port));
-    TcpStream::connect_timeout(&address, Duration::from_millis(180)).is_ok()
+    TcpStream::connect_timeout(&address, Duration::from_millis(120)).is_ok()
 }
 
 fn reverse_name(ip: Ipv4Addr) -> Option<String> {
-    let name = dns_lookup::lookup_addr(&ip.into()).ok()?;
+    let looked = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| dns_lookup::lookup_addr(&ip.into())));
+    let name = looked.ok()?.ok()?;
     let trimmed = name.trim().trim_end_matches('.').to_string();
     if trimmed.is_empty() || trimmed == ip.to_string() {
         None
@@ -151,7 +151,11 @@ pub struct LocalRange {
 pub fn local_ranges() -> Vec<LocalRange> {
     #[cfg(windows)]
     {
-        return windows_ranges();
+        let found = adapter_ranges();
+        if !found.is_empty() {
+            return found;
+        }
+        return ipconfig_ranges();
     }
     #[cfg(not(windows))]
     {
@@ -177,47 +181,149 @@ pub fn range_of(octets: [u8; 4], prefix: u8) -> Option<(String, String)> {
 }
 
 #[cfg(windows)]
-fn windows_ranges() -> Vec<LocalRange> {
-    use windows::Win32::NetworkManagement::IpHelper::{GetAdaptersAddresses, GAA_FLAG_INCLUDE_PREFIX, IP_ADAPTER_ADDRESSES_LH};
+fn adapter_ranges() -> Vec<LocalRange> {
+    use std::alloc::{alloc, dealloc, Layout};
+    use windows::Win32::Foundation::ERROR_BUFFER_OVERFLOW;
+    use windows::Win32::NetworkManagement::IpHelper::{
+        GetAdaptersAddresses, GAA_FLAG_INCLUDE_PREFIX, IP_ADAPTER_ADDRESSES_LH,
+    };
     use windows::Win32::Networking::WinSock::{AF_INET, SOCKADDR_IN};
 
     let mut found = Vec::new();
     unsafe {
-        let mut size = 15_000u32;
-        let mut buffer = vec![0u8; size as usize];
+        let mut size = 0u32;
+        let first = GetAdaptersAddresses(AF_INET.0 as u32, GAA_FLAG_INCLUDE_PREFIX, None, None, &mut size);
+        if first != ERROR_BUFFER_OVERFLOW.0 && first != 0 {
+            return found;
+        }
+        if size == 0 {
+            return found;
+        }
+        let layout = Layout::from_size_align(size as usize, 16).ok();
+        let Some(layout) = layout else {
+            return found;
+        };
+        let raw = alloc(layout);
+        if raw.is_null() {
+            return found;
+        }
         let status = GetAdaptersAddresses(
             AF_INET.0 as u32,
             GAA_FLAG_INCLUDE_PREFIX,
             None,
-            Some(buffer.as_mut_ptr().cast()),
+            Some(raw.cast()),
             &mut size,
         );
-        if status != 0 {
-            return found;
-        }
-        let mut current = buffer.as_ptr() as *const IP_ADAPTER_ADDRESSES_LH;
-        while !current.is_null() {
-            let adapter = &*current;
-            let mut unicast = adapter.FirstUnicastAddress;
-            while !unicast.is_null() {
-                let entry = &*unicast;
-                let sock = entry.Address.lpSockaddr;
-                if !sock.is_null() && (*sock).sa_family == AF_INET {
-                    let sin = &*(sock as *const SOCKADDR_IN);
-                    let octets = sin.sin_addr.S_un.S_addr.to_le_bytes();
-                    if let Some((address, range)) = range_of(octets, entry.OnLinkPrefixLength) {
-                        let name = adapter_name(adapter.FriendlyName);
-                        if !found.iter().any(|item: &LocalRange| item.range == range) {
-                            found.push(LocalRange { name, address, range });
+        if status == 0 {
+            let mut current = raw as *const IP_ADAPTER_ADDRESSES_LH;
+            while !current.is_null() {
+                let adapter = &*current;
+                let mut unicast = adapter.FirstUnicastAddress;
+                while !unicast.is_null() {
+                    let entry = &*unicast;
+                    let sock = entry.Address.lpSockaddr;
+                    if !sock.is_null() && (*sock).sa_family == AF_INET {
+                        let sin = &*(sock as *const SOCKADDR_IN);
+                        let octets = sin.sin_addr.S_un.S_addr.to_le_bytes();
+                        if let Some((address, range)) = range_of(octets, entry.OnLinkPrefixLength) {
+                            let name = adapter_name(adapter.FriendlyName);
+                            if !found.iter().any(|item: &LocalRange| item.range == range) {
+                                found.push(LocalRange { name, address, range });
+                            }
                         }
                     }
+                    unicast = entry.Next;
                 }
-                unicast = entry.Next;
+                current = adapter.Next;
             }
-            current = adapter.Next;
+        }
+        dealloc(raw, layout);
+    }
+    found
+}
+
+#[cfg(windows)]
+fn ipconfig_ranges() -> Vec<LocalRange> {
+    let output = std::process::Command::new("ipconfig").output();
+    let Ok(output) = output else {
+        return Vec::new();
+    };
+    ranges_from_ipconfig(&String::from_utf8_lossy(&output.stdout))
+}
+
+fn ranges_from_ipconfig(text: &str) -> Vec<LocalRange> {
+    let mut found = Vec::new();
+    let mut name = "Réseau".to_string();
+    let mut pending: Option<Ipv4Addr> = None;
+    for line in text.lines() {
+        let trimmed = line.trim();
+        if !line.starts_with([' ', '\t']) && trimmed.ends_with(':') && !trimmed.contains('.') {
+            name = trimmed.trim_end_matches(':').trim().chars().take(48).collect();
+            if name.is_empty() {
+                name = "Réseau".into();
+            }
+            pending = None;
+            continue;
+        }
+        let Some(ip) = first_ipv4(trimmed) else {
+            continue;
+        };
+        if is_mask(ip) {
+            if let Some(address) = pending.take() {
+                push_range(&mut found, &name, address, prefix_of(ip));
+            }
+        } else if !skip_address(ip) {
+            pending = Some(ip);
         }
     }
     found
+}
+
+fn first_ipv4(line: &str) -> Option<Ipv4Addr> {
+    let bytes = line.as_bytes();
+    let mut index = 0;
+    while index < bytes.len() {
+        if bytes[index].is_ascii_digit() {
+            let start = index;
+            while index < bytes.len() && (bytes[index].is_ascii_digit() || bytes[index] == b'.') {
+                index += 1;
+            }
+            if let Ok(ip) = std::str::from_utf8(&bytes[start..index]).unwrap_or("").parse::<Ipv4Addr>() {
+                return Some(ip);
+            }
+        } else {
+            index += 1;
+        }
+    }
+    None
+}
+
+fn is_mask(ip: Ipv4Addr) -> bool {
+    let value = u32::from(ip);
+    value != 0 && value.leading_ones() + value.trailing_zeros() == 32 && value.leading_ones() > 0
+}
+
+fn prefix_of(mask: Ipv4Addr) -> u8 {
+    u32::from(mask).leading_ones() as u8
+}
+
+fn skip_address(ip: Ipv4Addr) -> bool {
+    let [a, _, _, _] = ip.octets();
+    a == 0 || a == 127 || a >= 224
+}
+
+fn push_range(found: &mut Vec<LocalRange>, name: &str, address: Ipv4Addr, prefix: u8) {
+    let Some((address, range)) = range_of(address.octets(), prefix) else {
+        return;
+    };
+    if found.iter().any(|item| item.range == range) {
+        return;
+    }
+    found.push(LocalRange {
+        name: name.to_string(),
+        address,
+        range,
+    });
 }
 
 #[cfg(windows)]
@@ -290,6 +396,20 @@ mod tests {
     #[test]
     fn rejects_a_wide_span() {
         assert!(parse_range("10.0.0.1-10.1.0.1").is_err());
+    }
+
+    #[test]
+    fn reads_ipconfig_in_french() {
+        let text = "\
+Carte Ethernet Ethernet :\r\n\
+\r\n\
+   Adresse IPv4. . . . . . . . . . . . . .: 192.168.61.15\r\n\
+   Masque de sous-réseau . . . . . . . . .: 255.255.255.0\r\n\
+";
+        let ranges = super::ranges_from_ipconfig(text);
+        assert_eq!(ranges.len(), 1);
+        assert_eq!(ranges[0].address, "192.168.61.15");
+        assert_eq!(ranges[0].range, "192.168.61.1-192.168.61.254");
     }
 
     #[test]
