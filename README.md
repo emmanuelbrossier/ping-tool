@@ -26,11 +26,23 @@ Pingouille envoie des mesures à intervalle régulier vers chaque cible, puis af
 
 - Intervalle au choix : **50 ms**, **100 ms**, **250 ms**, **500 ms**, **1 s**, **2 s**, **5 s**, ou une valeur libre de **10 ms** à **60 s**. Sous 100 ms, certains équipements peuvent limiter les réponses.
 - Favoris : dossiers repliables par lieu ou client, avec un nom pour chaque adresse.
-- Découverte d’une plage, par exemple `192.168.1.1-254` : nom, adresse matérielle, et accès au site, au bureau à distance, au partage ou à SSH quand le service répond. Le bouton **Ce poste** analyse seulement le sous-réseau utilisé par la machine ; les autres cartes restent à cocher. Les résultats restent affichés en changeant d’onglet, et les **12 derniers scans** sont gardés : on peut rouvrir un scan pour lancer des sondes ou les services encore proposés. Les équipements cochés peuvent être envoyés ensemble vers les sondes.
 - Sur Windows, `ping` ICMP est utilisé dès qu’il est disponible. Sinon, repli sur une connexion TCP 443, puis TCP 80.
 - Fenêtre affichée : **5 min**, **10 min**, **30 min**, **1 h**, **2 h**, ou une durée **personnalisée** de 1 minute à 24 heures.
 - Pour chaque cible, sur la fenêtre choisie : latence courante, minimum, moyenne, maximum, gigue et pourcentage de perte.
 - Graphique chronologique : courbe de latence et barres de perte. Une bande bleue marque la zone sous 100 ms quand l’échelle le permet, une bande ambre entre 100 et 200 ms.
+
+### Découverte du réseau
+
+L’onglet **Découverte** cherche les équipements d’une plage. L’onglet **Sondes** pingue ensuite ceux qu’on décide de suivre. La découverte ne fait qu’un passage : elle ne dessine pas le graphique.
+
+- Les cartes réseau du poste sont listées (Ethernet, Wi-Fi, et les autres). Rien n’est coché au départ.
+- **Ce poste** analyse seulement le sous-réseau réellement utilisé par la machine, par exemple `192.168.1.1-254`. Le VPN, le Bluetooth et les adresses `169.254` ne sont pas pris tout seuls.
+- On peut cocher d’autres cartes, ou saisir une plage à la main (`192.168.1.1-254`), puis cliquer sur **Analyser**.
+- Chaque équipement qui répond affiche son adresse, son nom, son adresse matérielle, son temps de réponse, et les services ouverts parmi : site web (80, 8080), site sécurisé (443, 8443), bureau à distance (3389), SSH (22), partage de fichiers (445), écran (5900).
+- **Sonde**, sur une ligne, ajoute cette adresse aux sondes et lance le ping continu : latence, pertes et graphique.
+- On peut cocher plusieurs lignes puis **Suivre dans Sondes**. Les adresses partent ensemble dans l’onglet Sondes, dans la limite des 100 cibles. Un lien **Voir les sondes** y emmène.
+- Quand un service a répondu, la ligne propose aussi de l’ouvrir : site, bureau à distance, partage ou SSH.
+- Le tableau reste là si on passe aux sondes puis qu’on revient. Les **12 derniers scans** sont gardés dans **Historique**. On rouvre un ancien scan pour lancer encore des pings, ou pour ouvrir les services qui avaient répondu. **Oublier** retire l’entrée choisie.
 
 ### Chemin
 
@@ -110,7 +122,20 @@ Pingouille probes every target on a fixed interval, then shows latency, loss, an
 - Visible window: **5 min**, **10 min**, **30 min**, **1 h**, **2 h**, or a **custom** duration from 1 minute to 24 hours.
 - Per target, over the chosen window: current latency, minimum, average, maximum, jitter, and loss percentage.
 - Timeline chart: a latency line and loss bars. A blue band marks the area under 100 ms when the scale allows it, and an amber band covers 100–200 ms.
-- Range discovery, for example `192.168.1.1-254`: name, hardware address, and shortcuts to the site, remote desktop, file share or SSH when that service answers. **This PC** scans only the subnet the machine is using; the other cards stay unchecked. Results stay on screen when switching tabs, and the **last 12 scans** are kept so a previous scan can still send probes or open the services that answered. Checked devices can be sent to the probes together.
+- Favorites: collapsible folders by place or client, with a name for each address.
+
+### Network discovery
+
+The **Discovery** tab looks for devices on a range. The **Probes** tab then pings the ones you choose to follow. Discovery is a single pass: it does not draw the timeline.
+
+- The PC’s network cards are listed (Ethernet, Wi-Fi, and the others). Nothing is checked at first.
+- **This PC** (`Ce poste`) scans only the subnet the machine is actually using, for example `192.168.1.1-254`. VPN, Bluetooth and `169.254` addresses are not included on their own.
+- Other cards can be checked, or a range typed by hand (`192.168.1.1-254`), then **Analyser**.
+- Each device that answers shows its address, name, hardware address, response time, and open services among: web (80, 8080), secure web (443, 8443), remote desktop (3389), SSH (22), file share (445), screen (5900).
+- **Sonde**, on a row, adds that address to the probes and starts the continuous ping: latency, loss and the chart.
+- Several rows can be checked, then **Suivre dans Sondes**. The addresses are sent together to the Probes tab, up to the 100-target limit. **Voir les sondes** opens that tab.
+- When a service answered, the row can also open it: site, remote desktop, file share or SSH.
+- The table stays if you switch to probes and come back. The **last 12 scans** are kept in **Historique**. An older scan can still start pings, or open the services that had answered. **Oublier** removes the selected entry.
 
 ### Path
 
