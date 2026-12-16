@@ -30,10 +30,16 @@ type Persisted = {
   folders?: FavoriteFolder[];
 };
 
+export type FavoriteHost = {
+  host: string;
+  label: string;
+};
+
 export type FavoriteFolder = {
   id: string;
   name: string;
-  hosts: string[];
+  collapsed: boolean;
+  hosts: FavoriteHost[];
 };
 
 type MonitorState = {
@@ -54,13 +60,23 @@ type MonitorState = {
   setCapacity: (capacity: number) => void;
   addFolder: (name: string) => string | null;
   removeFolder: (id: string) => void;
-  addFavorite: (folderId: string, raw: string) => string | null;
+  addFavorite: (folderId: string, raw: string, label: string) => string | null;
   removeFavorite: (folderId: string, host: string) => void;
+  toggleFolder: (id: string) => void;
   toggleReport: (id: string) => void;
   setAllReport: (included: boolean) => void;
   applyProbes: (results: ProbeResult[]) => void;
   applyPaths: (results: PathResult[]) => void;
 };
+
+function readFavorite(item: unknown): FavoriteHost | null {
+  if (typeof item === "string" && item.trim()) return { host: item.trim(), label: "" };
+  if (!item || typeof item !== "object" || !("host" in item)) return null;
+  const host = String((item as { host?: unknown }).host ?? "").trim();
+  if (!host) return null;
+  const label = String((item as { label?: unknown }).label ?? "").trim().replace(/\s+/g, " ").slice(0, 48);
+  return { host, label };
+}
 
 function sanitizeFolders(value: FavoriteFolder[] | undefined): FavoriteFolder[] {
   if (!Array.isArray(value)) return [];
@@ -68,10 +84,11 @@ function sanitizeFolders(value: FavoriteFolder[] | undefined): FavoriteFolder[] 
     if (!folder || typeof folder.name !== "string" || typeof folder.id !== "string") return [];
     const name = folder.name.trim().slice(0, 48);
     if (!name) return [];
-    const hosts = Array.isArray(folder.hosts)
-      ? folder.hosts.filter((host) => typeof host === "string" && host.length > 0).slice(0, 40)
-      : [];
-    return [{ id: folder.id, name, hosts }];
+    const hosts = (Array.isArray(folder.hosts) ? folder.hosts : [])
+      .map(readFavorite)
+      .filter((item): item is FavoriteHost => item != null)
+      .slice(0, 40);
+    return [{ id: folder.id, name, collapsed: folder.collapsed !== false, hosts }];
   });
 }
 
@@ -213,7 +230,7 @@ export const useMonitor = create<MonitorState>((set, get) => ({
     const folders = get().folders;
     if (folders.length >= 40) return "40 dossiers maximum.";
     if (folders.some((folder) => folder.name.toLowerCase() === name.toLowerCase())) return "Ce dossier existe déjà.";
-    set({ folders: [...folders, { id: crypto.randomUUID(), name, hosts: [] }] });
+    set({ folders: [...folders, { id: crypto.randomUUID(), name, collapsed: false, hosts: [] }] });
     persist(get());
     return null;
   },
@@ -221,31 +238,37 @@ export const useMonitor = create<MonitorState>((set, get) => ({
     set({ folders: get().folders.filter((folder) => folder.id !== id) });
     persist(get());
   },
-  addFavorite: (folderId, raw) => {
+  addFavorite: (folderId, raw, note) => {
     let host: string;
     try {
       host = normalizeHost(raw);
     } catch (error) {
       return error instanceof Error ? error.message : "Hôte invalide.";
     }
-    const folders = get().folders.map((folder) => {
-      if (folder.id !== folderId) return folder;
-      if (folder.hosts.includes(host) || folder.hosts.length >= 40) return folder;
-      return { ...folder, hosts: [...folder.hosts, host] };
-    });
+    const label = note.trim().replace(/\s+/g, " ").slice(0, 48);
     const folder = get().folders.find((item) => item.id === folderId);
     if (!folder) return "Dossier introuvable.";
-    if (folder.hosts.includes(host)) return "Déjà dans ce dossier.";
+    if (folder.hosts.some((item) => item.host === host)) return "Déjà dans ce dossier.";
     if (folder.hosts.length >= 40) return "40 adresses maximum dans ce dossier.";
-    set({ folders });
+    set({
+      folders: get().folders.map((item) =>
+        item.id === folderId ? { ...item, collapsed: false, hosts: [...item.hosts, { host, label }] } : item,
+      ),
+    });
     persist(get());
     return null;
   },
   removeFavorite: (folderId, host) => {
     set({
       folders: get().folders.map((folder) =>
-        folder.id === folderId ? { ...folder, hosts: folder.hosts.filter((item) => item !== host) } : folder,
+        folder.id === folderId ? { ...folder, hosts: folder.hosts.filter((item) => item.host !== host) } : folder,
       ),
+    });
+    persist(get());
+  },
+  toggleFolder: (id) => {
+    set({
+      folders: get().folders.map((folder) => (folder.id === id ? { ...folder, collapsed: !folder.collapsed } : folder)),
     });
     persist(get());
   },

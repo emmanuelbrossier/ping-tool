@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Check, ChevronDown, Download, Pause, Play, Plus, Radio, Trash2 } from "lucide-react";
+import { Check, ChevronDown, ChevronRight, Download, Pause, Play, Plus, Radio, Trash2 } from "lucide-react";
 import { PROBE_LIMIT } from "@/lib/hosts";
 import { downloadText, exportNames, timelineHtml } from "@/lib/export-report";
 import { lossIncidents, interpret, alignBuckets, type Series } from "@/lib/correlation";
@@ -507,9 +507,10 @@ function FavoritesMenu({ onPick }: { onPick: (host: string) => void }) {
   const removeFolder = useMonitor((state) => state.removeFolder);
   const addFavorite = useMonitor((state) => state.addFavorite);
   const removeFavorite = useMonitor((state) => state.removeFavorite);
+  const toggleFolder = useMonitor((state) => state.toggleFolder);
   const [open, setOpen] = useState(false);
   const [folderName, setFolderName] = useState("");
-  const [hostDrafts, setHostDrafts] = useState<Record<string, string>>({});
+  const [hostDrafts, setHostDrafts] = useState<Record<string, { host: string; label: string }>>({});
   const [error, setError] = useState<string | null>(null);
   const root = useRef<HTMLDivElement>(null);
 
@@ -542,66 +543,94 @@ function FavoritesMenu({ onPick }: { onPick: (host: string) => void }) {
         <ChevronDown className="size-3.5 text-muted" aria-hidden="true" />
       </button>
       {open ? (
-        <div className="absolute left-0 z-30 mt-1 w-80 rounded-xl border border-line bg-surface p-3 shadow-lg">
-          <p className="text-xs text-muted">Dossiers par lieu ou client. Un clic ajoute la cible.</p>
-          <div className="mt-2 max-h-80 space-y-3 overflow-y-auto">
+        <div className="absolute left-0 z-30 mt-1 w-96 rounded-xl border border-line bg-surface p-3 shadow-lg">
+          <p className="text-xs text-muted">Dossiers repliables. Un clic sur une adresse l’ajoute.</p>
+          <div className="mt-2 max-h-96 space-y-2 overflow-y-auto">
             {folders.length === 0 ? <p className="text-sm text-muted">Aucun dossier.</p> : null}
-            {folders.map((folder) => (
-              <section key={folder.id} className="rounded-lg border border-line p-2">
-                <div className="flex items-center gap-2">
-                  <h3 className="min-w-0 flex-1 truncate text-sm font-semibold">{folder.name}</h3>
-                  <button
-                    type="button"
-                    onClick={() => removeFolder(folder.id)}
-                    className="inline-flex size-7 items-center justify-center rounded-lg text-muted"
-                    aria-label={`Supprimer le dossier ${folder.name}`}
-                  >
-                    <Trash2 className="size-3.5" />
-                  </button>
-                </div>
-                <ul className="mt-1 space-y-1">
-                  {folder.hosts.map((host) => (
-                    <li key={host} className="flex items-center gap-1">
-                      <button
-                        type="button"
-                        onClick={() => onPick(host)}
-                        className="min-w-0 flex-1 truncate rounded-md px-2 py-1 text-left font-mono text-xs hover:bg-bg"
+            {folders.map((folder) => {
+              const draft = hostDrafts[folder.id] ?? { host: "", label: "" };
+              return (
+                <section key={folder.id} className="rounded-lg border border-line p-2">
+                  <div className="flex items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={() => toggleFolder(folder.id)}
+                      className="flex min-w-0 flex-1 items-center gap-1 text-left"
+                      aria-expanded={!folder.collapsed}
+                    >
+                      {folder.collapsed ? <ChevronRight className="size-3.5 shrink-0 text-muted" /> : <ChevronDown className="size-3.5 shrink-0 text-muted" />}
+                      <span className="truncate text-sm font-semibold">{folder.name}</span>
+                      <span className="font-mono text-xs text-muted">{folder.hosts.length}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => removeFolder(folder.id)}
+                      className="inline-flex size-7 items-center justify-center rounded-lg text-muted"
+                      aria-label={`Supprimer le dossier ${folder.name}`}
+                    >
+                      <Trash2 className="size-3.5" />
+                    </button>
+                  </div>
+                  {folder.collapsed ? null : (
+                    <>
+                      <ul className="mt-1 space-y-1">
+                        {folder.hosts.map((item) => (
+                          <li key={item.host} className="flex items-center gap-1">
+                            <button
+                              type="button"
+                              onClick={() => onPick(item.host)}
+                              className="min-w-0 flex-1 rounded-md px-2 py-1 text-left hover:bg-bg"
+                            >
+                              <span className="block truncate text-xs">{item.label || item.host}</span>
+                              {item.label ? <span className="block truncate font-mono text-[11px] text-muted">{item.host}</span> : null}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => removeFavorite(folder.id, item.host)}
+                              className="px-1 text-xs text-muted"
+                              aria-label={`Retirer ${item.host} des favoris`}
+                            >
+                              ×
+                            </button>
+                          </li>
+                        ))}
+                      </ul>
+                      <form
+                        className="mt-2 grid grid-cols-[1fr_1fr_auto] gap-1"
+                        onSubmit={(event) => {
+                          event.preventDefault();
+                          const message = addFavorite(folder.id, draft.host, draft.label);
+                          setError(message);
+                          if (!message) setHostDrafts((current) => ({ ...current, [folder.id]: { host: "", label: "" } }));
+                        }}
                       >
-                        {host}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => removeFavorite(folder.id, host)}
-                        className="px-1 text-xs text-muted"
-                        aria-label={`Retirer ${host} des favoris`}
-                      >
-                        ×
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-                <form
-                  className="mt-2 flex gap-1"
-                  onSubmit={(event) => {
-                    event.preventDefault();
-                    const message = addFavorite(folder.id, hostDrafts[folder.id] ?? "");
-                    setError(message);
-                    if (!message) setHostDrafts((current) => ({ ...current, [folder.id]: "" }));
-                  }}
-                >
-                  <input
-                    value={hostDrafts[folder.id] ?? ""}
-                    onChange={(event) => setHostDrafts((current) => ({ ...current, [folder.id]: event.target.value }))}
-                    placeholder="IP ou hôte"
-                    aria-label={`Adresse dans ${folder.name}`}
-                    className="h-8 min-w-0 flex-1 rounded-lg border border-line bg-bg px-2 text-xs outline-none focus:border-signal"
-                  />
-                  <button type="submit" className="h-8 rounded-lg border border-line px-2 text-xs">
-                    Ajouter
-                  </button>
-                </form>
-              </section>
-            ))}
+                        <input
+                          value={draft.host}
+                          onChange={(event) =>
+                            setHostDrafts((current) => ({ ...current, [folder.id]: { ...draft, host: event.target.value } }))
+                          }
+                          placeholder="IP ou hôte"
+                          aria-label={`Adresse dans ${folder.name}`}
+                          className="h-8 min-w-0 rounded-lg border border-line bg-bg px-2 text-xs outline-none focus:border-signal"
+                        />
+                        <input
+                          value={draft.label}
+                          onChange={(event) =>
+                            setHostDrafts((current) => ({ ...current, [folder.id]: { ...draft, label: event.target.value } }))
+                          }
+                          placeholder="Nom"
+                          aria-label={`Nom dans ${folder.name}`}
+                          className="h-8 min-w-0 rounded-lg border border-line bg-bg px-2 text-xs outline-none focus:border-signal"
+                        />
+                        <button type="submit" className="h-8 rounded-lg border border-line px-2 text-xs">
+                          Ajouter
+                        </button>
+                      </form>
+                    </>
+                  )}
+                </section>
+              );
+            })}
           </div>
           <form
             className="mt-3 flex gap-1 border-t border-line pt-3"
