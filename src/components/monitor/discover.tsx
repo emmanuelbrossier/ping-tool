@@ -238,34 +238,34 @@ export function DiscoverPanel({
               {hosts.length} équipement{hosts.length > 1 ? "s" : ""} sur {scanned}
             </p>
           ) : null}
+          {history.length ? (
+            <div className="ml-auto flex items-center gap-2 rounded-xl border border-line bg-surface px-2 py-1">
+              <label className="text-xs text-muted" htmlFor="scan-history">
+                Historique
+              </label>
+              <select
+                id="scan-history"
+                value={activeId ?? history[0].id}
+                onChange={(event) => showScan(event.target.value)}
+                className="h-8 w-56 max-w-[16rem] rounded-lg border border-line bg-bg px-2 text-xs text-fg outline-none"
+              >
+                {history.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {scanCaption(item)}
+                  </option>
+                ))}
+              </select>
+              <button
+                type="button"
+                onClick={() => activeId && forgetScan(activeId)}
+                className="h-8 rounded-lg border border-line px-2 text-xs text-muted"
+              >
+                Oublier
+              </button>
+            </div>
+          ) : null}
         </div>
       </form>
-      {history.length ? (
-        <div className="flex flex-wrap items-center gap-2">
-          <label className="text-xs text-muted" htmlFor="scan-history">
-            Historique
-          </label>
-          <select
-            id="scan-history"
-            value={activeId ?? history[0].id}
-            onChange={(event) => showScan(event.target.value)}
-            className="h-9 max-w-full min-w-0 flex-1 rounded-lg border border-line bg-surface px-2 text-sm text-fg outline-none sm:max-w-xl"
-          >
-            {history.map((item) => (
-              <option key={item.id} value={item.id}>
-                {scanCaption(item)}
-              </option>
-            ))}
-          </select>
-          <button
-            type="button"
-            onClick={() => activeId && forgetScan(activeId)}
-            className="h-9 rounded-lg border border-line px-2.5 text-xs text-muted"
-          >
-            Oublier
-          </button>
-        </div>
-      ) : null}
       {error ? <p className="text-sm text-loss">{error}</p> : null}
       {done && hosts.length === 0 ? (
         <p className="text-sm text-muted">Aucun équipement n’a répondu sur cette plage.</p>
