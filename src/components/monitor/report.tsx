@@ -143,10 +143,19 @@ function Count({ label, value, hot }: { label: string; value: number; hot: boole
 
 function LossLanes({ series, focusMs }: { series: Series[]; focusMs: number }) {
   const now = Date.now();
-  const times = series.flatMap((serie) => serie.samples.map((sample) => sample.t));
-  if (times.length < 2) return <p className="mt-4 text-sm text-muted">Pas encore assez de mesures pour superposer.</p>;
-  const start = focusMs === 0 ? Math.min(...times) : Math.max(Math.min(...times), now - focusMs);
-  const end = Math.max(...times, now);
+  let earliest = Number.POSITIVE_INFINITY;
+  let latest = Number.NEGATIVE_INFINITY;
+  let count = 0;
+  for (const serie of series) {
+    for (const sample of serie.samples) {
+      count += 1;
+      if (sample.t < earliest) earliest = sample.t;
+      if (sample.t > latest) latest = sample.t;
+    }
+  }
+  if (count < 2) return <p className="mt-4 text-sm text-muted">Pas encore assez de mesures pour superposer.</p>;
+  const start = focusMs === 0 ? earliest : Math.max(earliest, now - focusMs);
+  const end = Math.max(latest, now);
   const span = Math.max(1, end - start);
   const width = 640;
   const columns = 180;

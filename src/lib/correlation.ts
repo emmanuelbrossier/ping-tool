@@ -33,8 +33,14 @@ export type Incident = {
 
 export function alignBuckets(series: Series[], focusMs: number, bucketMs: number, now = Date.now()): Bucket[] {
   const bucket = Math.max(1000, bucketMs);
-  const stamped = series.flatMap((serie) => serie.samples.map((sample) => sample.t));
-  const from = focusMs === 0 ? (stamped.length ? Math.min(...stamped) : now) : now - focusMs;
+  let from = now - focusMs;
+  if (focusMs === 0) {
+    let earliest = Number.POSITIVE_INFINITY;
+    for (const serie of series) {
+      for (const sample of serie.samples) if (sample.t < earliest) earliest = sample.t;
+    }
+    from = earliest === Number.POSITIVE_INFINITY ? now : earliest;
+  }
   const rows = new Map<number, Bucket>();
 
   for (const serie of series) {

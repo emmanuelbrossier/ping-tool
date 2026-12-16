@@ -5,7 +5,6 @@ export type Sample = {
 };
 
 export type Summary = {
-  windowed: Sample[];
   count: number;
   lossPct: number | null;
   avg: number | null;
@@ -17,26 +16,40 @@ export type Summary = {
 };
 
 export function summarize(samples: Sample[], focusMs: number, now = Date.now()): Summary {
-  const windowed = focusMs === 0 ? samples : samples.filter((sample) => sample.t >= now - focusMs);
-  const ok = windowed.filter((sample) => !sample.loss && sample.rttMs != null);
-  const rtts = ok.map((sample) => sample.rttMs as number);
-  const last = windowed.at(-1);
-  let jitter: number | null = null;
-  if (rtts.length > 1) {
-    let total = 0;
-    for (let i = 1; i < rtts.length; i += 1) total += Math.abs(rtts[i] - rtts[i - 1]);
-    jitter = total / (rtts.length - 1);
+  const cutoff = focusMs === 0 ? Number.NEGATIVE_INFINITY : now - focusMs;
+  let count = 0;
+  let losses = 0;
+  let sum = 0;
+  let ok = 0;
+  let min = Number.POSITIVE_INFINITY;
+  let max = 0;
+  let drift = 0;
+  let previous: number | null = null;
+  let last: Sample | undefined;
+  for (const sample of samples) {
+    if (sample.t < cutoff) continue;
+    count += 1;
+    last = sample;
+    if (sample.loss || sample.rttMs == null) {
+      if (sample.loss) losses += 1;
+      continue;
+    }
+    ok += 1;
+    sum += sample.rttMs;
+    if (sample.rttMs < min) min = sample.rttMs;
+    if (sample.rttMs > max) max = sample.rttMs;
+    if (previous != null) drift += Math.abs(sample.rttMs - previous);
+    previous = sample.rttMs;
   }
   return {
-    windowed,
-    count: windowed.length,
-    lossPct: windowed.length ? (windowed.filter((sample) => sample.loss).length / windowed.length) * 100 : null,
-    avg: rtts.length ? rtts.reduce((sum, value) => sum + value, 0) / rtts.length : null,
-    min: rtts.length ? Math.min(...rtts) : null,
-    max: rtts.length ? Math.max(...rtts) : null,
+    count,
+    lossPct: count ? (losses / count) * 100 : null,
+    avg: ok ? sum / ok : null,
+    min: ok ? min : null,
+    max: ok ? max : null,
     cur: last && !last.loss ? last.rttMs : null,
     curLoss: Boolean(last?.loss),
-    jitter,
+    jitter: ok > 1 ? drift / (ok - 1) : null,
   };
 }
 

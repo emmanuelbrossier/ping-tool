@@ -11,23 +11,26 @@ import {
 } from "recharts";
 import { formatMs, type Sample } from "@/lib/stats";
 
+const MAX_POINTS = 400;
+
 type Point = {
   label: string;
   rtt: number | null;
   lossBar: number | null;
 };
 
-export function TimelineChart({ samples }: { samples: Sample[] }) {
-  const peak = samples.reduce((max, sample) => Math.max(max, sample.rttMs ?? 0), 0);
+export function TimelineChart({ samples, focusMs }: { samples: Sample[]; focusMs: number }) {
+  const shown = decimate(samples, focusMs);
+  const peak = shown.reduce((max, sample) => Math.max(max, sample.rttMs ?? 0), 0);
   const yMax = Math.max(10, Math.ceil((peak || 1) * 1.4));
   const showBands = yMax >= 80;
-  const data: Point[] = samples.map((sample) => ({
+  const data: Point[] = shown.map((sample) => ({
     label: new Date(sample.t).toLocaleTimeString("fr-FR", {
       hour: "2-digit",
       minute: "2-digit",
       second: "2-digit",
     }),
-    rtt: sample.loss ? null : sample.rttMs,
+    rtt: sample.rttMs,
     lossBar: sample.loss ? yMax : null,
   }));
 
@@ -99,4 +102,31 @@ export function TimelineChart({ samples }: { samples: Sample[] }) {
       </ResponsiveContainer>
     </div>
   );
+}
+
+function decimate(samples: Sample[], focusMs: number, now = Date.now()): Sample[] {
+  const cutoff = focusMs === 0 ? Number.NEGATIVE_INFINITY : now - focusMs;
+  let start = 0;
+  while (start < samples.length && samples[start].t < cutoff) start += 1;
+  const count = samples.length - start;
+  if (count <= MAX_POINTS) return samples.slice(start);
+  const size = count / MAX_POINTS;
+  const out: Sample[] = [];
+  for (let bucket = 0; bucket < MAX_POINTS; bucket += 1) {
+    const from = start + Math.floor(bucket * size);
+    const to = Math.max(from + 1, start + Math.floor((bucket + 1) * size));
+    let loss = false;
+    let peak = -1;
+    let at = samples[from].t;
+    for (let index = from; index < to && index < samples.length; index += 1) {
+      const sample = samples[index];
+      if (sample.loss) loss = true;
+      if (!sample.loss && sample.rttMs != null && sample.rttMs >= peak) {
+        peak = sample.rttMs;
+        at = sample.t;
+      }
+    }
+    out.push({ t: at, rttMs: peak >= 0 ? peak : null, loss });
+  }
+  return out;
 }

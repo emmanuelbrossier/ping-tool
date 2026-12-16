@@ -291,13 +291,17 @@ export const useMonitor = create<MonitorState>((set, get) => ({
         const result = byHost.get(target.host);
         if (!result) return target;
         const sample: Sample = { t: result.at, rttMs: result.rttMs, loss: result.loss };
+        const samples = target.samples;
+        samples.push(sample);
+        const keep = keepCount(get().intervalMs, get().focusMs);
+        if (samples.length > keep) samples.splice(0, samples.length - keep);
         return {
           ...target,
           ip: result.ip ?? target.ip,
           method: result.method,
           port: result.port,
           error: result.error,
-          samples: [...target.samples, sample].slice(-keepCount(get().intervalMs, get().focusMs)),
+          samples,
         };
       }),
     });

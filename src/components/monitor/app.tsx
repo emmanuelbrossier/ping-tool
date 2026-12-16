@@ -57,7 +57,7 @@ function ageCaption(target: Target): string {
 
 export function MonitorApp() {
   const { probe, discover } = useProbes();
-  const targets = useMonitor((state) => state.targets);
+  const targets = useThrottledTargets();
   const selectedId = useMonitor((state) => state.selectedId);
   const intervalMs = useMonitor((state) => state.intervalMs);
   const focusMs = useMonitor((state) => state.focusMs);
@@ -407,9 +407,10 @@ export function MonitorApp() {
           ) : null}
           <ul className="min-h-0 flex-1 space-y-2 overflow-y-auto px-3 pb-3">
             {targets.map((target) => {
-              const card = summarize(target.samples, focusMs);
+              const last = target.samples.at(-1);
+              const visible = last && (focusMs === 0 || last.t >= Date.now() - focusMs) ? last : undefined;
               const active = target.id === selected?.id;
-              const down = target.running && card.curLoss;
+              const down = target.running && Boolean(visible?.loss);
               return (
                 <li key={target.id}>
                   <div
@@ -430,7 +431,7 @@ export function MonitorApp() {
                         <span className="truncate text-sm font-semibold">{target.host}</span>
                       </span>
                       <span className={`block pl-4 font-mono text-sm ${down ? "text-loss" : "text-fg"}`}>
-                        {!target.running ? "en pause" : down ? "perte" : card.cur != null ? `${formatMs(card.cur)} ms` : "en attente"}
+                        {!target.running ? "en pause" : down ? "perte" : visible?.rttMs != null ? `${formatMs(visible.rttMs)} ms` : "en attente"}
                       </span>
                     </button>
                     <button
@@ -499,7 +500,7 @@ export function MonitorApp() {
                       <span className="text-loss">perte</span>
                     </p>
                   </div>
-                  <TimelineChart samples={summary.windowed} />
+                  <TimelineChart samples={selected.samples} focusMs={focusMs} />
                 </div>
               </div>
 
@@ -807,6 +808,47 @@ function IntervalPicker({ value, onChange }: { value: number; onChange: (ms: num
       ) : null}
     </div>
   );
+}
+
+function useThrottledTargets() {
+  const [targets, setTargets] = useState(() => useMonitor.getState().targets);
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let waiting = false;
+    const publish = () => {
+      waiting = false;
+      setTargets(useMonitor.getState().targets);
+    };
+    const unsub = useMonitor.subscribe((state, previous) => {
+      if (state.targets === previous.targets) return;
+      const structural =
+        state.targets.length !== previous.targets.length ||
+        state.targets.some((target, index) => {
+          const before = previous.targets[index];
+          return (
+            !before ||
+            before.id !== target.id ||
+            before.host !== target.host ||
+            before.running !== target.running ||
+            before.inReport !== target.inReport
+          );
+        });
+      if (structural) {
+        if (timer) clearTimeout(timer);
+        waiting = false;
+        setTargets(state.targets);
+        return;
+      }
+      if (waiting) return;
+      waiting = true;
+      timer = setTimeout(publish, 250);
+    });
+    return () => {
+      unsub();
+      if (timer) clearTimeout(timer);
+    };
+  }, []);
+  return targets;
 }
 
 function Empty() {
