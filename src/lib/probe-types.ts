@@ -36,6 +36,12 @@ export type ScanHost = {
   services: ScanService[];
 };
 
+export type LocalRange = {
+  name: string;
+  address: string;
+  range: string;
+};
+
 export type ScanReport = {
   scanned: number;
   hosts: ScanHost[];

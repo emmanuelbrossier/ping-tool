@@ -8,6 +8,11 @@ export const probeTargets = createServerFn({ method: "POST" })
     return probeMany(data.hosts);
   });
 
+export const localRanges = createServerFn({ method: "GET" }).handler(async () => {
+  const { localRanges: ranges } = await import("./probe.server");
+  return ranges();
+});
+
 export const scanRange = createServerFn({ method: "POST" })
   .validator((input: { range: string }) => {
     const range = String(input?.range ?? "").trim();

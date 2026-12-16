@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Monitor, Plus } from "lucide-react";
 import { formatMs } from "@/lib/stats";
-import type { ScanHost, ScanService } from "@/lib/probe-types";
+import type { LocalRange, ScanHost, ScanService } from "@/lib/probe-types";
 import { useProbes } from "@/lib/use-probes";
 
 const ACTIONS: Record<string, string> = {
@@ -13,8 +13,11 @@ const ACTIONS: Record<string, string> = {
 };
 
 export function DiscoverPanel({ onAdd }: { onAdd: (ip: string) => void }) {
-  const { scan, openHost } = useProbes();
+  const { scan, openHost, localRanges } = useProbes();
   const [range, setRange] = useState("192.168.1.1-254");
+  const [locals, setLocals] = useState<LocalRange[]>([]);
+  const [picked, setPicked] = useState<string[]>([]);
+  const [custom, setCustom] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [scanned, setScanned] = useState(0);
@@ -22,19 +25,61 @@ export function DiscoverPanel({ onAdd }: { onAdd: (ip: string) => void }) {
   const [done, setDone] = useState(false);
 
   useEffect(() => {
-    const saved = window.localStorage.getItem("tracegrid.scan");
-    if (saved) setRange(saved);
+    let alive = true;
+    void localRanges()
+      .then((list) => {
+        if (!alive) return;
+        setLocals(list);
+        const savedMode = window.localStorage.getItem("tracegrid.scanMode");
+        const saved = window.localStorage.getItem("tracegrid.scan");
+        if (savedMode === "custom" && saved) {
+          setCustom(true);
+          setRange(saved);
+          return;
+        }
+        if (list.length) {
+          setPicked(list.map((item) => item.range));
+          setCustom(false);
+          return;
+        }
+        setCustom(true);
+        if (saved) setRange(saved);
+      })
+      .catch(() => {
+        if (!alive) return;
+        setCustom(true);
+      });
+    return () => {
+      alive = false;
+    };
   }, []);
 
+  function choose(next: string) {
+    setCustom(false);
+    setPicked((current) => (current.includes(next) ? current.filter((item) => item !== next) : [...current, next]));
+  }
+
   async function run() {
+    const targets = !custom && picked.length ? picked : [range.trim()];
+    if (!targets.some(Boolean)) {
+      setError("Choisis une plage.");
+      return;
+    }
     setBusy(true);
     setError(null);
     setDone(false);
-    window.localStorage.setItem("tracegrid.scan", range.trim());
+    window.localStorage.setItem("tracegrid.scanMode", custom ? "custom" : "local");
+    if (custom) window.localStorage.setItem("tracegrid.scan", range.trim());
     try {
-      const report = await scan(range);
-      setHosts(report.hosts);
-      setScanned(report.scanned);
+      const merged = new Map<string, ScanHost>();
+      let covered = 0;
+      for (const item of targets) {
+        const report = await scan(item);
+        covered += report.scanned;
+        for (const host of report.hosts) merged.set(host.ip, host);
+      }
+      setHosts([...merged.values()].sort((a, b) => a.ip.localeCompare(b.ip, undefined, { numeric: true })));
+      setScanned(covered);
       setDone(true);
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Analyse impossible.");
@@ -46,36 +91,65 @@ export function DiscoverPanel({ onAdd }: { onAdd: (ip: string) => void }) {
   return (
     <section className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-4">
       <form
-        className="flex flex-wrap items-center gap-2"
+        className="flex flex-col gap-3"
         onSubmit={(event) => {
           event.preventDefault();
           void run();
         }}
       >
-        <label className="text-xs text-muted" htmlFor="range">
-          Plage
-        </label>
-        <input
-          id="range"
-          value={range}
-          onChange={(event) => setRange(event.target.value)}
-          placeholder="192.168.1.1-254"
-          spellCheck={false}
-          className="h-9 w-56 rounded-lg border border-line bg-surface px-3 font-mono text-sm text-fg outline-none focus:border-signal"
-        />
-        <button
-          type="submit"
-          disabled={busy}
-          className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-signal px-3 text-sm font-medium text-bg disabled:opacity-50"
-        >
-          <Monitor className="size-4" aria-hidden="true" />
-          {busy ? "Analyse…" : "Analyser"}
-        </button>
-        {done ? (
-          <p className="font-mono text-xs text-muted">
-            {hosts.length} équipement{hosts.length > 1 ? "s" : ""} sur {scanned}
-          </p>
-        ) : null}
+        {locals.length ? (
+          <div>
+            <p className="text-[11px] tracking-widest text-muted">PLAGES DE CE POSTE</p>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {locals.map((item) => {
+                const active = !custom && picked.includes(item.range);
+                return (
+                  <button
+                    key={`${item.name}-${item.range}`}
+                    type="button"
+                    onClick={() => choose(item.range)}
+                    className={`rounded-xl border px-3 py-2 text-left ${active ? "border-signal bg-signal-dim" : "border-line bg-surface"}`}
+                  >
+                    <span className="block max-w-64 truncate text-sm font-semibold">{item.name}</span>
+                    <span className="block font-mono text-xs text-muted">{item.address}</span>
+                    <span className="block font-mono text-xs">{item.range}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        ) : (
+          <p className="text-sm text-muted">Aucune plage locale détectée. Indique-la à la main.</p>
+        )}
+        <div className="flex flex-wrap items-center gap-2">
+          <label className="text-xs text-muted" htmlFor="range">
+            Personnalisée
+          </label>
+          <input
+            id="range"
+            value={range}
+            onChange={(event) => {
+              setRange(event.target.value);
+              setCustom(true);
+            }}
+            placeholder="192.168.1.1-254"
+            spellCheck={false}
+            className={`h-9 w-72 rounded-lg border bg-surface px-3 font-mono text-sm text-fg outline-none focus:border-signal ${custom ? "border-signal" : "border-line"}`}
+          />
+          <button
+            type="submit"
+            disabled={busy}
+            className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-signal px-3 text-sm font-medium text-bg disabled:opacity-50"
+          >
+            <Monitor className="size-4" aria-hidden="true" />
+            {busy ? "Analyse…" : "Analyser"}
+          </button>
+          {done ? (
+            <p className="font-mono text-xs text-muted">
+              {hosts.length} équipement{hosts.length > 1 ? "s" : ""} sur {scanned}
+            </p>
+          ) : null}
+        </div>
       </form>
       {error ? <p className="text-sm text-loss">{error}</p> : null}
       {done && hosts.length === 0 ? (

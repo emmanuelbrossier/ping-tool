@@ -140,6 +140,100 @@ fn mac_of(ip: Ipv4Addr) -> Option<String> {
     }
 }
 
+#[derive(Debug, Clone, Serialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct LocalRange {
+    pub name: String,
+    pub address: String,
+    pub range: String,
+}
+
+pub fn local_ranges() -> Vec<LocalRange> {
+    #[cfg(windows)]
+    {
+        return windows_ranges();
+    }
+    #[cfg(not(windows))]
+    {
+        Vec::new()
+    }
+}
+
+pub fn range_of(octets: [u8; 4], prefix: u8) -> Option<(String, String)> {
+    if octets[0] == 0 || octets[0] == 127 || octets[0] >= 224 {
+        return None;
+    }
+    let prefix = if prefix == 0 || prefix > 30 { 24 } else { prefix.max(24) };
+    let ip = u32::from(Ipv4Addr::from(octets));
+    let mask = u32::MAX << (32 - prefix);
+    let start = (ip & mask) + 1;
+    let end = (ip & mask) | !mask;
+    let end = end.saturating_sub(1);
+    if end <= start || end - start + 1 > MAX_HOSTS {
+        return None;
+    }
+    let address = Ipv4Addr::from(octets).to_string();
+    Some((address, format!("{}-{}", Ipv4Addr::from(start), Ipv4Addr::from(end))))
+}
+
+#[cfg(windows)]
+fn windows_ranges() -> Vec<LocalRange> {
+    use windows::Win32::NetworkManagement::IpHelper::{GetAdaptersAddresses, GAA_FLAG_INCLUDE_PREFIX, IP_ADAPTER_ADDRESSES_LH};
+    use windows::Win32::Networking::WinSock::{AF_INET, SOCKADDR_IN};
+
+    let mut found = Vec::new();
+    unsafe {
+        let mut size = 15_000u32;
+        let mut buffer = vec![0u8; size as usize];
+        let status = GetAdaptersAddresses(
+            AF_INET.0 as u32,
+            GAA_FLAG_INCLUDE_PREFIX,
+            None,
+            Some(buffer.as_mut_ptr().cast()),
+            &mut size,
+        );
+        if status != 0 {
+            return found;
+        }
+        let mut current = buffer.as_ptr() as *const IP_ADAPTER_ADDRESSES_LH;
+        while !current.is_null() {
+            let adapter = &*current;
+            let mut unicast = adapter.FirstUnicastAddress;
+            while !unicast.is_null() {
+                let entry = &*unicast;
+                let sock = entry.Address.lpSockaddr;
+                if !sock.is_null() && (*sock).sa_family == AF_INET {
+                    let sin = &*(sock as *const SOCKADDR_IN);
+                    let octets = sin.sin_addr.S_un.S_addr.to_le_bytes();
+                    if let Some((address, range)) = range_of(octets, entry.OnLinkPrefixLength) {
+                        let name = adapter_name(adapter.FriendlyName);
+                        if !found.iter().any(|item: &LocalRange| item.range == range) {
+                            found.push(LocalRange { name, address, range });
+                        }
+                    }
+                }
+                unicast = entry.Next;
+            }
+            current = adapter.Next;
+        }
+    }
+    found
+}
+
+#[cfg(windows)]
+fn adapter_name(name: windows::core::PWSTR) -> String {
+    if name.is_null() {
+        return "Réseau".into();
+    }
+    let text = unsafe { name.to_string() }.unwrap_or_default();
+    let text = text.trim();
+    if text.is_empty() {
+        "Réseau".into()
+    } else {
+        text.chars().take(48).collect()
+    }
+}
+
 pub fn parse_range(spec: &str) -> Result<Vec<Ipv4Addr>, String> {
     let spec = spec.trim();
     let Some((start_raw, end_raw)) = spec.split_once('-') else {
@@ -196,5 +290,13 @@ mod tests {
     #[test]
     fn rejects_a_wide_span() {
         assert!(parse_range("10.0.0.1-10.1.0.1").is_err());
+    }
+
+    #[test]
+    fn subnet_from_host() {
+        let (_, range) = super::range_of([192, 168, 1, 42], 24).unwrap();
+        assert_eq!(range, "192.168.1.1-192.168.1.254");
+        let (_, narrowed) = super::range_of([10, 2, 3, 4], 16).unwrap();
+        assert_eq!(narrowed, "10.2.3.1-10.2.3.254");
     }
 }

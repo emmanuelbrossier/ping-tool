@@ -1,8 +1,9 @@
 import { execFile } from "node:child_process";
 import dns from "node:dns/promises";
 import net from "node:net";
+import os from "node:os";
 import { isBlockedAddress, isPrivateIpv4, parseIpv4 } from "./hosts";
-import type { HopResult, PathResult, ProbeResult, ScanHost, ScanReport, ScanService } from "./probe-types";
+import type { HopResult, LocalRange, PathResult, ProbeResult, ScanHost, ScanReport, ScanService } from "./probe-types";
 
 function run(
   cmd: string,
@@ -226,6 +227,40 @@ async function discoverOne(host: string, tool: TraceTool | null): Promise<PathRe
       error: error instanceof Error ? error.message : "Chemin indisponible",
     };
   }
+}
+
+export function localRanges(): LocalRange[] {
+  const found: LocalRange[] = [];
+  for (const [name, entries] of Object.entries(os.networkInterfaces())) {
+    for (const entry of entries ?? []) {
+      if (entry.family !== "IPv4" || entry.internal) continue;
+      const address = parseIpv4(entry.address);
+      if (!address || address[0] === 0 || address[0] === 127 || address[0] >= 224) continue;
+      const prefix = maskPrefix(entry.netmask);
+      const range = rangeOf(address, prefix);
+      if (!range || found.some((item) => item.range === range)) continue;
+      found.push({ name, address: entry.address, range });
+    }
+  }
+  return found;
+}
+
+function maskPrefix(mask: string): number {
+  const parts = parseIpv4(mask);
+  if (!parts) return 24;
+  const bits = parts.reduce((count, part) => count + (part.toString(2).match(/1/g)?.length ?? 0), 0);
+  return bits === 0 || bits > 30 ? 24 : Math.max(24, bits);
+}
+
+function rangeOf(octets: [number, number, number, number], prefix: number): string | null {
+  const ip = (octets[0] * 16777216 + octets[1] * 65536 + octets[2] * 256 + octets[3]) >>> 0;
+  const mask = prefix === 0 ? 0 : ((0xffffffff << (32 - prefix)) >>> 0);
+  const network = (ip & mask) >>> 0;
+  const start = network + 1;
+  const end = (network | ((~mask) >>> 0)) - 1;
+  if (end <= start || end - start + 1 > 512) return null;
+  const text = (value: number) => `${(value >>> 24) & 255}.${(value >>> 16) & 255}.${(value >>> 8) & 255}.${value & 255}`;
+  return `${text(start)}-${text(end)}`;
 }
 
 const SCAN_SERVICES: ScanService[] = [

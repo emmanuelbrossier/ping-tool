@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { invoke } from "@tauri-apps/api/core";
-import type { PathResult, ProbeResult, ScanReport } from "./probe-types";
+import type { LocalRange, PathResult, ProbeResult, ScanReport } from "./probe-types";
 import type { ProbeClient } from "./use-probes";
 
 export function useProbes(): ProbeClient {
@@ -9,6 +9,7 @@ export function useProbes(): ProbeClient {
       probe: (hosts) => invoke<ProbeResult[]>("probe", { hosts }),
       discover: (hosts) => invoke<PathResult[]>("discover", { hosts }),
       scan: (range) => invoke<ScanReport>("scan", { range }),
+      localRanges: () => invoke<LocalRange[]>("local_ranges"),
       openHost: (ip, kind, port) => invoke("open_host", { ip, kind, port: port ?? null }),
     }),
     [],

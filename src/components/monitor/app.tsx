@@ -209,27 +209,29 @@ export function MonitorApp() {
   return (
     <div className="flex h-screen flex-col overflow-hidden">
       <header className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-line px-4 py-3">
-        <div className="flex items-center gap-2">
-          <svg className="size-5 shrink-0" viewBox="0 0 64 64" aria-hidden="true">
-            <rect x="27" y="33" width="10" height="22" rx="3" fill="#d6b06e" />
-            <ellipse cx="30" cy="24" rx="20" ry="19" fill="#e24e42" />
-            <circle cx="48" cy="49" r="8" fill="#ece4d6" />
-          </svg>
-          <p className="text-sm font-semibold tracking-tight">Pingouille</p>
-        </div>
-        <p className="inline-flex items-center gap-2 rounded-full border border-line px-2.5 py-1 text-xs text-muted">
-          <span className={`size-1.5 rounded-full ${anyRunning ? "bg-signal" : "bg-muted"}`} />
-          {import.meta.env.VITE_DESKTOP === "1" ? "Mesures depuis ce poste" : "Mesures depuis le serveur"}
-        </p>
-        <div className="ml-auto flex flex-wrap items-center gap-2">
-          <div className="flex rounded-lg border border-line p-0.5" role="tablist" aria-label="Outils">
-            <button type="button" role="tab" aria-selected={page === "sondes"} onClick={() => setPage("sondes")} className={segment(page === "sondes")}>
+        <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2">
+            <svg className="size-5 shrink-0" viewBox="0 0 64 64" aria-hidden="true">
+              <rect x="27" y="33" width="10" height="22" rx="3" fill="#d6b06e" />
+              <ellipse cx="30" cy="24" rx="20" ry="19" fill="#e24e42" />
+              <circle cx="48" cy="49" r="8" fill="#ece4d6" />
+            </svg>
+            <p className="text-sm font-semibold tracking-tight">Pingouille</p>
+          </div>
+          <div className="flex rounded-xl border border-line bg-surface p-1" role="tablist" aria-label="Outils">
+            <button type="button" role="tab" aria-selected={page === "sondes"} onClick={() => setPage("sondes")} className={toolTab(page === "sondes")}>
               Sondes
             </button>
-            <button type="button" role="tab" aria-selected={page === "discover"} onClick={() => setPage("discover")} className={segment(page === "discover")}>
+            <button type="button" role="tab" aria-selected={page === "discover"} onClick={() => setPage("discover")} className={toolTab(page === "discover")}>
               Découverte
             </button>
           </div>
+        </div>
+        <div className="ml-auto flex flex-wrap items-center gap-2">
+          <p className="inline-flex items-center gap-2 rounded-full border border-line px-2.5 py-1 text-xs text-muted">
+          <span className={`size-1.5 rounded-full ${anyRunning ? "bg-signal" : "bg-muted"}`} />
+          {import.meta.env.VITE_DESKTOP === "1" ? "Mesures depuis ce poste" : "Mesures depuis le serveur"}
+        </p>
           <div className="flex rounded-lg border border-line p-0.5" role="group" aria-label="Thème">
             <button type="button" onClick={() => setTheme("dark")} className={segment(theme === "dark")}>
               Foncé
@@ -807,6 +809,10 @@ function toolbarChip(active: boolean): string {
   return `h-8 rounded-lg border px-2.5 text-xs ${
     active ? "border-signal bg-signal-dim text-signal" : "border-line bg-surface text-muted"
   }`;
+}
+
+function toolTab(active: boolean): string {
+  return `h-9 rounded-lg px-4 text-sm font-semibold ${active ? "bg-signal text-bg" : "text-muted"}`;
 }
 
 function segment(active: boolean): string {

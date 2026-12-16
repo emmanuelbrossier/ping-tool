@@ -13,6 +13,11 @@ async fn discover(hosts: Vec<String>) -> Result<Vec<pingouille_probe::PathResult
 }
 
 #[tauri::command]
+fn local_ranges() -> Vec<pingouille_probe::LocalRange> {
+    pingouille_probe::local_ranges()
+}
+
+#[tauri::command]
 async fn scan(range: String) -> Result<pingouille_probe::ScanReport, String> {
     tauri::async_runtime::spawn_blocking(move || pingouille_probe::scan_range(range))
         .await
@@ -74,7 +79,7 @@ fn open_host(ip: String, kind: String, port: Option<u16>) -> Result<(), String> 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
-        .invoke_handler(tauri::generate_handler![probe, discover, scan, open_host])
+        .invoke_handler(tauri::generate_handler![probe, discover, scan, open_host, local_ranges])
         .run(tauri::generate_context!())
         .expect("Pingouille n'a pas pu démarrer");
 }
