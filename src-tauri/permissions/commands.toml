@@ -7,3 +7,18 @@ commands.allow = ["probe"]
 identifier = "allow-discover"
 description = "Trace le chemin vers les cibles."
 commands.allow = ["discover"]
+
+[[permission]]
+identifier = "allow-scan"
+description = "Analyse une plage d'adresses."
+commands.allow = ["scan"]
+
+[[permission]]
+identifier = "allow-open-host"
+description = "Ouvre un outil vers un équipement."
+commands.allow = ["open_host"]
+
+[[permission]]
+identifier = "allow-local-ranges"
+description = "Lit les plages du poste."
+commands.allow = ["local_ranges"]
