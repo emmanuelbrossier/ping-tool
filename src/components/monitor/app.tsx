@@ -176,6 +176,20 @@ export function MonitorApp() {
     }
   }
 
+  function addMany(hosts: string[]) {
+    let added = 0;
+    let skipped = 0;
+    for (const host of hosts) {
+      const error = addTarget(host);
+      if (!error) added += 1;
+      else if (error.includes("déjà")) skipped += 1;
+      else return error;
+    }
+    if (!added && skipped) return "Ces équipements sont déjà dans Sondes.";
+    const text = `${added} équipement${added > 1 ? "s" : ""} suivi${added > 1 ? "s" : ""} dans Sondes.`;
+    return skipped ? `${text} ${skipped} déjà présent${skipped > 1 ? "s" : ""}.` : text;
+  }
+
   function setRunning(running: boolean) {
     for (const target of useMonitor.getState().targets) {
       if (target.running !== running) useMonitor.getState().toggle(target.id);
@@ -244,7 +258,7 @@ export function MonitorApp() {
       </header>
 
       {page === "discover" ? (
-        <DiscoverPanel onAdd={submit} />
+        <DiscoverPanel onAdd={submit} onAddMany={addMany} onOpenProbes={() => setPage("sondes")} />
       ) : (
         <>
       <div className="flex flex-wrap items-center gap-2 border-b border-line px-4 py-3">

@@ -12,7 +12,15 @@ const ACTIONS: Record<string, string> = {
   share: "Partage",
 };
 
-export function DiscoverPanel({ onAdd }: { onAdd: (ip: string) => void }) {
+export function DiscoverPanel({
+  onAdd,
+  onAddMany,
+  onOpenProbes,
+}: {
+  onAdd: (ip: string) => void;
+  onAddMany: (ips: string[]) => string;
+  onOpenProbes: () => void;
+}) {
   const { scan, openHost, localRanges } = useProbes();
   const [range, setRange] = useState("192.168.1.1-254");
   const [locals, setLocals] = useState<LocalRange[]>([]);
@@ -22,6 +30,8 @@ export function DiscoverPanel({ onAdd }: { onAdd: (ip: string) => void }) {
   const [error, setError] = useState<string | null>(null);
   const [scanned, setScanned] = useState(0);
   const [hosts, setHosts] = useState<ScanHost[]>([]);
+  const [checked, setChecked] = useState<string[]>([]);
+  const [notice, setNotice] = useState<string | null>(null);
   const [done, setDone] = useState(false);
 
   useEffect(() => {
@@ -80,6 +90,8 @@ export function DiscoverPanel({ onAdd }: { onAdd: (ip: string) => void }) {
         for (const host of report.hosts) merged.set(host.ip, host);
       }
       setHosts([...merged.values()].sort((a, b) => a.ip.localeCompare(b.ip, undefined, { numeric: true })));
+      setChecked([]);
+      setNotice(null);
       setScanned(covered);
       setDone(true);
     } catch (caught) {
@@ -157,10 +169,40 @@ export function DiscoverPanel({ onAdd }: { onAdd: (ip: string) => void }) {
         <p className="text-sm text-muted">Aucun équipement n’a répondu sur cette plage.</p>
       ) : null}
       {hosts.length ? (
-        <div className="overflow-x-auto rounded-xl border border-line">
+        <div className="flex flex-col gap-3">
+          <div className="flex flex-wrap items-center gap-3 rounded-xl border border-line bg-surface px-3 py-3">
+            <p className="min-w-0 flex-1 text-sm text-muted">
+              Coche les équipements à surveiller. <span className="text-fg">Suivre dans Sondes</span> lance un ping continu, avec le graphique des pertes et de la latence. La découverte ne fait qu’un passage.
+            </p>
+            <button
+              type="button"
+              disabled={!checked.length}
+              onClick={() => setNotice(onAddMany(checked))}
+              className="inline-flex h-9 shrink-0 items-center rounded-lg bg-signal px-3 text-sm font-medium text-bg disabled:opacity-40"
+            >
+              Suivre dans Sondes{checked.length ? ` (${checked.length})` : ""}
+            </button>
+          </div>
+          {notice ? (
+            <p className="flex flex-wrap items-center gap-2 text-sm">
+              <span>{notice}</span>
+              <button type="button" onClick={onOpenProbes} className="font-medium text-signal">
+                Voir les sondes
+              </button>
+            </p>
+          ) : null}
+          <div className="overflow-x-auto rounded-xl border border-line">
           <table className="w-full min-w-[48rem] text-left text-sm">
             <thead className="font-mono text-xs text-muted">
               <tr>
+                <th className="w-10 px-3 py-2 font-normal">
+                  <input
+                    type="checkbox"
+                    aria-label="Tout cocher"
+                    checked={checked.length === hosts.length}
+                    onChange={() => setChecked(checked.length === hosts.length ? [] : hosts.map((host) => host.ip))}
+                  />
+                </th>
                 <th className="px-3 py-2 font-normal">Adresse</th>
                 <th className="px-3 py-2 font-normal">Nom</th>
                 <th className="px-3 py-2 font-normal">Matériel</th>
@@ -172,6 +214,18 @@ export function DiscoverPanel({ onAdd }: { onAdd: (ip: string) => void }) {
             <tbody>
               {hosts.map((host) => (
                 <tr key={host.ip} className="border-t border-line">
+                  <td className="px-3 py-2">
+                    <input
+                      type="checkbox"
+                      aria-label={`Suivre ${host.ip}`}
+                      checked={checked.includes(host.ip)}
+                      onChange={() =>
+                        setChecked((current) =>
+                          current.includes(host.ip) ? current.filter((ip) => ip !== host.ip) : [...current, host.ip],
+                        )
+                      }
+                    />
+                  </td>
                   <td className="px-3 py-2 font-mono">{host.ip}</td>
                   <td className="max-w-48 truncate px-3 py-2 text-muted">{host.name ?? "—"}</td>
                   <td className="px-3 py-2 font-mono text-xs text-muted">{host.mac ?? "—"}</td>
@@ -207,6 +261,7 @@ export function DiscoverPanel({ onAdd }: { onAdd: (ip: string) => void }) {
               ))}
             </tbody>
           </table>
+          </div>
         </div>
       ) : null}
     </section>
