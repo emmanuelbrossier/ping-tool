@@ -270,6 +270,7 @@ export function MonitorApp() {
             Ajouter
           </button>
         </form>
+        <FavoritesMenu onPick={submit} />
         <div className="flex rounded-lg border border-line p-0.5" role="tablist" aria-label="Vue">
           <button type="button" role="tab" aria-selected={view === "detail"} onClick={() => setView("detail")} className={segment(view === "detail")}>
             Détail
@@ -381,24 +382,44 @@ export function MonitorApp() {
               const down = target.running && card.curLoss;
               return (
                 <li key={target.id}>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      select(target.id);
-                      setView("detail");
-                    }}
-                    className={`flex w-full flex-col gap-1 rounded-xl border px-3 py-2.5 text-left ${
-                      active ? "border-signal bg-signal-dim" : "border-line bg-surface hover:border-signal"
+                  <div
+                    className={`flex items-start gap-1 rounded-xl border px-2 py-2 ${
+                      active ? "border-signal bg-signal-dim" : "border-line bg-surface"
                     }`}
                   >
-                    <span className="flex min-w-0 items-center gap-2">
-                      <span className={`size-2 shrink-0 rounded-full ${!target.running ? "bg-muted" : down ? "bg-loss" : "bg-signal"}`} />
-                      <span className="truncate text-sm font-semibold">{target.host}</span>
-                    </span>
-                    <span className={`pl-4 font-mono text-sm ${down ? "text-loss" : "text-fg"}`}>
-                      {!target.running ? "en pause" : down ? "perte" : card.cur != null ? `${formatMs(card.cur)} ms` : "en attente"}
-                    </span>
-                  </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        select(target.id);
+                        setView("detail");
+                      }}
+                      className="min-w-0 flex-1 text-left"
+                    >
+                      <span className="flex min-w-0 items-center gap-2">
+                        <span className={`size-2 shrink-0 rounded-full ${!target.running ? "bg-muted" : down ? "bg-loss" : "bg-signal"}`} />
+                        <span className="truncate text-sm font-semibold">{target.host}</span>
+                      </span>
+                      <span className={`block pl-4 font-mono text-sm ${down ? "text-loss" : "text-fg"}`}>
+                        {!target.running ? "en pause" : down ? "perte" : card.cur != null ? `${formatMs(card.cur)} ms` : "en attente"}
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => toggle(target.id)}
+                      className="inline-flex size-7 shrink-0 items-center justify-center rounded-lg border border-line text-muted"
+                      aria-label={target.running ? `Mettre ${target.host} en pause` : `Reprendre ${target.host}`}
+                    >
+                      {target.running ? <Pause className="size-3.5" /> : <Play className="size-3.5" />}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => removeTarget(target.id)}
+                      className="inline-flex size-7 shrink-0 items-center justify-center rounded-lg border border-line text-muted"
+                      aria-label={`Retirer ${target.host}`}
+                    >
+                      <Trash2 className="size-3.5" />
+                    </button>
+                  </div>
                 </li>
               );
             })}
@@ -418,33 +439,13 @@ export function MonitorApp() {
             <div className="flex flex-col gap-4">
               <div className="grid gap-4 xl:grid-cols-[22rem_minmax(0,1fr)]">
                 <div className="rounded-xl border border-line bg-surface p-5">
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="min-w-0">
-                      <p className="text-[11px] tracking-widest text-muted">CIBLE</p>
-                      <h2 className="mt-1 truncate text-2xl font-semibold">{selected.host}</h2>
-                      <p className="mt-1 font-mono text-xs text-muted">
-                        {selected.ip ?? "résolution…"} · {methodLabel(selected)}
-                        {selected.running ? "" : " · en pause"}
-                      </p>
-                    </div>
-                    <div className="flex shrink-0 items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() => toggle(selected.id)}
-                        className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-line px-2.5 text-xs"
-                      >
-                        {selected.running ? <Pause className="size-3.5" /> : <Play className="size-3.5" />}
-                        {selected.running ? "Pause" : "Reprendre"}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => removeTarget(selected.id)}
-                        className="inline-flex size-8 items-center justify-center rounded-lg border border-line text-muted"
-                        aria-label={`Retirer ${selected.host}`}
-                      >
-                        <Trash2 className="size-3.5" />
-                      </button>
-                    </div>
+                  <div className="min-w-0">
+                    <p className="text-[11px] tracking-widest text-muted">CIBLE</p>
+                    <h2 className="mt-1 truncate text-2xl font-semibold">{selected.host}</h2>
+                    <p className="mt-1 font-mono text-xs text-muted">
+                      {selected.ip ?? "résolution…"} · {methodLabel(selected)}
+                      {selected.running ? "" : " · en pause"}
+                    </p>
                   </div>
                   <p className="mt-6 text-[11px] tracking-widest text-muted">LATENCE ACTUELLE</p>
                   <p className={`mt-1 font-mono text-6xl font-semibold tracking-tight ${summary.curLoss ? "text-loss" : ""}`}>
@@ -496,6 +497,135 @@ export function MonitorApp() {
           )}
         </section>
       </div>
+    </div>
+  );
+}
+
+function FavoritesMenu({ onPick }: { onPick: (host: string) => void }) {
+  const folders = useMonitor((state) => state.folders);
+  const addFolder = useMonitor((state) => state.addFolder);
+  const removeFolder = useMonitor((state) => state.removeFolder);
+  const addFavorite = useMonitor((state) => state.addFavorite);
+  const removeFavorite = useMonitor((state) => state.removeFavorite);
+  const [open, setOpen] = useState(false);
+  const [folderName, setFolderName] = useState("");
+  const [hostDrafts, setHostDrafts] = useState<Record<string, string>>({});
+  const [error, setError] = useState<string | null>(null);
+  const root = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    function onPointer(event: PointerEvent) {
+      if (!root.current?.contains(event.target as Node)) setOpen(false);
+    }
+    function onKey(event: KeyboardEvent) {
+      if (event.key === "Escape") setOpen(false);
+    }
+    window.addEventListener("pointerdown", onPointer);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("pointerdown", onPointer);
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+
+  return (
+    <div ref={root} className="relative">
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-haspopup="dialog"
+        onClick={() => setOpen((current) => !current)}
+        className="inline-flex h-9 items-center gap-2 rounded-lg border border-line bg-surface px-3 text-sm"
+      >
+        Favoris
+        <ChevronDown className="size-3.5 text-muted" aria-hidden="true" />
+      </button>
+      {open ? (
+        <div className="absolute left-0 z-30 mt-1 w-80 rounded-xl border border-line bg-surface p-3 shadow-lg">
+          <p className="text-xs text-muted">Dossiers par lieu ou client. Un clic ajoute la cible.</p>
+          <div className="mt-2 max-h-80 space-y-3 overflow-y-auto">
+            {folders.length === 0 ? <p className="text-sm text-muted">Aucun dossier.</p> : null}
+            {folders.map((folder) => (
+              <section key={folder.id} className="rounded-lg border border-line p-2">
+                <div className="flex items-center gap-2">
+                  <h3 className="min-w-0 flex-1 truncate text-sm font-semibold">{folder.name}</h3>
+                  <button
+                    type="button"
+                    onClick={() => removeFolder(folder.id)}
+                    className="inline-flex size-7 items-center justify-center rounded-lg text-muted"
+                    aria-label={`Supprimer le dossier ${folder.name}`}
+                  >
+                    <Trash2 className="size-3.5" />
+                  </button>
+                </div>
+                <ul className="mt-1 space-y-1">
+                  {folder.hosts.map((host) => (
+                    <li key={host} className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => onPick(host)}
+                        className="min-w-0 flex-1 truncate rounded-md px-2 py-1 text-left font-mono text-xs hover:bg-bg"
+                      >
+                        {host}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => removeFavorite(folder.id, host)}
+                        className="px-1 text-xs text-muted"
+                        aria-label={`Retirer ${host} des favoris`}
+                      >
+                        ×
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+                <form
+                  className="mt-2 flex gap-1"
+                  onSubmit={(event) => {
+                    event.preventDefault();
+                    const message = addFavorite(folder.id, hostDrafts[folder.id] ?? "");
+                    setError(message);
+                    if (!message) setHostDrafts((current) => ({ ...current, [folder.id]: "" }));
+                  }}
+                >
+                  <input
+                    value={hostDrafts[folder.id] ?? ""}
+                    onChange={(event) => setHostDrafts((current) => ({ ...current, [folder.id]: event.target.value }))}
+                    placeholder="IP ou hôte"
+                    aria-label={`Adresse dans ${folder.name}`}
+                    className="h-8 min-w-0 flex-1 rounded-lg border border-line bg-bg px-2 text-xs outline-none focus:border-signal"
+                  />
+                  <button type="submit" className="h-8 rounded-lg border border-line px-2 text-xs">
+                    Ajouter
+                  </button>
+                </form>
+              </section>
+            ))}
+          </div>
+          <form
+            className="mt-3 flex gap-1 border-t border-line pt-3"
+            onSubmit={(event) => {
+              event.preventDefault();
+              const message = addFolder(folderName);
+              setError(message);
+              if (!message) setFolderName("");
+            }}
+          >
+            <input
+              value={folderName}
+              onChange={(event) => setFolderName(event.target.value)}
+              placeholder="Nouveau dossier, ex. Client Dupont"
+              aria-label="Nom du dossier favori"
+              className="h-8 min-w-0 flex-1 rounded-lg border border-line bg-bg px-2 text-xs outline-none focus:border-signal"
+            />
+            <button type="submit" className="h-8 rounded-lg bg-signal px-2 text-xs font-medium text-bg">
+              Dossier
+            </button>
+          </form>
+          {error ? <p className="mt-2 text-xs text-loss">{error}</p> : null}
+        </div>
+      ) : null}
     </div>
   );
 }

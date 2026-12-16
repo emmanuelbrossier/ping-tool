@@ -27,6 +27,13 @@ type Persisted = {
   intervalMs: number;
   focusMs: number;
   capacity: number;
+  folders?: FavoriteFolder[];
+};
+
+export type FavoriteFolder = {
+  id: string;
+  name: string;
+  hosts: string[];
 };
 
 type MonitorState = {
@@ -35,6 +42,7 @@ type MonitorState = {
   intervalMs: number;
   focusMs: number;
   capacity: number;
+  folders: FavoriteFolder[];
   hydrated: boolean;
   hydrate: () => void;
   addTarget: (raw: string) => string | null;
@@ -44,11 +52,28 @@ type MonitorState = {
   setIntervalMs: (intervalMs: number) => void;
   setFocusMs: (focusMs: number) => void;
   setCapacity: (capacity: number) => void;
+  addFolder: (name: string) => string | null;
+  removeFolder: (id: string) => void;
+  addFavorite: (folderId: string, raw: string) => string | null;
+  removeFavorite: (folderId: string, host: string) => void;
   toggleReport: (id: string) => void;
   setAllReport: (included: boolean) => void;
   applyProbes: (results: ProbeResult[]) => void;
   applyPaths: (results: PathResult[]) => void;
 };
+
+function sanitizeFolders(value: FavoriteFolder[] | undefined): FavoriteFolder[] {
+  if (!Array.isArray(value)) return [];
+  return value.slice(0, 40).flatMap((folder) => {
+    if (!folder || typeof folder.name !== "string" || typeof folder.id !== "string") return [];
+    const name = folder.name.trim().slice(0, 48);
+    if (!name) return [];
+    const hosts = Array.isArray(folder.hosts)
+      ? folder.hosts.filter((host) => typeof host === "string" && host.length > 0).slice(0, 40)
+      : [];
+    return [{ id: folder.id, name, hosts }];
+  });
+}
 
 function clampCapacity(value: number | undefined): number {
   if (typeof value !== "number" || !Number.isFinite(value)) return 10;
@@ -95,6 +120,7 @@ function persist(state: MonitorState) {
     intervalMs: state.intervalMs,
     focusMs: state.focusMs,
     capacity: state.capacity,
+    folders: state.folders,
   };
   window.localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
 }
@@ -105,6 +131,7 @@ export const useMonitor = create<MonitorState>((set, get) => ({
   intervalMs: 100,
   focusMs: 5 * 60 * 1000,
   capacity: 10,
+  folders: [],
   hydrated: false,
   hydrate: () => {
     if (get().hydrated || typeof window === "undefined") return;
@@ -131,6 +158,7 @@ export const useMonitor = create<MonitorState>((set, get) => ({
         intervalMs: clampInterval(saved.intervalMs, 100),
         focusMs: normalizeFocus(saved.focusMs),
         capacity: clampCapacity(saved.capacity),
+        folders: sanitizeFolders(saved.folders),
         hydrated: true,
       });
     } catch {
@@ -177,6 +205,48 @@ export const useMonitor = create<MonitorState>((set, get) => ({
   },
   setCapacity: (value) => {
     set({ capacity: clampCapacity(value) });
+    persist(get());
+  },
+  addFolder: (raw) => {
+    const name = raw.trim().replace(/\s+/g, " ");
+    if (name.length < 1 || name.length > 48) return "Nom de dossier : 1 à 48 caractères.";
+    const folders = get().folders;
+    if (folders.length >= 40) return "40 dossiers maximum.";
+    if (folders.some((folder) => folder.name.toLowerCase() === name.toLowerCase())) return "Ce dossier existe déjà.";
+    set({ folders: [...folders, { id: crypto.randomUUID(), name, hosts: [] }] });
+    persist(get());
+    return null;
+  },
+  removeFolder: (id) => {
+    set({ folders: get().folders.filter((folder) => folder.id !== id) });
+    persist(get());
+  },
+  addFavorite: (folderId, raw) => {
+    let host: string;
+    try {
+      host = normalizeHost(raw);
+    } catch (error) {
+      return error instanceof Error ? error.message : "Hôte invalide.";
+    }
+    const folders = get().folders.map((folder) => {
+      if (folder.id !== folderId) return folder;
+      if (folder.hosts.includes(host) || folder.hosts.length >= 40) return folder;
+      return { ...folder, hosts: [...folder.hosts, host] };
+    });
+    const folder = get().folders.find((item) => item.id === folderId);
+    if (!folder) return "Dossier introuvable.";
+    if (folder.hosts.includes(host)) return "Déjà dans ce dossier.";
+    if (folder.hosts.length >= 40) return "40 adresses maximum dans ce dossier.";
+    set({ folders });
+    persist(get());
+    return null;
+  },
+  removeFavorite: (folderId, host) => {
+    set({
+      folders: get().folders.map((folder) =>
+        folder.id === folderId ? { ...folder, hosts: folder.hosts.filter((item) => item !== host) } : folder,
+      ),
+    });
     persist(get());
   },
   toggleReport: (id) => {
