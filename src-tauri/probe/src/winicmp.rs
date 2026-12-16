@@ -76,6 +76,34 @@ fn echo(ip: Ipv4Addr, timeout_ms: u32, ttl: u8) -> Option<Echo> {
     })
 }
 
+pub fn ping_quick(ip: Ipv4Addr) -> Option<f64> {
+    let reply = echo(ip, 300, 128)?;
+    if reply.status == IP_SUCCESS {
+        Some(reply.rtt_ms)
+    } else {
+        None
+    }
+}
+
+pub fn mac(ip: Ipv4Addr) -> Option<String> {
+    let mut bytes = [0u8; 8];
+    let mut len = 6u32;
+    let status = unsafe {
+        windows::Win32::NetworkManagement::IpHelper::SendARP(
+            to_ipaddr(ip),
+            0,
+            bytes.as_mut_ptr().cast(),
+            &mut len,
+        )
+    };
+    if status != 0 || len < 6 {
+        return None;
+    }
+    Some(format!(
+        "{:02X}-{:02X}-{:02X}-{:02X}-{:02X}-{:02X}",
+        bytes[0], bytes[1], bytes[2], bytes[3], bytes[4], bytes[5]
+    ))
+}
 pub fn ping(ip: &str) -> Option<Option<f64>> {
     let ip: Ipv4Addr = ip.parse().ok()?;
     let reply = echo(ip, 2000, 128)?;

@@ -2,7 +2,7 @@ import { execFile } from "node:child_process";
 import dns from "node:dns/promises";
 import net from "node:net";
 import { isBlockedAddress, isPrivateIpv4, parseIpv4 } from "./hosts";
-import type { HopResult, PathResult, ProbeResult } from "./probe-types";
+import type { HopResult, PathResult, ProbeResult, ScanHost, ScanReport, ScanService } from "./probe-types";
 
 function run(
   cmd: string,
@@ -226,4 +226,78 @@ async function discoverOne(host: string, tool: TraceTool | null): Promise<PathRe
       error: error instanceof Error ? error.message : "Chemin indisponible",
     };
   }
+}
+
+const SCAN_SERVICES: ScanService[] = [
+  { port: 80, kind: "web", label: "Web" },
+  { port: 443, kind: "secure", label: "Web sécurisé" },
+  { port: 8080, kind: "web", label: "Web 8080" },
+  { port: 8443, kind: "secure", label: "Web 8443" },
+  { port: 3389, kind: "rdp", label: "Bureau à distance" },
+  { port: 22, kind: "ssh", label: "SSH" },
+  { port: 445, kind: "share", label: "Partage" },
+  { port: 5900, kind: "screen", label: "Écran" },
+];
+
+function parseRange(spec: string): string[] {
+  const match = /^(\d{1,3}(?:\.\d{1,3}){3})\s*-\s*(\d{1,3}(?:\.\d{1,3}){3}|\d{1,3})$/.exec(spec.trim());
+  if (!match) throw new Error("Indique une plage, par exemple 192.168.1.1-254.");
+  const start = parseIpv4(match[1]);
+  if (!start) throw new Error("Début de plage invalide.");
+  const end = match[2].includes(".")
+    ? parseIpv4(match[2])
+    : ([start[0], start[1], start[2], Number(match[2])] as [number, number, number, number]);
+  if (!end || end.some((part) => part > 255)) throw new Error("Fin de plage invalide.");
+  const from = ((start[0] << 24) >>> 0) + (start[1] << 16) + (start[2] << 8) + start[3];
+  const to = ((end[0] << 24) >>> 0) + (end[1] << 16) + (end[2] << 8) + end[3];
+  if (to < from) throw new Error("La fin de la plage est avant le début.");
+  if (to - from + 1 > 512) throw new Error("512 adresses maximum.");
+  if (start[0] >= 224 || end[0] >= 224) throw new Error("Les adresses de diffusion ne se sondent pas.");
+  const ips: string[] = [];
+  for (let value = from; value <= to; value += 1) {
+    ips.push(`${(value >>> 24) & 255}.${(value >>> 16) & 255}.${(value >>> 8) & 255}.${value & 255}`);
+  }
+  return ips;
+}
+
+function connectPort(ip: string, port: number): Promise<boolean> {
+  return new Promise((resolve) => {
+    const socket = net.connect({ host: ip, port });
+    const done = (open: boolean) => {
+      socket.removeAllListeners();
+      socket.destroy();
+      resolve(open);
+    };
+    socket.setTimeout(180);
+    socket.once("connect", () => done(true));
+    socket.once("timeout", () => done(false));
+    socket.once("error", () => done(false));
+  });
+}
+
+export async function scanRange(spec: string): Promise<ScanReport> {
+  const ips = parseRange(spec);
+  const hosts: ScanHost[] = [];
+  let cursor = 0;
+  async function worker() {
+    while (cursor < ips.length) {
+      const ip = ips[cursor];
+      cursor += 1;
+      const services = (
+        await Promise.all(SCAN_SERVICES.map(async (service) => ((await connectPort(ip, service.port)) ? service : null)))
+      ).filter((service): service is ScanService => service != null);
+      let name: string | null = null;
+      try {
+        const looked = await dns.reverse(ip);
+        name = looked.find((item) => item && item !== ip) ?? null;
+      } catch {
+        name = null;
+      }
+      if (!services.length && !name) continue;
+      hosts.push({ ip, rttMs: null, name, mac: null, services });
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(32, ips.length) }, () => worker()));
+  hosts.sort((a, b) => a.ip.localeCompare(b.ip, undefined, { numeric: true }));
+  return { scanned: ips.length, hosts };
 }

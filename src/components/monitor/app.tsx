@@ -8,6 +8,7 @@ import { formatMs, formatPct, summarize } from "@/lib/stats";
 import { useProbes } from "@/lib/use-probes";
 import { LossReport } from "./report";
 import { TimelineChart } from "./timeline";
+import { DiscoverPanel } from "./discover";
 
 const INTERVALS: { label: string; value: number; hint?: string; warn?: boolean }[] = [
   { label: "50 ms", value: 50, warn: true },
@@ -72,6 +73,7 @@ export function MonitorApp() {
   const [formError, setFormError] = useState<string | null>(null);
   const [customUnit, setCustomUnit] = useState<"min" | "h">("min");
   const [view, setView] = useState<"detail" | "compare">("detail");
+  const [page, setPage] = useState<"sondes" | "discover">("sondes");
   const [retracing, setRetracing] = useState(false);
   const discovering = useRef(0);
   const [theme, setThemeState] = useState<"dark" | "light">("dark");
@@ -220,16 +222,14 @@ export function MonitorApp() {
           {import.meta.env.VITE_DESKTOP === "1" ? "Mesures depuis ce poste" : "Mesures depuis le serveur"}
         </p>
         <div className="ml-auto flex flex-wrap items-center gap-2">
-          <IntervalPicker value={intervalMs} onChange={setIntervalMs} />
-          <button
-            type="button"
-            onClick={() => setRunning(!anyRunning)}
-            disabled={!targets.length}
-            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-line px-2.5 text-xs disabled:opacity-40"
-          >
-            {anyRunning ? <Pause className="size-3.5" /> : <Play className="size-3.5" />}
-            {anyRunning ? "Tout suspendre" : "Tout reprendre"}
-          </button>
+          <div className="flex rounded-lg border border-line p-0.5" role="tablist" aria-label="Outils">
+            <button type="button" role="tab" aria-selected={page === "sondes"} onClick={() => setPage("sondes")} className={segment(page === "sondes")}>
+              Sondes
+            </button>
+            <button type="button" role="tab" aria-selected={page === "discover"} onClick={() => setPage("discover")} className={segment(page === "discover")}>
+              Découverte
+            </button>
+          </div>
           <div className="flex rounded-lg border border-line p-0.5" role="group" aria-label="Thème">
             <button type="button" onClick={() => setTheme("dark")} className={segment(theme === "dark")}>
               Foncé
@@ -241,6 +241,10 @@ export function MonitorApp() {
         </div>
       </header>
 
+      {page === "discover" ? (
+        <DiscoverPanel onAdd={submit} />
+      ) : (
+        <>
       <div className="flex flex-wrap items-center gap-2 border-b border-line px-4 py-3">
         <form
           className="flex min-w-0 flex-1 basis-full gap-2 sm:basis-auto sm:flex-none"
@@ -281,6 +285,7 @@ export function MonitorApp() {
         </div>
         <div className="flex min-w-0 flex-wrap items-center gap-1.5 lg:ml-auto">
           <span className="px-1 text-xs text-muted">Période</span>
+          <IntervalPicker value={intervalMs} onChange={setIntervalMs} />
           {WINDOWS.map((item) => (
             <button key={item.label} type="button" onClick={() => setFocusMs(item.value)} className={toolbarChip(focusMs === item.value)}>
               {item.label}
@@ -331,6 +336,15 @@ export function MonitorApp() {
           >
             <Download className="size-3.5" aria-hidden="true" />
             Exporter
+          </button>
+          <button
+            type="button"
+            onClick={() => setRunning(!anyRunning)}
+            disabled={!targets.length}
+            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-line px-2.5 text-xs disabled:opacity-40"
+          >
+            {anyRunning ? <Pause className="size-3.5" /> : <Play className="size-3.5" />}
+            {anyRunning ? "Tout suspendre" : "Tout reprendre"}
           </button>
         </div>
       </div>
@@ -497,6 +511,8 @@ export function MonitorApp() {
           )}
         </section>
       </div>
+        </>
+      )}
     </div>
   );
 }

@@ -1,21 +1,40 @@
 import { useMemo } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { discoverPaths, probeTargets } from "./probe.functions";
-import type { PathResult, ProbeResult } from "./probe-types";
+import { discoverPaths, probeTargets, scanRange } from "./probe.functions";
+import type { PathResult, ProbeResult, ScanReport } from "./probe-types";
 
 export type ProbeClient = {
   probe: (hosts: string[]) => Promise<ProbeResult[]>;
   discover: (hosts: string[]) => Promise<PathResult[]>;
+  scan: (range: string) => Promise<ScanReport>;
+  openHost: (ip: string, kind: string, port?: number) => Promise<void>;
 };
 
 export function useProbes(): ProbeClient {
   const probe = useServerFn(probeTargets);
   const discover = useServerFn(discoverPaths);
+  const scan = useServerFn(scanRange);
   return useMemo(
     () => ({
       probe: (hosts) => probe({ data: { hosts } }),
       discover: (hosts) => discover({ data: { hosts } }),
+      scan: (range) => scan({ data: { range } }),
+      openHost: async (ip, kind, port) => {
+        if (kind === "web" || kind === "secure") {
+          const url =
+            kind === "secure"
+              ? port && port !== 443
+                ? `https://${ip}:${port}`
+                : `https://${ip}`
+              : port && port !== 80
+                ? `http://${ip}:${port}`
+                : `http://${ip}`;
+          window.open(url, "_blank", "noopener");
+          return;
+        }
+        throw new Error("Cet outil s’ouvre depuis le programme Windows.");
+      },
     }),
-    [probe, discover],
+    [probe, discover, scan],
   );
 }

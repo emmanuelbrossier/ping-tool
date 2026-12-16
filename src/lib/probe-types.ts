@@ -22,6 +22,25 @@ export type HopResult = {
 
 export type PathMode = "traceroute" | "destination";
 
+export type ScanService = {
+  port: number;
+  kind: "web" | "secure" | "rdp" | "ssh" | "share" | "screen" | string;
+  label: string;
+};
+
+export type ScanHost = {
+  ip: string;
+  rttMs: number | null;
+  name: string | null;
+  mac: string | null;
+  services: ScanService[];
+};
+
+export type ScanReport = {
+  scanned: number;
+  hosts: ScanHost[];
+};
+
 export type PathResult = {
   host: string;
   ip: string | null;
