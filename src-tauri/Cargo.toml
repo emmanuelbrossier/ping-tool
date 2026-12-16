@@ -1,6 +1,6 @@
 [package]
 name = "pingouille"
-version = "1.0.20"
+version = "1.0.21"
 edition = "2021"
 description = "Pingouille"
 
@@ -16,6 +16,9 @@ pingouille-probe = { path = "probe" }
 tauri = { version = "2", features = [] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+
+[target.'cfg(windows)'.dependencies]
+rfd = "0.15"
 
 [profile.release]
 panic = "abort"

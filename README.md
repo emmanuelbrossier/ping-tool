@@ -26,7 +26,7 @@ Pingouille envoie des mesures à intervalle régulier vers chaque cible, puis af
 
 - Intervalle au choix : **50 ms**, **100 ms**, **250 ms**, **500 ms**, **1 s**, **2 s**, **5 s**, ou une valeur libre de **10 ms** à **60 s**. Sous 100 ms, certains équipements peuvent limiter les réponses.
 - Favoris : dossiers repliables par lieu ou client, avec un nom pour chaque adresse.
-- Découverte d’une plage, par exemple `192.168.1.1-254` : nom, adresse matérielle, et accès au site, au bureau à distance, au partage ou à SSH quand le service répond. Le bouton **Ce poste** analyse seulement le sous-réseau utilisé par la machine ; les autres cartes restent à cocher. Les équipements cochés peuvent être envoyés ensemble vers les sondes.
+- Découverte d’une plage, par exemple `192.168.1.1-254` : nom, adresse matérielle, et accès au site, au bureau à distance, au partage ou à SSH quand le service répond. Le bouton **Ce poste** analyse seulement le sous-réseau utilisé par la machine ; les autres cartes restent à cocher. Les résultats restent affichés en changeant d’onglet, et les **12 derniers scans** sont gardés : on peut rouvrir un scan pour lancer des sondes ou les services encore proposés. Les équipements cochés peuvent être envoyés ensemble vers les sondes.
 - Sur Windows, `ping` ICMP est utilisé dès qu’il est disponible. Sinon, repli sur une connexion TCP 443, puis TCP 80.
 - Fenêtre affichée : **5 min**, **10 min**, **30 min**, **1 h**, **2 h**, ou une durée **personnalisée** de 1 minute à 24 heures.
 - Pour chaque cible, sur la fenêtre choisie : latence courante, minimum, moyenne, maximum, gigue et pourcentage de perte.
@@ -50,6 +50,8 @@ Pingouille envoie des mesures à intervalle régulier vers chaque cible, puis af
 
 ### Export
 
+- **HTML** et **CSV**, depuis les sondes ou le rapport de comparaison.
+- Le programme Windows ouvre une fenêtre pour choisir où enregistrer le fichier. Annuler ne crée rien.
 - **CSV** : une ligne par instant, avec la latence et le marqueur `PERTE` de chaque cible, plus la portée (aucune, isolée, partielle, simultanée).
 - **HTML** : le même historique, les lignes de perte en évidence, et le résumé des épisodes. L’export reprend le thème clair ou foncé actif.
 
@@ -108,7 +110,7 @@ Pingouille probes every target on a fixed interval, then shows latency, loss, an
 - Visible window: **5 min**, **10 min**, **30 min**, **1 h**, **2 h**, or a **custom** duration from 1 minute to 24 hours.
 - Per target, over the chosen window: current latency, minimum, average, maximum, jitter, and loss percentage.
 - Timeline chart: a latency line and loss bars. A blue band marks the area under 100 ms when the scale allows it, and an amber band covers 100–200 ms.
-- Range discovery, for example `192.168.1.1-254`: name, hardware address, and shortcuts to the site, remote desktop, file share or SSH when that service answers. **This PC** scans only the subnet the machine is using; the other cards stay unchecked. Checked devices can be sent to the probes together.
+- Range discovery, for example `192.168.1.1-254`: name, hardware address, and shortcuts to the site, remote desktop, file share or SSH when that service answers. **This PC** scans only the subnet the machine is using; the other cards stay unchecked. Results stay on screen when switching tabs, and the **last 12 scans** are kept so a previous scan can still send probes or open the services that answered. Checked devices can be sent to the probes together.
 
 ### Path
 
@@ -128,6 +130,8 @@ Pingouille probes every target on a fixed interval, then shows latency, loss, an
 
 ### Export
 
+- **HTML** and **CSV**, from the probes page or the comparison report.
+- The Windows program opens a dialog to choose where the file is saved. Cancelling writes nothing.
 - **CSV**: one row per instant, with latency and a `PERTE` flag for each target, plus the scope (none, isolated, partial, simultaneous).
 - **HTML**: the same history, loss rows highlighted, and the episode summary. The file follows the active light or dark theme.
 

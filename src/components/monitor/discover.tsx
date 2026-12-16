@@ -12,6 +12,16 @@ const ACTIONS: Record<string, string> = {
   share: "Partage",
 };
 
+const HISTORY_KEY = "tracegrid.scans";
+
+type SavedScan = {
+  id: string;
+  at: number;
+  label: string;
+  scanned: number;
+  hosts: ScanHost[];
+};
+
 export function DiscoverPanel({
   onAdd,
   onAddMany,
@@ -28,11 +38,13 @@ export function DiscoverPanel({
   const [custom, setCustom] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [scanned, setScanned] = useState(0);
-  const [hosts, setHosts] = useState<ScanHost[]>([]);
+  const [history, setHistory] = useState<SavedScan[]>(readHistory);
+  const [activeId, setActiveId] = useState<string | null>(history[0]?.id ?? null);
+  const [scanned, setScanned] = useState(history[0]?.scanned ?? 0);
+  const [hosts, setHosts] = useState<ScanHost[]>(history[0]?.hosts ?? []);
   const [checked, setChecked] = useState<string[]>([]);
   const [notice, setNotice] = useState<string | null>(null);
-  const [done, setDone] = useState(false);
+  const [done, setDone] = useState(history.length > 0);
 
   useEffect(() => {
     let alive = true;
@@ -60,6 +72,42 @@ export function DiscoverPanel({
       alive = false;
     };
   }, []);
+
+  function showScan(id: string) {
+    const snap = history.find((item) => item.id === id);
+    if (!snap) return;
+    setActiveId(snap.id);
+    setHosts(snap.hosts);
+    setScanned(snap.scanned);
+    setChecked([]);
+    setNotice(null);
+    setDone(true);
+    setError(null);
+  }
+
+  function forgetScan(id: string) {
+    const next = history.filter((item) => item.id !== id);
+    setHistory(next);
+    writeHistory(next);
+    const fallback = next[0];
+    if (!fallback) {
+      setActiveId(null);
+      setHosts([]);
+      setScanned(0);
+      setDone(false);
+      return;
+    }
+    if (activeId === id) showFrom(fallback);
+  }
+
+  function showFrom(snap: SavedScan) {
+    setActiveId(snap.id);
+    setHosts(snap.hosts);
+    setScanned(snap.scanned);
+    setChecked([]);
+    setNotice(null);
+    setDone(true);
+  }
 
   function choose(next: string) {
     setCustom(false);
@@ -89,7 +137,21 @@ export function DiscoverPanel({
         covered += report.scanned;
         for (const host of report.hosts) merged.set(host.ip, host);
       }
-      setHosts([...merged.values()].sort((a, b) => a.ip.localeCompare(b.ip, undefined, { numeric: true })));
+      const found = [...merged.values()].sort((a, b) => a.ip.localeCompare(b.ip, undefined, { numeric: true }));
+      const snap: SavedScan = {
+        id: crypto.randomUUID(),
+        at: Date.now(),
+        label: targets.join(" · "),
+        scanned: covered,
+        hosts: found,
+      };
+      setHistory((current) => {
+        const next = [snap, ...current].slice(0, 12);
+        writeHistory(next);
+        return next;
+      });
+      setActiveId(snap.id);
+      setHosts(found);
       setChecked([]);
       setNotice(null);
       setScanned(covered);
@@ -178,6 +240,32 @@ export function DiscoverPanel({
           ) : null}
         </div>
       </form>
+      {history.length ? (
+        <div className="flex flex-wrap items-center gap-2">
+          <label className="text-xs text-muted" htmlFor="scan-history">
+            Historique
+          </label>
+          <select
+            id="scan-history"
+            value={activeId ?? history[0].id}
+            onChange={(event) => showScan(event.target.value)}
+            className="h-9 max-w-full min-w-0 flex-1 rounded-lg border border-line bg-surface px-2 text-sm text-fg outline-none sm:max-w-xl"
+          >
+            {history.map((item) => (
+              <option key={item.id} value={item.id}>
+                {scanCaption(item)}
+              </option>
+            ))}
+          </select>
+          <button
+            type="button"
+            onClick={() => activeId && forgetScan(activeId)}
+            className="h-9 rounded-lg border border-line px-2.5 text-xs text-muted"
+          >
+            Oublier
+          </button>
+        </div>
+      ) : null}
       {error ? <p className="text-sm text-loss">{error}</p> : null}
       {done && hosts.length === 0 ? (
         <p className="text-sm text-muted">Aucun équipement n’a répondu sur cette plage.</p>
@@ -303,4 +391,44 @@ function uniqueActions(services: ScanService[]): ScanService[] {
 
 function toolButton(): string {
   return "inline-flex h-7 items-center gap-1 rounded-lg border border-line px-2 text-xs";
+}
+
+function readHistory(): SavedScan[] {
+  try {
+    const raw = JSON.parse(window.localStorage.getItem(HISTORY_KEY) ?? "[]") as unknown;
+    if (!Array.isArray(raw)) return [];
+    return raw.flatMap(parseScan).slice(0, 12);
+  } catch {
+    return [];
+  }
+}
+
+function writeHistory(items: SavedScan[]) {
+  window.localStorage.setItem(HISTORY_KEY, JSON.stringify(items));
+}
+
+function parseScan(value: unknown): SavedScan[] {
+  if (!value || typeof value !== "object") return [];
+  const item = value as Partial<SavedScan>;
+  if (typeof item.id !== "string" || typeof item.label !== "string" || typeof item.at !== "number") return [];
+  if (!Array.isArray(item.hosts)) return [];
+  const hosts = item.hosts.filter(isHost);
+  return [{ id: item.id, at: item.at, label: item.label, scanned: typeof item.scanned === "number" ? item.scanned : hosts.length, hosts }];
+}
+
+function isHost(value: unknown): value is ScanHost {
+  if (!value || typeof value !== "object") return false;
+  const host = value as ScanHost;
+  return typeof host.ip === "string" && Array.isArray(host.services);
+}
+
+function scanCaption(item: SavedScan): string {
+  const when = new Date(item.at).toLocaleString("fr-FR", {
+    day: "2-digit",
+    month: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+  const count = item.hosts.length;
+  return `${when} · ${item.label} · ${count} équipement${count > 1 ? "s" : ""}`;
 }

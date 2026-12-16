@@ -137,14 +137,23 @@ export function timelineHtml(
 </html>`;
 }
 
-export function downloadText(filename: string, mime: string, body: string) {
+export async function downloadText(filename: string, mime: string, body: string) {
+  if (import.meta.env.VITE_DESKTOP === "1") {
+    const { invoke } = await import("@tauri-apps/api/core");
+    await invoke("save_export", { filename, body });
+    return;
+  }
   const blob = new Blob([body], { type: mime });
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;
   link.download = filename;
+  document.body.appendChild(link);
   link.click();
-  URL.revokeObjectURL(url);
+  window.setTimeout(() => {
+    link.remove();
+    URL.revokeObjectURL(url);
+  }, 1500);
 }
 
 export function exportNames(now = Date.now()) {

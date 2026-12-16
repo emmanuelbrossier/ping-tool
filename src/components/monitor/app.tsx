@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Check, ChevronDown, ChevronRight, Download, Pause, Play, Plus, Radio, Trash2 } from "lucide-react";
 import { PROBE_LIMIT } from "@/lib/hosts";
-import { downloadText, exportNames, timelineHtml } from "@/lib/export-report";
+import { downloadText, exportNames, timelineCsv, timelineHtml } from "@/lib/export-report";
 import { lossIncidents, interpret, alignBuckets, type Series } from "@/lib/correlation";
 import { useMonitor, type Target } from "@/lib/monitor-store";
 import { formatMs, formatPct, summarize } from "@/lib/stats";
@@ -74,6 +74,7 @@ export function MonitorApp() {
   const [customUnit, setCustomUnit] = useState<"min" | "h">("min");
   const [view, setView] = useState<"detail" | "compare">("detail");
   const [page, setPage] = useState<"sondes" | "discover">("sondes");
+  const [exportError, setExportError] = useState<string | null>(null);
   const [retracing, setRetracing] = useState(false);
   const discovering = useRef(0);
   const [theme, setThemeState] = useState<"dark" | "light">("dark");
@@ -209,7 +210,7 @@ export function MonitorApp() {
     }
   }
 
-  function exportView() {
+  async function exportView(kind: "html" | "csv") {
     const chosen = view === "compare" ? targets.filter((target) => target.inReport) : selected ? [selected] : targets;
     const list = chosen.length ? chosen : targets;
     const series: Series[] = list.map((target) => ({ host: target.host, samples: target.samples }));
@@ -217,7 +218,20 @@ export function MonitorApp() {
     const incidents = lossIncidents(buckets, intervalMs);
     const names = exportNames();
     const light = document.documentElement.dataset.theme === "light";
-    downloadText(names.html, "text/html;charset=utf-8", timelineHtml(series, focusMs, intervalMs, incidents, interpret(incidents), Date.now(), light));
+    try {
+      if (kind === "csv") {
+        await downloadText(names.csv, "text/csv;charset=utf-8", timelineCsv(series, focusMs, intervalMs));
+      } else {
+        await downloadText(
+          names.html,
+          "text/html;charset=utf-8",
+          timelineHtml(series, focusMs, intervalMs, incidents, interpret(incidents), Date.now(), light),
+        );
+      }
+      setExportError(null);
+    } catch (caught) {
+      setExportError(caught instanceof Error && caught.message ? caught.message : "Export impossible.");
+    }
   }
 
   return (
@@ -257,9 +271,10 @@ export function MonitorApp() {
         </div>
       </header>
 
-      {page === "discover" ? (
+      <div className={page === "discover" ? "flex min-h-0 flex-1 flex-col" : "hidden"}>
         <DiscoverPanel onAdd={submit} onAddMany={addMany} onOpenProbes={() => setPage("sondes")} />
-      ) : (
+      </div>
+      {page === "discover" ? null : (
         <>
       <div className="flex flex-wrap items-center gap-2 border-b border-line px-4 py-3">
         <form
@@ -346,12 +361,20 @@ export function MonitorApp() {
           ) : null}
           <button
             type="button"
-            onClick={exportView}
+            onClick={() => void exportView("html")}
             disabled={!targets.length}
             className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-line px-2.5 text-xs disabled:opacity-40"
           >
             <Download className="size-3.5" aria-hidden="true" />
-            Exporter
+            HTML
+          </button>
+          <button
+            type="button"
+            onClick={() => void exportView("csv")}
+            disabled={!targets.length}
+            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-line px-2.5 text-xs disabled:opacity-40"
+          >
+            CSV
           </button>
           <button
             type="button"
@@ -383,6 +406,7 @@ export function MonitorApp() {
         )}
       </div>
       {formError ? <p className="px-4 pb-2 text-sm text-loss">{formError}</p> : null}
+      {exportError ? <p className="px-4 pb-2 text-sm text-loss">{exportError}</p> : null}
 
       <div className="grid min-h-0 flex-1 lg:grid-cols-[18rem_minmax(0,1fr)]">
         <aside className="flex max-h-72 flex-col overflow-hidden border-b border-line lg:max-h-none lg:border-r lg:border-b-0">

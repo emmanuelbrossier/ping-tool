@@ -22,3 +22,8 @@ commands.allow = ["open_host"]
 identifier = "allow-local-ranges"
 description = "Lit les plages du poste."
 commands.allow = ["local_ranges"]
+
+[[permission]]
+identifier = "allow-save-export"
+description = "Enregistre un export sur le disque."
+commands.allow = ["save_export"]

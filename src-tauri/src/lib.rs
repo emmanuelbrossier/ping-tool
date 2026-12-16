@@ -76,10 +76,46 @@ fn open_host(ip: String, kind: String, port: Option<u16>) -> Result<(), String> 
         .map_err(|_| "Impossible d'ouvrir l'outil.".to_string())
 }
 
+#[tauri::command]
+fn save_export(app: tauri::AppHandle, filename: String, body: String) -> Result<(), String> {
+    let name = filename
+        .rsplit(['/', '\\'])
+        .next()
+        .filter(|item| !item.is_empty())
+        .unwrap_or("pingouille.html")
+        .to_string();
+    let kind = if name.to_ascii_lowercase().ends_with(".csv") { "csv" } else { "html" };
+    let title = if kind == "csv" { "CSV" } else { "HTML" };
+    let (sender, receiver) = std::sync::mpsc::channel();
+    app.run_on_main_thread(move || {
+        let _ = sender.send(pick_save_path(&name, title, kind));
+    })
+    .map_err(|_| "Enregistrement impossible.".to_string())?;
+    let path = receiver.recv().map_err(|_| "Enregistrement impossible.".to_string())?;
+    let Some(path) = path else {
+        return Ok(());
+    };
+    std::fs::write(&path, body.as_bytes()).map_err(|_| "Enregistrement impossible.".to_string())
+}
+
+#[cfg(windows)]
+fn pick_save_path(name: &str, title: &str, kind: &str) -> Option<std::path::PathBuf> {
+    rfd::FileDialog::new()
+        .set_title("Enregistrer l'export")
+        .set_file_name(name)
+        .add_filter(title, &[kind])
+        .save_file()
+}
+
+#[cfg(not(windows))]
+fn pick_save_path(_name: &str, _title: &str, _kind: &str) -> Option<std::path::PathBuf> {
+    None
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
-        .invoke_handler(tauri::generate_handler![probe, discover, scan, open_host, local_ranges])
+        .invoke_handler(tauri::generate_handler![probe, discover, scan, open_host, local_ranges, save_export])
         .run(tauri::generate_context!())
         .expect("Pingouille n'a pas pu démarrer");
 }

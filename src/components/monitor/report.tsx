@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Download, GitCompare } from "lucide-react";
 import {
   alignBuckets,
@@ -20,28 +21,33 @@ export function LossReport({ targets, focusMs, intervalMs }: { targets: Target[]
   const shown = incidents.slice(-12).reverse();
   const isolated = incidents.filter((incident) => incident.scope === "isolee").length;
   const simultaneous = incidents.filter((incident) => incident.scope === "simultanee").length;
+  const [exportError, setExportError] = useState<string | null>(null);
   const partial = incidents.filter((incident) => incident.scope === "partielle").length;
 
-  function exportCsv() {
+  async function exportFile(kind: "csv" | "html") {
     const names = exportNames();
-    downloadText(names.csv, "text/csv;charset=utf-8", timelineCsv(series, focusMs, intervalMs));
-  }
-
-  function exportHtml() {
-    const names = exportNames();
-    downloadText(
-      names.html,
-      "text/html;charset=utf-8",
-      timelineHtml(
-        series,
-        focusMs,
-        intervalMs,
-        incidents,
-        summary,
-        Date.now(),
-        document.documentElement.dataset.theme === "light",
-      ),
-    );
+    try {
+      if (kind === "csv") {
+        await downloadText(names.csv, "text/csv;charset=utf-8", timelineCsv(series, focusMs, intervalMs));
+      } else {
+        await downloadText(
+          names.html,
+          "text/html;charset=utf-8",
+          timelineHtml(
+            series,
+            focusMs,
+            intervalMs,
+            incidents,
+            summary,
+            Date.now(),
+            document.documentElement.dataset.theme === "light",
+          ),
+        );
+      }
+      setExportError(null);
+    } catch (caught) {
+      setExportError(caught instanceof Error && caught.message ? caught.message : "Export impossible.");
+    }
   }
 
   return (
@@ -52,15 +58,16 @@ export function LossReport({ targets, focusMs, intervalMs }: { targets: Target[]
           <h2 className="text-sm font-medium">Rapport entre cibles</h2>
         </div>
         <div className="flex flex-wrap gap-2">
-          <button type="button" onClick={exportHtml} disabled={!chosen.length} className={exportButton(true)}>
+          <button type="button" onClick={() => void exportFile("html")} disabled={!chosen.length} className={exportButton(true)}>
             <Download className="size-4" aria-hidden="true" />
             Rapport HTML
           </button>
-          <button type="button" onClick={exportCsv} disabled={!chosen.length} className={exportButton(false)}>
+          <button type="button" onClick={() => void exportFile("csv")} disabled={!chosen.length} className={exportButton(false)}>
             CSV
           </button>
         </div>
       </div>
+      {exportError ? <p className="mt-2 text-sm text-loss">{exportError}</p> : null}
       <p className="mt-2 max-w-3xl text-sm text-muted">
         Cochez les cibles à superposer. Une perte isolée, pendant que les autres répondent, incrimine
         plutôt le port, le câble ou l’équipement. Une perte simultanée pointe vers un tronçon commun.
