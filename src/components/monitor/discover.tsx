@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Monitor, Plus } from "lucide-react";
+import { Monitor, Plus, Router } from "lucide-react";
 import { formatMs } from "@/lib/stats";
 import type { LocalRange, ScanHost, ScanService } from "@/lib/probe-types";
 import { useProbes } from "@/lib/use-probes";
@@ -47,13 +47,9 @@ export function DiscoverPanel({
           setRange(saved);
           return;
         }
-        if (list.length) {
-          setPicked(list.map((item) => item.range));
-          setCustom(false);
-          return;
-        }
-        setCustom(true);
-        if (saved) setRange(saved);
+        setCustom(false);
+        setPicked([]);
+        if (saved && !list.length) setRange(saved);
       })
       .catch((caught) => {
         if (!alive) return;
@@ -70,17 +66,21 @@ export function DiscoverPanel({
     setPicked((current) => (current.includes(next) ? current.filter((item) => item !== next) : [...current, next]));
   }
 
-  async function run() {
-    const targets = !custom && picked.length ? picked : [range.trim()];
+  async function run(explicit?: string[]) {
+    const targets = explicit?.length ? explicit : !custom && picked.length ? picked : [range.trim()];
     if (!targets.some(Boolean)) {
-      setError("Choisis une plage.");
+      setError("Choisis une plage, ou le sous-réseau de ce poste.");
       return;
+    }
+    if (explicit?.length) {
+      setCustom(false);
+      setPicked(explicit);
     }
     setBusy(true);
     setError(null);
     setDone(false);
-    window.localStorage.setItem("tracegrid.scanMode", custom ? "custom" : "local");
-    if (custom) window.localStorage.setItem("tracegrid.scan", range.trim());
+    window.localStorage.setItem("tracegrid.scanMode", explicit?.length || (!custom && picked.length) ? "local" : "custom");
+    if (!explicit?.length && custom) window.localStorage.setItem("tracegrid.scan", range.trim());
     try {
       const merged = new Map<string, ScanHost>();
       let covered = 0;
@@ -126,15 +126,29 @@ export function DiscoverPanel({
                     <span className="block max-w-64 truncate text-sm font-semibold">{item.name}</span>
                     <span className="block font-mono text-xs text-muted">{item.address}</span>
                     <span className="block font-mono text-xs">{item.range}</span>
+                    {item.preferred ? <span className="block text-xs text-signal">Sous-réseau de ce poste</span> : null}
                   </button>
                 );
               })}
             </div>
+            <p className="mt-2 text-xs text-muted">Rien n’est coché. Ce poste analyse seulement le réseau utilisé par la machine.</p>
           </div>
         ) : (
           <p className="text-sm text-muted">Aucune plage locale détectée. Indique-la à la main.</p>
         )}
         <div className="flex flex-wrap items-center gap-2">
+          {locals.some((item) => item.preferred) ? (
+            <button
+              type="button"
+              disabled={busy}
+              title="Le sous-réseau de ce poste va être analysé."
+              onClick={() => void run(locals.filter((item) => item.preferred).map((item) => item.range))}
+              className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-signal px-3 text-sm font-medium text-bg disabled:opacity-50"
+            >
+              <Router className="size-4" aria-hidden="true" />
+              Ce poste
+            </button>
+          ) : null}
           <label className="text-xs text-muted" htmlFor="range">
             Personnalisée
           </label>

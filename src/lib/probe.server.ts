@@ -236,12 +236,15 @@ export function localRanges(): LocalRange[] {
       if (entry.family !== "IPv4" || entry.internal) continue;
       const address = parseIpv4(entry.address);
       if (!address || address[0] === 0 || address[0] === 127 || address[0] >= 224) continue;
+      if (address[0] === 169 && address[1] === 254) continue;
       const prefix = maskPrefix(entry.netmask);
       const range = rangeOf(address, prefix);
       if (!range || found.some((item) => item.range === range)) continue;
-      found.push({ name, address: entry.address, range });
+      found.push({ name, address: entry.address, range, preferred: false });
     }
   }
+  const index = found.findIndex((item) => !/bluetooth|hotspot|vpn|virtual|hyper-v|vethernet|loopback|tunnel|wintun|wireguard|tailscale/i.test(item.name));
+  if (index >= 0) found[index].preferred = true;
   return found;
 }
 

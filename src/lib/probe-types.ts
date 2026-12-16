@@ -40,6 +40,7 @@ export type LocalRange = {
   name: string;
   address: string;
   range: string;
+  preferred: boolean;
 };
 
 export type ScanReport = {

@@ -146,6 +146,7 @@ pub struct LocalRange {
     pub name: String,
     pub address: String,
     pub range: String,
+    pub preferred: bool,
 }
 
 pub fn local_ranges() -> Vec<LocalRange> {
@@ -185,14 +186,15 @@ fn adapter_ranges() -> Vec<LocalRange> {
     use std::alloc::{alloc, dealloc, Layout};
     use windows::Win32::Foundation::ERROR_BUFFER_OVERFLOW;
     use windows::Win32::NetworkManagement::IpHelper::{
-        GetAdaptersAddresses, GAA_FLAG_INCLUDE_PREFIX, IP_ADAPTER_ADDRESSES_LH,
+        GetAdaptersAddresses, GAA_FLAG_INCLUDE_GATEWAYS, GAA_FLAG_INCLUDE_PREFIX, IP_ADAPTER_ADDRESSES_LH,
     };
     use windows::Win32::Networking::WinSock::{AF_INET, SOCKADDR_IN};
 
     let mut found = Vec::new();
     unsafe {
         let mut size = 0u32;
-        let first = GetAdaptersAddresses(AF_INET.0 as u32, GAA_FLAG_INCLUDE_PREFIX, None, None, &mut size);
+        let flags = GAA_FLAG_INCLUDE_PREFIX | GAA_FLAG_INCLUDE_GATEWAYS;
+        let first = GetAdaptersAddresses(AF_INET.0 as u32, flags, None, None, &mut size);
         if first != ERROR_BUFFER_OVERFLOW.0 && first != 0 {
             return found;
         }
@@ -209,7 +211,7 @@ fn adapter_ranges() -> Vec<LocalRange> {
         }
         let status = GetAdaptersAddresses(
             AF_INET.0 as u32,
-            GAA_FLAG_INCLUDE_PREFIX,
+            flags,
             None,
             Some(raw.cast()),
             &mut size,
@@ -228,7 +230,19 @@ fn adapter_ranges() -> Vec<LocalRange> {
                         if let Some((address, range)) = range_of(octets, entry.OnLinkPrefixLength) {
                             let name = adapter_name(adapter.FriendlyName);
                             if !found.iter().any(|item: &LocalRange| item.range == range) {
-                                found.push(LocalRange { name, address, range });
+                                let preferred = machine_subnet(
+                                    adapter.OperStatus.0,
+                                    adapter.IfType,
+                                    !adapter.FirstGatewayAddress.is_null(),
+                                    octets,
+                                    &name,
+                                );
+                                found.push(LocalRange {
+                                    name,
+                                    address,
+                                    range,
+                                    preferred,
+                                });
                             }
                         }
                     }
@@ -239,7 +253,61 @@ fn adapter_ranges() -> Vec<LocalRange> {
         }
         dealloc(raw, layout);
     }
+    mark_preferred(&mut found);
     found
+}
+
+fn machine_subnet(status: i32, if_type: u32, gateway: bool, octets: [u8; 4], name: &str) -> bool {
+    const UP: i32 = 1;
+    const ETHERNET: u32 = 6;
+    const WIFI: u32 = 71;
+    status == UP
+        && gateway
+        && matches!(if_type, ETHERNET | WIFI)
+        && !is_link_local(octets)
+        && !is_side_adapter(name)
+}
+
+fn is_link_local(octets: [u8; 4]) -> bool {
+    octets[0] == 169 && octets[1] == 254
+}
+
+fn is_side_adapter(name: &str) -> bool {
+    let name = name.to_lowercase();
+    [
+        "bluetooth",
+        "hotspot",
+        "vpn",
+        "virtual",
+        "hyper-v",
+        "vethernet",
+        "loopback",
+        "tunnel",
+        "teredo",
+        "isatap",
+        "wintun",
+        "wireguard",
+        "tailscale",
+    ]
+    .iter()
+    .any(|word| name.contains(word))
+}
+
+fn mark_preferred(found: &mut [LocalRange]) {
+    if !found.iter().any(|item| item.preferred) {
+        if let Some(item) = found.iter_mut().find(|item| {
+            let ip = item.address.parse::<Ipv4Addr>().unwrap_or(Ipv4Addr::UNSPECIFIED);
+            !is_link_local(ip.octets()) && !is_side_adapter(&item.name)
+        }) {
+            item.preferred = true;
+        }
+    }
+    let Some(index) = found.iter().position(|item| item.preferred) else {
+        return;
+    };
+    for (at, item) in found.iter_mut().enumerate() {
+        item.preferred = at == index;
+    }
 }
 
 #[cfg(windows)]
@@ -276,6 +344,7 @@ fn ranges_from_ipconfig(text: &str) -> Vec<LocalRange> {
             pending = Some(ip);
         }
     }
+    mark_preferred(&mut found);
     found
 }
 
@@ -313,7 +382,8 @@ fn skip_address(ip: Ipv4Addr) -> bool {
 }
 
 fn push_range(found: &mut Vec<LocalRange>, name: &str, address: Ipv4Addr, prefix: u8) {
-    let Some((address, range)) = range_of(address.octets(), prefix) else {
+    let octets = address.octets();
+    let Some((address, range)) = range_of(octets, prefix) else {
         return;
     };
     if found.iter().any(|item| item.range == range) {
@@ -323,6 +393,7 @@ fn push_range(found: &mut Vec<LocalRange>, name: &str, address: Ipv4Addr, prefix
         name: name.to_string(),
         address,
         range,
+        preferred: !is_link_local(octets) && !is_side_adapter(name),
     });
 }
 
