@@ -60,6 +60,10 @@ L’onglet **Disque** dessine le contenu d’un lecteur. On choisit le disque, p
 
 Le clic droit sur un bloc propose : zoom avant, zoom arrière, vue entière, ouvrir, supprimer, choisir un disque, réanalyser, afficher l’espace libre, propriétés. La suppression demande une confirmation et n’accepte pas le lecteur entier. Les raccourcis et les jonctions ne sont pas suivis, pour ne pas compter deux fois le même dossier.
 
+### Cette machine
+
+L’onglet **Cette machine** lit les cartes réseau du PC ou du serveur où Pingouille tourne. Pour chaque carte : nom, état, adresse MAC, adresse, masque, passerelle, DNS, et le bail DHCP (serveur, date d’obtention, date de fin). **Actualiser** relit ces informations. Le résultat reste affiché si on change d’onglet.
+
 ### Chemin
 
 - `tracert` (Windows) ou `traceroute` / `tracepath` (ailleurs) cartographie jusqu’à **12 sauts**.
@@ -169,6 +173,10 @@ The **Wi-Fi** tab asks the computer’s wireless card.
 The **Disque** tab draws what is on a drive. Pick the disk, then **Analyser**. Large folders take more room, and their contents are drawn inside them. The folder name sits in a band at the top of its frame. A double-click opens a folder. The trail above the map steps back.
 
 Right-click a block for: zoom in, zoom out, full view, open, delete, choose a disk, rescan, show free space, properties. Delete asks for confirmation and refuses the drive itself. Shortcuts and junctions are not followed, so a folder is not counted twice.
+
+### This machine
+
+The **Cette machine** tab reads the network adapters of the PC or server running Pingouille. Each adapter shows its name, state, MAC address, address, mask, gateway, DNS, and the DHCP lease (server, obtained, expires). **Actualiser** reads them again. The result stays on screen if you change tabs.
 
 ### Path
 

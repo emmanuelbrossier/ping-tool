@@ -3,5 +3,5 @@
   "identifier": "default",
   "description": "Fenêtre principale de Pingouille",
   "windows": ["main"],
-  "permissions": ["core:default", "allow-probe", "allow-discover", "allow-scan", "allow-open-host", "allow-local-ranges", "allow-save-export", "allow-check-update", "allow-install-update", "allow-wifi-scan", "allow-disk"]
+  "permissions": ["core:default", "allow-probe", "allow-discover", "allow-scan", "allow-open-host", "allow-local-ranges", "allow-save-export", "allow-check-update", "allow-install-update", "allow-wifi-scan", "allow-disk", "allow-machine"]
 }

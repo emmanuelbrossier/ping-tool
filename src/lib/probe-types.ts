@@ -88,6 +88,34 @@ export type WifiReport = {
   limited: boolean;
 };
 
+export type MachineAddress = {
+  address: string;
+  mask: string;
+  prefix: number;
+};
+
+export type MachineAdapter = {
+  name: string;
+  description: string;
+  kind: string;
+  mac: string;
+  up: boolean;
+  dhcp: boolean;
+  dhcpServer: string;
+  leaseObtained: number | null;
+  leaseExpires: number | null;
+  addresses: MachineAddress[];
+  gateways: string[];
+  dns: string[];
+  speedMbps: number | null;
+};
+
+export type MachineReport = {
+  name: string;
+  domain: string;
+  adapters: MachineAdapter[];
+};
+
 export type Volume = {
   letter: string;
   label: string;

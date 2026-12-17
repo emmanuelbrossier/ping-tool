@@ -65,6 +65,11 @@ fn disk_properties(path: String) -> Result<(), String> {
 }
 
 #[tauri::command]
+fn machine_info() -> Result<pingouille_probe::MachineReport, String> {
+    pingouille_probe::machine_info()
+}
+
+#[tauri::command]
 async fn wifi_scan() -> Result<pingouille_probe::WifiReport, String> {
     tauri::async_runtime::spawn_blocking(pingouille_probe::wifi_scan)
         .await
@@ -249,6 +254,7 @@ pub fn run() {
             discover,
             scan,
             wifi_scan,
+            machine_info,
             disk_volumes,
             disk_scan,
             disk_delete,

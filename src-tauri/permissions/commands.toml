@@ -39,6 +39,11 @@ description = "Analyse un disque et agit sur un dossier."
 commands.allow = ["disk_volumes", "disk_scan", "disk_delete", "disk_open", "disk_properties"]
 
 [[permission]]
+identifier = "allow-machine"
+description = "Lit les cartes réseau de cette machine."
+commands.allow = ["machine_info"]
+
+[[permission]]
 identifier = "allow-check-update"
 description = "Compare la version installée avec GitHub."
 commands.allow = ["check_update"]

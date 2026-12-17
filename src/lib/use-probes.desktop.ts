@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { invoke } from "@tauri-apps/api/core";
-import type { DiskReport, LocalRange, PathResult, ProbeResult, ScanReport, Volume, WifiReport } from "./probe-types";
+import type { DiskReport, LocalRange, MachineReport, PathResult, ProbeResult, ScanReport, Volume, WifiReport } from "./probe-types";
 import type { ProbeClient, UpdateStatus } from "./use-probes";
 
 export function useProbes(): ProbeClient {
@@ -14,6 +14,7 @@ export function useProbes(): ProbeClient {
       checkUpdate: () => invoke<UpdateStatus>("check_update"),
       installUpdate: () => invoke("install_update"),
       wifiScan: () => invoke<WifiReport>("wifi_scan"),
+      machineInfo: () => invoke<MachineReport>("machine_info"),
       diskVolumes: () => invoke<Volume[]>("disk_volumes"),
       diskScan: (root) => invoke<DiskReport>("disk_scan", { root }),
       diskDelete: (path) => invoke("disk_delete", { path }),
