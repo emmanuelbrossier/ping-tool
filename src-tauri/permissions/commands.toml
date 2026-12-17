@@ -27,3 +27,13 @@ commands.allow = ["local_ranges"]
 identifier = "allow-save-export"
 description = "Enregistre un export sur le disque."
 commands.allow = ["save_export"]
+
+[[permission]]
+identifier = "allow-check-update"
+description = "Compare la version installée avec GitHub."
+commands.allow = ["check_update"]
+
+[[permission]]
+identifier = "allow-install-update"
+description = "Télécharge et lance l'installateur."
+commands.allow = ["install_update"]

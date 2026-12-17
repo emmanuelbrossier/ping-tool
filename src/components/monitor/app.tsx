@@ -908,6 +908,7 @@ function VersionMark() {
   const [available, setAvailable] = useState(false);
   const [checked, setChecked] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [reason, setReason] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
 
   useEffect(() => {
@@ -918,10 +919,13 @@ function VersionMark() {
         setCurrent(status.current || APP_VERSION);
         setLatest(status.latest);
         setAvailable(status.available);
+        setReason(null);
         setChecked(true);
       })
-      .catch(() => {
-        if (alive) setChecked(true);
+      .catch((caught) => {
+        if (!alive) return;
+        setReason(typeof caught === "string" ? caught : "Vérification impossible.");
+        setChecked(true);
       });
     return () => {
       alive = false;
@@ -972,12 +976,16 @@ function VersionMark() {
                 setCurrent(status.current || APP_VERSION);
                 setLatest(status.latest);
                 setAvailable(status.available);
+                setReason(null);
                 setChecked(true);
               })
-              .catch(() => setChecked(true));
+              .catch((caught) => {
+                setReason(typeof caught === "string" ? caught : "Vérification impossible.");
+                setChecked(true);
+              });
           }}
           className="h-7 rounded-lg border border-line px-2 text-xs text-muted"
-          title="La vérification GitHub n'a pas abouti"
+          title={reason ?? "La vérification GitHub n'a pas abouti"}
         >
           Vérifier
         </button>
