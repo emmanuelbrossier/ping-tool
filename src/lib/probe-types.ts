@@ -88,6 +88,23 @@ export type WifiReport = {
   limited: boolean;
 };
 
+export type LiveLink = {
+  name: string;
+  connected: boolean;
+  ssid: string;
+  bssid: string;
+  rssiDbm: number;
+  quality: number;
+  channel: number | null;
+  band: string;
+  rxMbps: number | null;
+  txMbps: number | null;
+};
+
+export type LiveReport = {
+  links: LiveLink[];
+};
+
 export type Volume = {
   letter: string;
   label: string;

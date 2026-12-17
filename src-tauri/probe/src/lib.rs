@@ -5,7 +5,7 @@ mod wifi;
 pub use disk::{delete_path, open_path, properties_path, scan_disk, volumes, DiskNode, DiskProgress, DiskReport, Volume};
 
 pub use scan::{local_ranges, scan_range, LocalRange, ScanHost, ScanReport, ScanService};
-pub use wifi::{wifi_scan, WifiAdapter, WifiLink, WifiNetwork, WifiReport};
+pub use wifi::{wifi_live, wifi_scan, LiveLink, LiveReport, WifiAdapter, WifiLink, WifiNetwork, WifiReport};
 
 use std::net::ToSocketAddrs;
 use std::process::{Command, Stdio};

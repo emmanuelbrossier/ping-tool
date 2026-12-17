@@ -65,6 +65,13 @@ fn disk_properties(path: String) -> Result<(), String> {
 }
 
 #[tauri::command]
+async fn wifi_live() -> Result<pingouille_probe::LiveReport, String> {
+    tauri::async_runtime::spawn_blocking(pingouille_probe::wifi_live)
+        .await
+        .map_err(|_| "Lecture du signal impossible.".to_string())?
+}
+
+#[tauri::command]
 async fn wifi_scan() -> Result<pingouille_probe::WifiReport, String> {
     tauri::async_runtime::spawn_blocking(pingouille_probe::wifi_scan)
         .await
@@ -261,6 +268,7 @@ pub fn run() {
             discover,
             scan,
             wifi_scan,
+            wifi_live,
             disk_volumes,
             disk_scan,
             disk_delete,

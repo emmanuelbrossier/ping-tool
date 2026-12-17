@@ -54,6 +54,10 @@ L’onglet **Scan Wi-Fi** interroge la carte sans fil du poste.
 - **Actualiser** relance une recherche. **Suivre** la répète toutes les 8 secondes. Le résultat reste affiché si on change d’onglet.
 - Si Windows masque les adresses MAC des autres bornes, il faut activer la localisation et autoriser les applications de bureau. L’adresse de la borne connectée reste affichée quand Windows la donne.
 
+### Signal
+
+L’onglet **Signal**, à côté de Scan Wi-Fi, suit le réseau auquel le poste est connecté. Il relit le signal chaque seconde, sans relancer une recherche des réseaux voisins. Le pourcentage et la couleur utilisent la même échelle que le scan : **−50 dBm = 100 %**, **−100 dBm = 0 %**, du vert vers le rouge. La courbe garde les trois dernières minutes. **Pause** fige la lecture.
+
 ### Scan disque
 
 L’onglet **Scan disque** dessine le contenu d’un lecteur. On choisit le disque, puis **Analyser**. Les grands dossiers prennent plus de place, et leur contenu apparaît à l’intérieur. Le nom du dossier est écrit dans une bande en haut de son cadre. Un double-clic entre dans un dossier. Le fil au-dessus de la carte permet de revenir en arrière.
@@ -163,6 +167,10 @@ The **Scan Wi-Fi** tab asks the computer’s wireless card.
 - The percentage uses the Windows scale: **−50 dBm = 100%**, **−100 dBm = 0%**. The color follows the signal: green when it is strong, then yellow, orange and red as it weakens.
 - **Actualiser** scans again. **Suivre** repeats that every 8 seconds. The result stays on screen if you change tabs.
 - If Windows hides the MAC addresses of the other access points, turn location on and allow desktop apps. The connected access point’s address is still shown when Windows provides it.
+
+### Signal
+
+The **Signal** tab, next to Scan Wi-Fi, follows the network the PC is connected to. It reads the signal every second, without scanning the nearby networks again. The percentage and the color use the same scale as the scan: **−50 dBm = 100%**, **−100 dBm = 0%**, from green to red. The curve keeps the last three minutes. **Pause** freezes the reading.
 
 ### Disk scan
 

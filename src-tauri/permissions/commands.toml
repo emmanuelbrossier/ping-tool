@@ -31,7 +31,7 @@ commands.allow = ["save_export"]
 [[permission]]
 identifier = "allow-wifi-scan"
 description = "Lit les réseaux Wi-Fi visibles."
-commands.allow = ["wifi_scan"]
+commands.allow = ["wifi_scan", "wifi_live"]
 
 [[permission]]
 identifier = "allow-disk"

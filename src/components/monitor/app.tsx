@@ -11,6 +11,7 @@ import { LossReport } from "./report";
 import { TimelineChart } from "./timeline";
 import { DiscoverPanel } from "./discover";
 import { DiskPanel } from "./disk";
+import { SignalPanel } from "./signal";
 import { WifiPanel } from "./wifi";
 
 const INTERVALS: { label: string; value: number; hint?: string; warn?: boolean }[] = [
@@ -73,7 +74,7 @@ export function MonitorApp() {
   const [formError, setFormError] = useState<string | null>(null);
   const [customUnit, setCustomUnit] = useState<"min" | "h">("min");
   const [view, setView] = useState<"detail" | "compare">("detail");
-  const [page, setPage] = useState<"sondes" | "discover" | "wifi" | "disk">("sondes");
+  const [page, setPage] = useState<"sondes" | "discover" | "wifi" | "signal" | "disk">("sondes");
   const [exportError, setExportError] = useState<string | null>(null);
   const [retracing, setRetracing] = useState(false);
   const discovering = useRef(0);
@@ -259,6 +260,9 @@ export function MonitorApp() {
             <button type="button" role="tab" aria-selected={page === "wifi"} onClick={() => setPage("wifi")} className={toolTab(page === "wifi")}>
               Scan Wi-Fi
             </button>
+            <button type="button" role="tab" aria-selected={page === "signal"} onClick={() => setPage("signal")} className={toolTab(page === "signal")}>
+              Signal
+            </button>
             <button type="button" role="tab" aria-selected={page === "disk"} onClick={() => setPage("disk")} className={toolTab(page === "disk")}>
               Scan disque
             </button>
@@ -286,6 +290,9 @@ export function MonitorApp() {
       </div>
       <div className={page === "wifi" ? "flex min-h-0 flex-1 flex-col" : "hidden"}>
         <WifiPanel active={page === "wifi"} />
+      </div>
+      <div className={page === "signal" ? "flex min-h-0 flex-1 flex-col" : "hidden"}>
+        <SignalPanel active={page === "signal"} />
       </div>
       <div className={page === "disk" ? "flex min-h-0 flex-1 flex-col" : "hidden"}>
         <DiskPanel active={page === "disk"} />

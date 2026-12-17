@@ -39,6 +39,42 @@ pub struct WifiNetwork {
     pub connected: bool,
 }
 
+#[derive(Debug, Clone, Serialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct LiveLink {
+    pub name: String,
+    pub connected: bool,
+    pub ssid: String,
+    pub bssid: String,
+    pub rssi_dbm: i32,
+    pub quality: u8,
+    pub channel: Option<u32>,
+    pub band: String,
+    pub rx_mbps: Option<f64>,
+    pub tx_mbps: Option<f64>,
+}
+
+#[derive(Debug, Clone, Serialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct LiveReport {
+    pub links: Vec<LiveLink>,
+}
+
+pub fn wifi_live() -> Result<LiveReport, String> {
+    #[cfg(windows)]
+    {
+        let interfaces = netsh(&["wlan", "show", "interfaces"])?;
+        if mentions_missing(&interfaces) && !interfaces.to_lowercase().contains("ssid") {
+            return Err("Aucune carte Wi-Fi n'est prête.".into());
+        }
+        Ok(live_from(&interfaces))
+    }
+    #[cfg(not(windows))]
+    {
+        Err("Le signal Wi-Fi se lit depuis le programme Windows.".into())
+    }
+}
+
 pub fn wifi_scan() -> Result<WifiReport, String> {
     #[cfg(windows)]
     {
@@ -131,6 +167,8 @@ struct Iface {
     quality: Option<u8>,
     rx: Option<f64>,
     tx: Option<f64>,
+    channel: Option<u32>,
+    band: String,
 }
 
 struct Seen {
@@ -140,6 +178,28 @@ struct Seen {
     quality: Option<u8>,
     channel: Option<u32>,
     band: Option<u32>,
+}
+
+fn live_from(text: &str) -> LiveReport {
+    let links = parse_interfaces(text)
+        .into_iter()
+        .map(|iface| {
+            let quality = iface.quality.unwrap_or(0);
+            LiveLink {
+                name: iface.name,
+                connected: iface.connected,
+                ssid: if iface.ssid.is_empty() { "Réseau masqué".into() } else { iface.ssid },
+                bssid: iface.bssid,
+                rssi_dbm: dbm_from_quality(quality),
+                quality,
+                channel: iface.channel,
+                band: band_label(&iface.band, iface.channel),
+                rx_mbps: iface.rx,
+                tx_mbps: iface.tx,
+            }
+        })
+        .collect();
+    LiveReport { links }
 }
 
 fn assemble(interfaces: &str, networks: &str) -> WifiReport {
@@ -221,6 +281,8 @@ fn parse_interfaces(text: &str) -> Vec<Iface> {
                 quality: None,
                 rx: None,
                 tx: None,
+                channel: None,
+                band: String::new(),
             });
             continue;
         }
@@ -234,6 +296,10 @@ fn parse_interfaces(text: &str) -> Vec<Iface> {
             iface.bssid = mac_text(&value);
         } else if key == "signal" {
             iface.quality = percent(&value);
+        } else if key == "canal" || key == "channel" {
+            iface.channel = value.split_whitespace().next().and_then(|part| part.parse().ok());
+        } else if key == "bande" || key == "band" {
+            iface.band = value;
         } else if key.contains("reception") || key.contains("receive") {
             iface.rx = value.replace(',', ".").parse().ok();
         } else if key.contains("transmission") || key.contains("transmit") {
@@ -395,13 +461,55 @@ fn same_name(left: &str, right: &str) -> bool {
     fold(left) == fold(right)
 }
 
+fn band_label(explicit: &str, channel: Option<u32>) -> String {
+    let folded = fold(explicit);
+    if folded.contains("24") {
+        return "2,4 GHz".into();
+    }
+    if folded.contains('6') && !folded.contains('5') {
+        return "6 GHz".into();
+    }
+    if folded.contains('5') {
+        return "5 GHz".into();
+    }
+    match channel {
+        Some(channel) if channel > 0 && channel <= 14 => "2,4 GHz".into(),
+        Some(channel) if channel >= 32 => "5 GHz".into(),
+        _ => String::new(),
+    }
+}
+
 fn dbm_from_quality(quality: u8) -> i32 {
     i32::from(quality) / 2 - 100
 }
 
 #[cfg(test)]
 mod tests {
-    use super::assemble;
+    use super::{assemble, live_from};
+
+    #[test]
+    fn reads_the_connected_link() {
+        let text = "\
+    Nom : Wi-Fi\n\
+    État : connecté\n\
+    SSID : Bureau\n\
+    BSSID : aa-bb-cc-dd-ee-ff\n\
+    Bande : 5 GHz\n\
+    Canal : 36\n\
+    Signal : 76%\n\
+    Vitesse de réception (Mbits/s) : 390\n\
+    Vitesse de transmission (Mbits/s) : 240\n";
+        let report = live_from(text);
+        assert_eq!(report.links.len(), 1);
+        let link = &report.links[0];
+        assert!(link.connected);
+        assert_eq!(link.ssid, "Bureau");
+        assert_eq!(link.quality, 76);
+        assert_eq!(link.rssi_dbm, -62);
+        assert_eq!(link.channel, Some(36));
+        assert_eq!(link.band, "5 GHz");
+        assert_eq!(link.rx_mbps, Some(390.0));
+    }
 
     #[test]
     fn reads_french_netsh() {
