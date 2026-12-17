@@ -50,7 +50,7 @@ L’onglet **Wi-Fi** interroge la carte sans fil du poste.
 
 - La borne à laquelle le PC est connecté est affichée en premier : nom du réseau, adresse MAC de la borne, signal en dBm et en %, débits de réception et d’émission.
 - Le tableau liste les réseaux visibles. Une même nom peut apparaître plusieurs fois, une ligne par borne, avec son adresse MAC, son canal et s’il est chiffré.
-- Le pourcentage reprend l’échelle de Windows : **−50 dBm = 100 %**, **−100 dBm = 0 %**. En dessous de 40 %, le signal passe en rouge.
+- Le pourcentage reprend l’échelle de Windows : **−50 dBm = 100 %**, **−100 dBm = 0 %**. La couleur suit le signal : vert quand il est bon, puis jaune, orange et rouge quand il faiblit.
 - **Actualiser** relance une recherche. **Suivre** la répète toutes les 8 secondes. Le résultat reste affiché si on change d’onglet.
 - Si Windows masque les adresses MAC des autres bornes, il faut activer la localisation et autoriser les applications de bureau. L’adresse de la borne connectée reste affichée quand Windows la donne.
 
@@ -154,7 +154,7 @@ The **Wi-Fi** tab asks the computer’s wireless card.
 
 - The access point the PC is connected to is shown first: network name, the access point’s MAC address, signal in dBm and percent, and receive and transmit rates.
 - The table lists visible networks. The same name can appear more than once, one row per access point, with its MAC address, channel, and whether it is encrypted.
-- The percentage uses the Windows scale: **−50 dBm = 100%**, **−100 dBm = 0%**. Below 40%, the signal turns red.
+- The percentage uses the Windows scale: **−50 dBm = 100%**, **−100 dBm = 0%**. The color follows the signal: green when it is strong, then yellow, orange and red as it weakens.
 - **Actualiser** scans again. **Suivre** repeats that every 8 seconds. The result stays on screen if you change tabs.
 - If Windows hides the MAC addresses of the other access points, turn location on and allow desktop apps. The connected access point’s address is still shown when Windows provides it.
 

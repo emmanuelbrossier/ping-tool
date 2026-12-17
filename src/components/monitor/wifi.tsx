@@ -139,17 +139,35 @@ export function WifiPanel({ active }: { active: boolean }) {
 }
 
 function Signal({ rssi, quality }: { rssi: number; quality: number }) {
-  const hot = quality < 40;
+  const level = Math.max(0, Math.min(100, quality));
+  const color = signalColor(level);
   return (
     <div className="flex items-center gap-2">
       <div className="h-1.5 w-16 overflow-hidden rounded-full bg-line">
-        <div className={`h-full ${hot ? "bg-loss" : "bg-signal"}`} style={{ width: `${Math.max(0, Math.min(100, quality))}%` }} />
+        <div className="h-full" style={{ width: `${level}%`, backgroundColor: color }} />
       </div>
-      <span className={`font-mono text-xs ${hot ? "text-loss" : "text-fg"}`}>
+      <span className="font-mono text-xs" style={{ color }}>
         {rssi} dBm · {quality} %
       </span>
     </div>
   );
+}
+
+function signalColor(quality: number): string {
+  const stops = [
+    { at: 0, color: [225, 90, 74] },
+    { at: 30, color: [224, 122, 42] },
+    { at: 55, color: [224, 177, 90] },
+    { at: 80, color: [126, 184, 72] },
+    { at: 100, color: [52, 176, 104] },
+  ];
+  const next = stops.findIndex((stop) => stop.at >= quality);
+  const to = stops[Math.max(next, 1)];
+  const from = stops[Math.max(next - 1, 0)];
+  const span = to.at - from.at || 1;
+  const mix = (quality - from.at) / span;
+  const channel = (index: number) => Math.round(from.color[index] + (to.color[index] - from.color[index]) * mix);
+  return `rgb(${channel(0)}, ${channel(1)}, ${channel(2)})`;
 }
 
 function band(mhz: number): string {
