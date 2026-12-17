@@ -98,8 +98,10 @@ function clampCapacity(value: number | undefined): number {
 }
 
 function normalizeFocus(value: number | undefined): number {
-  if (typeof value !== "number" || !Number.isFinite(value) || value < 60 * 1000) return 5 * 60 * 1000;
-  return Math.min(24 * 60 * 60 * 1000, Math.round(value));
+  if (typeof value !== "number" || !Number.isFinite(value) || value < 60 * 1000) return 60 * 60 * 1000;
+  const rounded = Math.min(24 * 60 * 60 * 1000, Math.round(value));
+  if (rounded === 5 * 60 * 1000 || rounded === 10 * 60 * 1000 || rounded === 30 * 60 * 1000) return 60 * 60 * 1000;
+  return rounded;
 }
 
 function clampInterval(value: number | undefined, fallback = 100): number {
@@ -146,7 +148,7 @@ export const useMonitor = create<MonitorState>((set, get) => ({
   targets: [],
   selectedId: null,
   intervalMs: 100,
-  focusMs: 5 * 60 * 1000,
+  focusMs: 60 * 60 * 1000,
   capacity: 10,
   folders: [],
   hydrated: false,

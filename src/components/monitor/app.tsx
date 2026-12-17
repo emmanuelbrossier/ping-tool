@@ -25,9 +25,6 @@ const RATE_WARNING =
   "Certains équipements limitent les réponses à cette cadence : les pertes affichées peuvent augmenter.";
 
 const WINDOWS = [
-  { label: "5 min", value: 5 * 60 * 1000 },
-  { label: "10 min", value: 10 * 60 * 1000 },
-  { label: "30 min", value: 30 * 60 * 1000 },
   { label: "1 h", value: 60 * 60 * 1000 },
   { label: "2 h", value: 2 * 60 * 60 * 1000 },
 ];
