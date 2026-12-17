@@ -29,6 +29,11 @@ description = "Enregistre un export sur le disque."
 commands.allow = ["save_export"]
 
 [[permission]]
+identifier = "allow-wifi-scan"
+description = "Lit les réseaux Wi-Fi visibles."
+commands.allow = ["wifi_scan"]
+
+[[permission]]
 identifier = "allow-check-update"
 description = "Compare la version installée avec GitHub."
 commands.allow = ["check_update"]

@@ -44,6 +44,16 @@ L’onglet **Découverte** cherche les équipements d’une plage. L’onglet **
 - Quand un service a répondu, la ligne propose aussi de l’ouvrir : site, bureau à distance, partage ou SSH.
 - Le tableau reste là si on passe aux sondes puis qu’on revient. Les **12 derniers scans** sont gardés dans **Historique**. On rouvre un ancien scan pour lancer encore des pings, ou pour ouvrir les services qui avaient répondu. **Oublier** retire l’entrée choisie.
 
+### Sonde Wi-Fi
+
+L’onglet **Wi-Fi** interroge la carte sans fil du poste.
+
+- La borne à laquelle le PC est connecté est affichée en premier : nom du réseau, adresse MAC de la borne, signal en dBm et en %, débits de réception et d’émission.
+- Le tableau liste les réseaux visibles. Une même nom peut apparaître plusieurs fois, une ligne par borne, avec son adresse MAC, son canal et s’il est chiffré.
+- Le pourcentage reprend l’échelle de Windows : **−50 dBm = 100 %**, **−100 dBm = 0 %**. En dessous de 40 %, le signal passe en rouge.
+- **Actualiser** relance une recherche. **Suivre** la répète toutes les 8 secondes. Le résultat reste affiché si on change d’onglet.
+- Si Windows masque les adresses MAC des autres bornes, il faut activer la localisation et autoriser les applications de bureau. L’adresse de la borne connectée reste affichée quand Windows la donne.
+
 ### Chemin
 
 - `tracert` (Windows) ou `traceroute` / `tracepath` (ailleurs) cartographie jusqu’à **12 sauts**.
@@ -137,6 +147,16 @@ The **Discovery** tab looks for devices on a range. The **Probes** tab then ping
 - Several rows can be checked, then **Suivre dans Sondes**. The addresses are sent together to the Probes tab, up to the 100-target limit. **Voir les sondes** opens that tab.
 - When a service answered, the row can also open it: site, remote desktop, file share or SSH.
 - The table stays if you switch to probes and come back. The **last 12 scans** are kept in **Historique**. An older scan can still start pings, or open the services that had answered. **Oublier** removes the selected entry.
+
+### Wi-Fi probe
+
+The **Wi-Fi** tab asks the computer’s wireless card.
+
+- The access point the PC is connected to is shown first: network name, the access point’s MAC address, signal in dBm and percent, and receive and transmit rates.
+- The table lists visible networks. The same name can appear more than once, one row per access point, with its MAC address, channel, and whether it is encrypted.
+- The percentage uses the Windows scale: **−50 dBm = 100%**, **−100 dBm = 0%**. Below 40%, the signal turns red.
+- **Actualiser** scans again. **Suivre** repeats that every 8 seconds. The result stays on screen if you change tabs.
+- If Windows hides the MAC addresses of the other access points, turn location on and allow desktop apps. The connected access point’s address is still shown when Windows provides it.
 
 ### Path
 

@@ -27,6 +27,13 @@ async fn scan(range: String) -> Result<pingouille_probe::ScanReport, String> {
 }
 
 #[tauri::command]
+async fn wifi_scan() -> Result<pingouille_probe::WifiReport, String> {
+    tauri::async_runtime::spawn_blocking(pingouille_probe::wifi_scan)
+        .await
+        .map_err(|_| "Lecture Wi-Fi impossible.".to_string())?
+}
+
+#[tauri::command]
 fn open_host(ip: String, kind: String, port: Option<u16>) -> Result<(), String> {
     let address: std::net::Ipv4Addr = ip.parse().map_err(|_| "Adresse invalide.".to_string())?;
     let ip = address.to_string();
@@ -203,6 +210,7 @@ pub fn run() {
             probe,
             discover,
             scan,
+            wifi_scan,
             open_host,
             local_ranges,
             save_export,

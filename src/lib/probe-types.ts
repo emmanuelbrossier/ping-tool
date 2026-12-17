@@ -56,3 +56,34 @@ export type PathResult = {
   mode: PathMode;
   error: string | null;
 };
+
+export type WifiNetwork = {
+  ssid: string;
+  bssid: string | null;
+  rssiDbm: number;
+  quality: number;
+  channel: number | null;
+  frequencyMhz: number | null;
+  secured: boolean;
+  connected: boolean;
+};
+
+export type WifiLink = {
+  ssid: string;
+  bssid: string;
+  rssiDbm: number;
+  quality: number;
+  rxMbps: number | null;
+  txMbps: number | null;
+};
+
+export type WifiAdapter = {
+  name: string;
+  connected: WifiLink | null;
+  networks: WifiNetwork[];
+};
+
+export type WifiReport = {
+  adapters: WifiAdapter[];
+  limited: boolean;
+};

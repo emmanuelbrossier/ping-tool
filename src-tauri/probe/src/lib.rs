@@ -1,6 +1,8 @@
 mod scan;
+mod wifi;
 
 pub use scan::{local_ranges, scan_range, LocalRange, ScanHost, ScanReport, ScanService};
+pub use wifi::{wifi_scan, WifiAdapter, WifiLink, WifiNetwork, WifiReport};
 
 use std::net::ToSocketAddrs;
 use std::process::{Command, Stdio};

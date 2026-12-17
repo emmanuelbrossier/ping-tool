@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { discoverPaths, localRanges, probeTargets, scanRange } from "./probe.functions";
-import type { LocalRange, PathResult, ProbeResult, ScanReport } from "./probe-types";
+import type { LocalRange, PathResult, ProbeResult, ScanReport, WifiReport } from "./probe-types";
 import { APP_VERSION } from "./version";
 
 export type UpdateStatus = {
@@ -18,6 +18,7 @@ export type ProbeClient = {
   openHost: (ip: string, kind: string, port?: number) => Promise<void>;
   checkUpdate: () => Promise<UpdateStatus>;
   installUpdate: () => Promise<void>;
+  wifiScan: () => Promise<WifiReport>;
 };
 
 export function useProbes(): ProbeClient {
@@ -49,6 +50,9 @@ export function useProbes(): ProbeClient {
       checkUpdate: async () => ({ current: APP_VERSION, latest: null, available: false }),
       installUpdate: async () => {
         throw new Error("La mise à jour s’installe depuis le programme Windows.");
+      },
+      wifiScan: async () => {
+        throw new Error("La sonde Wi-Fi fonctionne sur le programme Windows.");
       },
     }),
     [probe, discover, scan, ranges],

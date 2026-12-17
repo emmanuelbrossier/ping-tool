@@ -10,6 +10,7 @@ import { APP_VERSION } from "@/lib/version";
 import { LossReport } from "./report";
 import { TimelineChart } from "./timeline";
 import { DiscoverPanel } from "./discover";
+import { WifiPanel } from "./wifi";
 
 const INTERVALS: { label: string; value: number; hint?: string; warn?: boolean }[] = [
   { label: "50 ms", value: 50, warn: true },
@@ -71,7 +72,7 @@ export function MonitorApp() {
   const [formError, setFormError] = useState<string | null>(null);
   const [customUnit, setCustomUnit] = useState<"min" | "h">("min");
   const [view, setView] = useState<"detail" | "compare">("detail");
-  const [page, setPage] = useState<"sondes" | "discover">("sondes");
+  const [page, setPage] = useState<"sondes" | "discover" | "wifi">("sondes");
   const [exportError, setExportError] = useState<string | null>(null);
   const [retracing, setRetracing] = useState(false);
   const discovering = useRef(0);
@@ -254,6 +255,9 @@ export function MonitorApp() {
             <button type="button" role="tab" aria-selected={page === "discover"} onClick={() => setPage("discover")} className={toolTab(page === "discover")}>
               Découverte
             </button>
+            <button type="button" role="tab" aria-selected={page === "wifi"} onClick={() => setPage("wifi")} className={toolTab(page === "wifi")}>
+              Wi-Fi
+            </button>
           </div>
         </div>
         <div className="ml-auto flex flex-wrap items-center gap-2">
@@ -276,7 +280,10 @@ export function MonitorApp() {
       <div className={page === "discover" ? "flex min-h-0 flex-1 flex-col" : "hidden"}>
         <DiscoverPanel onAdd={submit} onAddMany={addMany} onOpenProbes={() => setPage("sondes")} />
       </div>
-      {page === "discover" ? null : (
+      <div className={page === "wifi" ? "flex min-h-0 flex-1 flex-col" : "hidden"}>
+        <WifiPanel active={page === "wifi"} />
+      </div>
+      {page === "sondes" ? (
         <>
       <div className="flex flex-wrap items-center gap-2 border-b border-line px-4 py-3">
         <form
@@ -563,7 +570,7 @@ export function MonitorApp() {
         </section>
       </div>
         </>
-      )}
+      ) : null}
     </div>
   );
 }

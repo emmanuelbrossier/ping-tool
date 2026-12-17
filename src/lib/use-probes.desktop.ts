@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { invoke } from "@tauri-apps/api/core";
-import type { LocalRange, PathResult, ProbeResult, ScanReport } from "./probe-types";
+import type { LocalRange, PathResult, ProbeResult, ScanReport, WifiReport } from "./probe-types";
 import type { ProbeClient, UpdateStatus } from "./use-probes";
 
 export function useProbes(): ProbeClient {
@@ -13,6 +13,7 @@ export function useProbes(): ProbeClient {
       openHost: (ip, kind, port) => invoke("open_host", { ip, kind, port: port ?? null }),
       checkUpdate: () => invoke<UpdateStatus>("check_update"),
       installUpdate: () => invoke("install_update"),
+      wifiScan: () => invoke<WifiReport>("wifi_scan"),
     }),
     [],
   );
