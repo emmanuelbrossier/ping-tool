@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { discoverPaths, localRanges, probeTargets, scanRange } from "./probe.functions";
-import type { LocalRange, PathResult, ProbeResult, ScanReport, WifiReport } from "./probe-types";
+import type { DiskReport, LocalRange, PathResult, ProbeResult, ScanReport, Volume, WifiReport } from "./probe-types";
 import { APP_VERSION } from "./version";
 
 export type UpdateStatus = {
@@ -19,6 +19,11 @@ export type ProbeClient = {
   checkUpdate: () => Promise<UpdateStatus>;
   installUpdate: () => Promise<void>;
   wifiScan: () => Promise<WifiReport>;
+  diskVolumes: () => Promise<Volume[]>;
+  diskScan: (root: string) => Promise<DiskReport>;
+  diskDelete: (path: string) => Promise<void>;
+  diskOpen: (path: string) => Promise<void>;
+  diskProperties: (path: string) => Promise<void>;
 };
 
 export function useProbes(): ProbeClient {
@@ -53,6 +58,19 @@ export function useProbes(): ProbeClient {
       },
       wifiScan: async () => {
         throw new Error("La sonde Wi-Fi fonctionne sur le programme Windows.");
+      },
+      diskVolumes: async () => [],
+      diskScan: async () => {
+        throw new Error("L'analyse de disque fonctionne sur le programme Windows.");
+      },
+      diskDelete: async () => {
+        throw new Error("La suppression se fait depuis le programme Windows.");
+      },
+      diskOpen: async () => {
+        throw new Error("L'ouverture se fait depuis le programme Windows.");
+      },
+      diskProperties: async () => {
+        throw new Error("Les propriétés s'ouvrent depuis le programme Windows.");
       },
     }),
     [probe, discover, scan, ranges],

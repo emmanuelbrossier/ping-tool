@@ -87,3 +87,35 @@ export type WifiReport = {
   adapters: WifiAdapter[];
   limited: boolean;
 };
+
+export type Volume = {
+  letter: string;
+  label: string;
+  kind: string;
+  total: number;
+  free: number;
+};
+
+export type DiskNode = {
+  name: string;
+  path: string;
+  bytes: number;
+  files: number;
+  kind: "dir" | "file" | "other" | "free" | string;
+  children: DiskNode[];
+};
+
+export type DiskReport = {
+  root: string;
+  total: number;
+  free: number;
+  scanned: number;
+  files: number;
+  denied: number;
+  tree: DiskNode;
+};
+
+export type DiskProgress = {
+  files: number;
+  path: string;
+};

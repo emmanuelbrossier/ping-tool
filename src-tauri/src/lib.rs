@@ -27,6 +27,44 @@ async fn scan(range: String) -> Result<pingouille_probe::ScanReport, String> {
 }
 
 #[tauri::command]
+fn disk_volumes() -> Vec<pingouille_probe::Volume> {
+    pingouille_probe::volumes()
+}
+
+#[tauri::command]
+async fn disk_scan(app: tauri::AppHandle, root: String) -> Result<pingouille_probe::DiskReport, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        pingouille_probe::scan_disk(root, |files, path| {
+            use tauri::Emitter;
+            let _ = app.emit(
+                "disk-progress",
+                pingouille_probe::DiskProgress {
+                    files,
+                    path: path.to_string(),
+                },
+            );
+        })
+    })
+    .await
+    .map_err(|_| "Analyse du disque impossible.".to_string())?
+}
+
+#[tauri::command]
+fn disk_delete(path: String) -> Result<(), String> {
+    pingouille_probe::delete_path(path)
+}
+
+#[tauri::command]
+fn disk_open(path: String) -> Result<(), String> {
+    pingouille_probe::open_path(path)
+}
+
+#[tauri::command]
+fn disk_properties(path: String) -> Result<(), String> {
+    pingouille_probe::properties_path(path)
+}
+
+#[tauri::command]
 async fn wifi_scan() -> Result<pingouille_probe::WifiReport, String> {
     tauri::async_runtime::spawn_blocking(pingouille_probe::wifi_scan)
         .await
@@ -211,6 +249,11 @@ pub fn run() {
             discover,
             scan,
             wifi_scan,
+            disk_volumes,
+            disk_scan,
+            disk_delete,
+            disk_open,
+            disk_properties,
             open_host,
             local_ranges,
             save_export,

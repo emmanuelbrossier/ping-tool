@@ -1,0 +1,422 @@
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { HardDrive, RefreshCw } from "lucide-react";
+import type { DiskNode, DiskProgress, DiskReport, Volume } from "@/lib/probe-types";
+import { useProbes } from "@/lib/use-probes";
+
+type Block = { node: DiskNode; x: number; y: number; w: number; h: number };
+type Menu = { x: number; y: number; node: DiskNode };
+
+const FILLS = ["#1a457f", "#1d5c86", "#1a6a78", "#24543f", "#2c4f86", "#1b3d66"];
+
+export function DiskPanel({ active }: { active: boolean }) {
+  const { diskVolumes, diskScan, diskDelete, diskOpen, diskProperties } = useProbes();
+  const [volumes, setVolumes] = useState<Volume[]>([]);
+  const [letter, setLetter] = useState("");
+  const [report, setReport] = useState<DiskReport | null>(null);
+  const [zoom, setZoom] = useState<string[]>([]);
+  const [selected, setSelected] = useState<string | null>(null);
+  const [showFree, setShowFree] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [progress, setProgress] = useState<DiskProgress | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [menu, setMenu] = useState<Menu | null>(null);
+  const [properties, setProperties] = useState<DiskNode | null>(null);
+  const frame = useRef<HTMLDivElement>(null);
+  const [size, setSize] = useState({ w: 800, h: 520 });
+
+  useEffect(() => {
+    if (!active || volumes.length) return;
+    diskVolumes()
+      .then((found) => {
+        setVolumes(found);
+        const preferred = found.find((item) => item.letter === "C:") ?? found[0];
+        if (preferred) setLetter(preferred.letter);
+      })
+      .catch(() => setError("Les lecteurs n'ont pas pu être lus."));
+  }, [active, diskVolumes, volumes.length]);
+
+  useEffect(() => {
+    if (import.meta.env.VITE_DESKTOP !== "1") return;
+    let stop = () => {};
+    void import("@tauri-apps/api/event").then(({ listen }) =>
+      listen<DiskProgress>("disk-progress", (event) => setProgress(event.payload)).then((unlisten) => {
+        stop = unlisten;
+      }),
+    );
+    return () => stop();
+  }, []);
+
+  useEffect(() => {
+    const node = frame.current;
+    if (!node) return;
+    const observer = new ResizeObserver(() => setSize({ w: node.clientWidth, h: node.clientHeight }));
+    observer.observe(node);
+    setSize({ w: node.clientWidth, h: node.clientHeight });
+    return () => observer.disconnect();
+  }, [report]);
+
+  async function analyze(root = letter) {
+    if (!root) return;
+    setBusy(true);
+    setError(null);
+    setMenu(null);
+    setProgress(null);
+    try {
+      const next = await diskScan(root.endsWith("\\") ? root : `${root}\\`);
+      setReport(next);
+      setZoom([next.tree.path]);
+      setSelected(next.tree.path);
+      setProperties(null);
+    } catch (caught) {
+      setError(messageOf(caught));
+    } finally {
+      setBusy(false);
+      setProgress(null);
+    }
+  }
+
+  const current = report ? locate(report.tree, zoom) ?? report.tree : null;
+  const blocks = current ? place(visibleChildren(current, report, showFree), size.w, size.h) : [];
+
+  function zoomIn(node: DiskNode) {
+    if (node.kind !== "dir" || node.children.length === 0) return;
+    setZoom((path) => [...path, node.path]);
+    setSelected(node.path);
+    setMenu(null);
+  }
+
+  function zoomOut() {
+    setZoom((path) => (path.length > 1 ? path.slice(0, -1) : path));
+    setMenu(null);
+  }
+
+  function zoomFull() {
+    if (!report) return;
+    setZoom([report.tree.path]);
+    setMenu(null);
+  }
+
+  async function remove(node: DiskNode) {
+    if (!node.path) return;
+    const accepted = window.confirm(`Supprimer définitivement\n${node.path}\n\n${formatBytes(node.bytes)} ?`);
+    if (!accepted || !report) return;
+    setMenu(null);
+    try {
+      await diskDelete(node.path);
+      setReport({ ...report, scanned: Math.max(0, report.scanned - node.bytes), tree: drop(report.tree, node.path) });
+      setZoom((path) => path.filter((item) => item !== node.path));
+      setProperties(null);
+    } catch (caught) {
+      setError(messageOf(caught));
+    }
+  }
+
+  return (
+    <section className="flex min-h-0 flex-1 flex-col gap-3 p-4" onClick={() => setMenu(null)}>
+      <div className="flex flex-wrap items-end gap-3">
+        <label className="flex min-w-56 flex-col gap-1 text-xs text-muted" id="disk-picker">
+          Lecteur
+          <select
+            value={letter}
+            onChange={(event) => setLetter(event.target.value)}
+            className="h-9 rounded-lg border border-line bg-surface px-2 text-sm text-fg"
+          >
+            {volumes.length === 0 ? <option value="">Aucun lecteur</option> : null}
+            {volumes.map((volume) => (
+              <option key={volume.letter} value={volume.letter}>
+                {volume.letter} · {volume.label} · {formatBytes(volume.free)} libres
+              </option>
+            ))}
+          </select>
+        </label>
+        <button
+          type="button"
+          disabled={busy || !letter}
+          onClick={() => void analyze()}
+          className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-signal px-3 text-sm font-medium text-bg disabled:opacity-60"
+        >
+          <RefreshCw className={`size-3.5 ${busy ? "animate-spin" : ""}`} aria-hidden="true" />
+          {busy ? "Analyse…" : "Analyser"}
+        </button>
+        {report ? (
+          <p className="pb-1 text-xs text-muted">
+            {formatBytes(report.scanned)} analysés · {formatBytes(report.free)} libres · {report.files.toLocaleString("fr-FR")} fichiers
+            {report.denied ? ` · ${report.denied.toLocaleString("fr-FR")} dossiers inaccessibles` : ""}
+          </p>
+        ) : null}
+      </div>
+      {error ? <p className="text-sm text-loss">{error}</p> : null}
+      {busy ? (
+        <p className="truncate text-xs text-muted">
+          {progress ? `${progress.files.toLocaleString("fr-FR")} fichiers · ${progress.path}` : "Lecture du disque…"}
+        </p>
+      ) : null}
+      {current ? (
+        <div className="flex flex-wrap items-center gap-1 text-xs text-muted">
+          {zoom.map((path, index) => (
+            <button key={path} type="button" onClick={() => setZoom(zoom.slice(0, index + 1))} className="rounded-md px-1.5 py-1 hover:bg-surface hover:text-fg">
+              {index === 0 ? report?.root.replace(/\\$/, "") : nameOf(path)}
+              {index < zoom.length - 1 ? " /" : ""}
+            </button>
+          ))}
+        </div>
+      ) : null}
+      <div ref={frame} className="relative min-h-80 flex-1 overflow-hidden rounded-xl border border-line bg-bg">
+        {blocks.map((block) => {
+          const activeBlock = selected === block.node.path && block.node.kind !== "free";
+          return (
+            <button
+              key={`${block.node.kind}-${block.node.path || block.node.name}-${block.x}-${block.y}`}
+              type="button"
+              title={`${block.node.name} · ${formatBytes(block.node.bytes)}`}
+              onClick={(event) => {
+                event.stopPropagation();
+                setSelected(block.node.path || null);
+                setMenu(null);
+              }}
+              onDoubleClick={() => zoomIn(block.node)}
+              onContextMenu={(event) => {
+                event.preventDefault();
+                event.stopPropagation();
+                setSelected(block.node.path || null);
+                setMenu({ x: event.clientX, y: event.clientY, node: block.node });
+              }}
+              className="absolute overflow-hidden text-left"
+              style={{
+                left: block.x + 1,
+                top: block.y + 1,
+                width: Math.max(0, block.w - 2),
+                height: Math.max(0, block.h - 2),
+                background: fill(block.node, block.x),
+                outline: activeBlock ? "2px solid #5aa7ff" : "1px solid rgba(8,14,24,0.45)",
+                borderRadius: 6,
+              }}
+            >
+              {block.w > 72 && block.h > 28 ? (
+                <span className="block px-2 py-1.5 text-[11px] leading-tight text-white">
+                  <span className="block truncate font-medium">{block.node.name}</span>
+                  <span className="block truncate text-white/75">{formatBytes(block.node.bytes)}</span>
+                </span>
+              ) : null}
+            </button>
+          );
+        })}
+        {!report && !busy ? (
+          <div className="flex h-full flex-col items-center justify-center gap-2 text-muted">
+            <HardDrive className="size-6 text-signal" aria-hidden="true" />
+            <p className="text-sm">Choisis un lecteur, puis analyse-le.</p>
+          </div>
+        ) : null}
+      </div>
+      {properties ? (
+        <div className="rounded-xl border border-line bg-surface px-4 py-3 text-sm">
+          <p className="font-medium">{properties.name}</p>
+          <p className="mt-1 break-all font-mono text-xs text-muted">{properties.path || "Regroupement de petits éléments"}</p>
+          <p className="mt-2 text-muted">
+            {formatBytes(properties.bytes)}
+            {report ? ` · ${percent(properties.bytes, Math.max(report.total, report.scanned + report.free))}` : ""}
+            {properties.files ? ` · ${properties.files.toLocaleString("fr-FR")} fichiers` : ""}
+          </p>
+        </div>
+      ) : null}
+      {menu ? (
+        <div
+          className="fixed z-30 min-w-52 rounded-xl border border-line bg-surface py-1 text-sm shadow-xl"
+          style={{ left: Math.min(menu.x, window.innerWidth - 230), top: Math.min(menu.y, window.innerHeight - 320) }}
+          onClick={(event) => event.stopPropagation()}
+        >
+          <MenuButton disabled={menu.node.kind !== "dir" || menu.node.children.length === 0} onClick={() => zoomIn(menu.node)}>
+            Zoom avant
+          </MenuButton>
+          <MenuButton disabled={!report || zoom.length < 2} onClick={zoomOut}>
+            Zoom arrière
+          </MenuButton>
+          <MenuButton disabled={!report} onClick={zoomFull}>
+            Vue entière
+          </MenuButton>
+          <div className="my-1 border-t border-line" />
+          <MenuButton
+            disabled={!menu.node.path}
+            onClick={() => {
+              setMenu(null);
+              void diskOpen(menu.node.path).catch((caught) => setError(messageOf(caught)));
+            }}
+          >
+            Ouvrir
+          </MenuButton>
+          <MenuButton disabled={!menu.node.path} onClick={() => void remove(menu.node)}>
+            Supprimer
+          </MenuButton>
+          <div className="my-1 border-t border-line" />
+          <MenuButton
+            onClick={() => {
+              document.getElementById("disk-picker")?.scrollIntoView({ block: "nearest" });
+              setMenu(null);
+            }}
+          >
+            Choisir un disque
+          </MenuButton>
+          <MenuButton disabled={busy || !letter} onClick={() => void analyze()}>
+            Réanalyser
+          </MenuButton>
+          <MenuButton
+            onClick={() => {
+              setShowFree((value) => !value);
+              setMenu(null);
+            }}
+          >
+            {showFree ? "✓ " : ""}Afficher l'espace libre
+          </MenuButton>
+          <MenuButton
+            onClick={() => {
+              setProperties(menu.node);
+              setMenu(null);
+              if (menu.node.path) void diskProperties(menu.node.path).catch((caught) => setError(messageOf(caught)));
+            }}
+          >
+            Propriétés
+          </MenuButton>
+        </div>
+      ) : null}
+    </section>
+  );
+}
+
+function MenuButton({ children, disabled, onClick }: { children: ReactNode; disabled?: boolean; onClick: () => void }) {
+  return (
+    <button type="button" disabled={disabled} onClick={onClick} className="block w-full px-3 py-1.5 text-left hover:bg-signal-dim disabled:opacity-40">
+      {children}
+    </button>
+  );
+}
+
+function visibleChildren(node: DiskNode, report: DiskReport | null, showFree: boolean): DiskNode[] {
+  const children = node.children.filter((child) => child.bytes > 0);
+  if (!showFree || !report || node.path !== report.tree.path || report.free <= 0) return children;
+  return [
+    ...children,
+    { name: "Espace libre", path: "", bytes: report.free, files: 0, kind: "free", children: [] },
+  ];
+}
+
+function locate(node: DiskNode, path: string[]): DiskNode | null {
+  let current = node;
+  for (const item of path.slice(1)) {
+    const next = current.children.find((child) => child.path === item);
+    if (!next) return current;
+    current = next;
+  }
+  return current;
+}
+
+function drop(node: DiskNode, path: string): DiskNode {
+  let removed = 0;
+  let files = 0;
+  const children = node.children.flatMap((child) => {
+    if (child.path === path) {
+      removed += child.bytes;
+      files += child.files;
+      return [];
+    }
+    const next = drop(child, path);
+    if (next !== child) {
+      removed += child.bytes - next.bytes;
+      files += child.files - next.files;
+    }
+    return [next];
+  });
+  if (removed === 0) return node;
+  return { ...node, bytes: Math.max(0, node.bytes - removed), files: Math.max(0, node.files - files), children };
+}
+
+function place(nodes: DiskNode[], width: number, height: number): Block[] {
+  const total = nodes.reduce((sum, node) => sum + node.bytes, 0);
+  if (total <= 0 || width < 8 || height < 8) return [];
+  const items = nodes.map((node) => ({ node, area: (node.bytes / total) * width * height }));
+  const out: Block[] = [];
+  squarify(items, [], Math.min(width, height), { x: 0, y: 0, w: width, h: height }, out);
+  return out.filter((block) => block.w >= 2 && block.h >= 2);
+}
+
+type RowItem = { node: DiskNode; area: number };
+type Frame = { x: number; y: number; w: number; h: number };
+
+function squarify(rest: RowItem[], row: RowItem[], side: number, frame: Frame, out: Block[]) {
+  if (rest.length === 0) {
+    paint(row, frame, out);
+    return;
+  }
+  const next = rest[0];
+  if (row.length === 0 || aspect(row, side) >= aspect([...row, next], side)) {
+    squarify(rest.slice(1), [...row, next], side, frame, out);
+  } else {
+    const remaining = paint(row, frame, out);
+    squarify(rest, [], Math.min(remaining.w, remaining.h), remaining, out);
+  }
+}
+
+function paint(row: RowItem[], frame: Frame, out: Block[]): Frame {
+  if (row.length === 0 || frame.w <= 0 || frame.h <= 0) return frame;
+  const sum = row.reduce((total, item) => total + item.area, 0);
+  const horizontal = frame.w >= frame.h;
+  const length = horizontal ? frame.h : frame.w;
+  const thickness = length === 0 ? 0 : sum / length;
+  let offset = 0;
+  for (const item of row) {
+    const extent = thickness === 0 ? 0 : item.area / thickness;
+    out.push(
+      horizontal
+        ? { node: item.node, x: frame.x, y: frame.y + offset, w: thickness, h: extent }
+        : { node: item.node, x: frame.x + offset, y: frame.y, w: extent, h: thickness },
+    );
+    offset += extent;
+  }
+  return horizontal
+    ? { x: frame.x + thickness, y: frame.y, w: Math.max(0, frame.w - thickness), h: frame.h }
+    : { x: frame.x, y: frame.y + thickness, w: frame.w, h: Math.max(0, frame.h - thickness) };
+}
+
+function aspect(row: RowItem[], side: number): number {
+  const sum = row.reduce((total, item) => total + item.area, 0);
+  const areas = row.map((item) => item.area);
+  const max = Math.max(...areas);
+  const min = Math.min(...areas);
+  const side2 = side * side;
+  const sum2 = sum * sum;
+  if (sum2 === 0 || min === 0) return Infinity;
+  return Math.max((side2 * max) / sum2, sum2 / (side2 * min));
+}
+
+function fill(node: DiskNode, seed: number): string {
+  if (node.kind === "free") return "rgba(143,160,184,0.16)";
+  if (node.kind === "other") return "rgba(143,160,184,0.28)";
+  return FILLS[Math.abs(Math.round(seed)) % FILLS.length];
+}
+
+function nameOf(path: string): string {
+  const parts = path.split(/[\\/]/).filter(Boolean);
+  return parts[parts.length - 1] ?? path;
+}
+
+function percent(part: number, total: number): string {
+  if (total <= 0) return "0 %";
+  return `${((part / total) * 100).toLocaleString("fr-FR", { maximumFractionDigits: 1 })} %`;
+}
+
+function formatBytes(value: number): string {
+  const units = ["o", "Ko", "Mo", "Go", "To"];
+  let size = value;
+  let index = 0;
+  while (size >= 1024 && index < units.length - 1) {
+    size /= 1024;
+    index += 1;
+  }
+  const digits = index === 0 || size >= 100 ? 0 : 1;
+  return `${size.toLocaleString("fr-FR", { maximumFractionDigits: digits, minimumFractionDigits: digits })} ${units[index]}`;
+}
+
+function messageOf(caught: unknown): string {
+  if (typeof caught === "string" && caught) return caught;
+  if (caught instanceof Error && caught.message) return caught.message;
+  return "Action impossible.";
+}

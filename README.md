@@ -54,6 +54,12 @@ L’onglet **Wi-Fi** interroge la carte sans fil du poste.
 - **Actualiser** relance une recherche. **Suivre** la répète toutes les 8 secondes. Le résultat reste affiché si on change d’onglet.
 - Si Windows masque les adresses MAC des autres bornes, il faut activer la localisation et autoriser les applications de bureau. L’adresse de la borne connectée reste affichée quand Windows la donne.
 
+### Espace disque
+
+L’onglet **Disque** dessine le contenu d’un lecteur. On choisit le disque, puis **Analyser**. Les grands dossiers prennent plus de place. Un double-clic entre dans un dossier. Le fil d’Ariane au-dessus ramène en arrière.
+
+Le clic droit sur un bloc propose : zoom avant, zoom arrière, vue entière, ouvrir, supprimer, choisir un disque, réanalyser, afficher l’espace libre, propriétés. La suppression demande une confirmation et n’accepte pas le lecteur entier. Les raccourcis et les jonctions ne sont pas suivis, pour ne pas compter deux fois le même dossier.
+
 ### Chemin
 
 - `tracert` (Windows) ou `traceroute` / `tracepath` (ailleurs) cartographie jusqu’à **12 sauts**.
@@ -157,6 +163,12 @@ The **Wi-Fi** tab asks the computer’s wireless card.
 - The percentage uses the Windows scale: **−50 dBm = 100%**, **−100 dBm = 0%**. The color follows the signal: green when it is strong, then yellow, orange and red as it weakens.
 - **Actualiser** scans again. **Suivre** repeats that every 8 seconds. The result stays on screen if you change tabs.
 - If Windows hides the MAC addresses of the other access points, turn location on and allow desktop apps. The connected access point’s address is still shown when Windows provides it.
+
+### Disk space
+
+The **Disque** tab draws what is on a drive. Pick the disk, then **Analyser**. Large folders take more room. A double-click opens a folder. The trail above the map steps back.
+
+Right-click a block for: zoom in, zoom out, full view, open, delete, choose a disk, rescan, show free space, properties. Delete asks for confirmation and refuses the drive itself. Shortcuts and junctions are not followed, so a folder is not counted twice.
 
 ### Path
 

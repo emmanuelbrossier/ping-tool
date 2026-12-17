@@ -1,0 +1,428 @@
+use serde::Serialize;
+use std::path::{Path, PathBuf};
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Volume {
+    pub letter: String,
+    pub label: String,
+    pub kind: String,
+    pub total: u64,
+    pub free: u64,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DiskNode {
+    pub name: String,
+    pub path: String,
+    pub bytes: u64,
+    pub files: u64,
+    pub kind: String,
+    pub children: Vec<DiskNode>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DiskReport {
+    pub root: String,
+    pub total: u64,
+    pub free: u64,
+    pub scanned: u64,
+    pub files: u64,
+    pub denied: u64,
+    pub tree: DiskNode,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DiskProgress {
+    pub files: u64,
+    pub path: String,
+}
+
+pub fn volumes() -> Vec<Volume> {
+    #[cfg(windows)]
+    {
+        list_volumes()
+    }
+    #[cfg(not(windows))]
+    {
+        Vec::new()
+    }
+}
+
+pub fn scan_disk(root: String, progress: impl FnMut(u64, &str)) -> Result<DiskReport, String> {
+    #[cfg(windows)]
+    {
+        scan_windows(root, progress)
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = (root, progress);
+        Err("L'analyse de disque fonctionne sur le programme Windows.".into())
+    }
+}
+
+pub fn delete_path(path: String) -> Result<(), String> {
+    let path = safe_target(&path)?;
+    let meta = std::fs::symlink_metadata(&path).map_err(|_| "Élément introuvable.".to_string())?;
+    let result = if meta.is_dir() {
+        std::fs::remove_dir_all(&path)
+    } else {
+        std::fs::remove_file(&path)
+    };
+    result.map_err(|_| "Suppression impossible. Le fichier est peut-être utilisé.".to_string())
+}
+
+pub fn open_path(path: String) -> Result<(), String> {
+    let path = safe_target(&path)?;
+    #[cfg(windows)]
+    {
+        open_windows(&path)
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = path;
+        Err("L'ouverture se fait depuis le programme Windows.".into())
+    }
+}
+
+pub fn properties_path(path: String) -> Result<(), String> {
+    let path = safe_target(&path)?;
+    #[cfg(windows)]
+    {
+        properties_windows(&path)
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = path;
+        Err("Les propriétés s'ouvrent depuis le programme Windows.".into())
+    }
+}
+
+fn safe_target(raw: &str) -> Result<PathBuf, String> {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() {
+        return Err("Aucun élément à traiter.".into());
+    }
+    let path = PathBuf::from(trimmed);
+    if !path.is_absolute() {
+        return Err("Chemin refusé.".into());
+    }
+    let canonical = std::fs::canonicalize(&path).map_err(|_| "Élément introuvable.".to_string())?;
+    if is_drive_root(&canonical) {
+        return Err("Le lecteur entier ne peut pas être modifié.".into());
+    }
+    Ok(canonical)
+}
+
+fn is_drive_root(path: &Path) -> bool {
+    let text = path.to_string_lossy().replace('/', "\\");
+    let text = text.trim_start_matches("\\\\?\\");
+    let bytes = text.as_bytes();
+    bytes.len() == 3 && bytes[0].is_ascii_alphabetic() && bytes[1] == b':' && bytes[2] == b'\\'
+}
+
+fn root_of(input: &str) -> Result<PathBuf, String> {
+    let trimmed = input.trim().trim_end_matches(['\\', '/']);
+    let mut chars = trimmed.chars();
+    let letter = chars.next().filter(|char| char.is_ascii_alphabetic()).ok_or("Choisis un lecteur, par exemple C:\\.")?;
+    if chars.next() != Some(':') || chars.next().is_some() {
+        return Err("Choisis un lecteur, par exemple C:\\.".into());
+    }
+    Ok(PathBuf::from(format!("{}:\\", letter.to_ascii_uppercase())))
+}
+
+#[cfg(windows)]
+fn list_volumes() -> Vec<Volume> {
+    use windows::Win32::Storage::FileSystem::{GetDiskFreeSpaceExW, GetDriveTypeW, GetLogicalDrives, GetVolumeInformationW};
+    use windows::core::PCWSTR;
+    let mask = unsafe { GetLogicalDrives() };
+    let mut volumes = Vec::new();
+    for index in 0..26 {
+        if mask & (1 << index) == 0 {
+            continue;
+        }
+        let letter = (b'A' + index) as char;
+        let root = format!("{letter}:\\");
+        let wide = wide(&root);
+        let kind_code = unsafe { GetDriveTypeW(PCWSTR(wide.as_ptr())) };
+        if kind_code == 0 || kind_code == 1 || kind_code == 5 {
+            continue;
+        }
+        let mut free_to_caller = 0u64;
+        let mut total = 0u64;
+        let mut free = 0u64;
+        if unsafe { GetDiskFreeSpaceExW(PCWSTR(wide.as_ptr()), Some(&mut free_to_caller), Some(&mut total), Some(&mut free)) }.is_err() {
+            continue;
+        }
+        let mut name = [0u16; 64];
+        let label = if unsafe {
+            GetVolumeInformationW(PCWSTR(wide.as_ptr()), Some(&mut name), None, None, None, None)
+        }
+        .is_ok()
+        {
+            wide_text(&name)
+        } else {
+            String::new()
+        };
+        let kind = match kind_code {
+            2 => "amovible",
+            4 => "réseau",
+            6 => "mémoire",
+            _ => "fixe",
+        };
+        volumes.push(Volume {
+            letter: format!("{letter}:"),
+            label: if label.is_empty() { kind_label(kind).into() } else { label },
+            kind: kind.into(),
+            total,
+            free,
+        });
+    }
+    volumes
+}
+
+#[cfg(windows)]
+fn kind_label(kind: &str) -> &'static str {
+    match kind {
+        "amovible" => "Disque amovible",
+        "réseau" => "Lecteur réseau",
+        "mémoire" => "Disque mémoire",
+        _ => "Disque local",
+    }
+}
+
+#[cfg(windows)]
+fn scan_windows(root: String, mut progress: impl FnMut(u64, &str)) -> Result<DiskReport, String> {
+    let root_path = root_of(&root)?;
+    let root_text = root_path.to_string_lossy().to_string();
+    let (total, free) = space_of(&root_path);
+    let mut files = 0u64;
+    let mut denied = 0u64;
+    let mut tree = walk(&root_path, root_text.trim_end_matches('\\').to_string(), &mut files, &mut denied, &mut progress)?;
+    let scanned = tree.bytes;
+    let mut budget = 4500u32;
+    let min_keep = 6usize;
+    prune(&mut tree, &mut budget, min_keep);
+    Ok(DiskReport {
+        root: root_text,
+        total,
+        free,
+        scanned,
+        files,
+        denied,
+        tree,
+    })
+}
+
+#[cfg(windows)]
+fn space_of(root: &Path) -> (u64, u64) {
+    use windows::Win32::Storage::FileSystem::GetDiskFreeSpaceExW;
+    use windows::core::PCWSTR;
+    let wide = wide(&root.to_string_lossy());
+    let mut free_to_caller = 0u64;
+    let mut total = 0u64;
+    let mut free = 0u64;
+    if unsafe { GetDiskFreeSpaceExW(PCWSTR(wide.as_ptr()), Some(&mut free_to_caller), Some(&mut total), Some(&mut free)) }.is_err() {
+        return (0, 0);
+    }
+    (total, free)
+}
+
+#[cfg(windows)]
+fn walk(path: &Path, name: String, files: &mut u64, denied: &mut u64, progress: &mut impl FnMut(u64, &str)) -> Result<DiskNode, String> {
+    let mut node = DiskNode {
+        name,
+        path: path.to_string_lossy().to_string(),
+        bytes: 0,
+        files: 0,
+        kind: "dir".into(),
+        children: Vec::new(),
+    };
+    let entries = match std::fs::read_dir(path) {
+        Ok(entries) => entries,
+        Err(_) => {
+            *denied += 1;
+            return Ok(node);
+        }
+    };
+    let mut loose_bytes = 0u64;
+    let mut loose_files = 0u64;
+    for entry in entries.flatten() {
+        let child_path = entry.path();
+        let meta = match std::fs::symlink_metadata(&child_path) {
+            Ok(meta) => meta,
+            Err(_) => {
+                *denied += 1;
+                continue;
+            }
+        };
+        if is_reparse(&meta) {
+            continue;
+        }
+        let child_name = entry.file_name().to_string_lossy().to_string();
+        if meta.is_dir() {
+            let child = walk(&child_path, child_name, files, denied, progress)?;
+            node.bytes += child.bytes;
+            node.files += child.files;
+            if child.bytes > 0 || child.files > 0 {
+                node.children.push(child);
+            }
+        } else {
+            let length = meta.len();
+            node.bytes += length;
+            node.files += 1;
+            *files += 1;
+            if *files % 2500 == 0 {
+                progress(*files, &child_path.to_string_lossy());
+            }
+            if length >= 8 * 1024 * 1024 {
+                node.children.push(DiskNode {
+                    name: child_name,
+                    path: child_path.to_string_lossy().to_string(),
+                    bytes: length,
+                    files: 1,
+                    kind: "file".into(),
+                    children: Vec::new(),
+                });
+            } else {
+                loose_bytes += length;
+                loose_files += 1;
+            }
+        }
+    }
+    if loose_bytes > 0 {
+        node.children.push(DiskNode {
+            name: "Petits fichiers".into(),
+            path: String::new(),
+            bytes: loose_bytes,
+            files: loose_files,
+            kind: "other".into(),
+            children: Vec::new(),
+        });
+    }
+    node.children.sort_by(|left, right| right.bytes.cmp(&left.bytes).then(left.name.cmp(&right.name)));
+    Ok(node)
+}
+
+#[cfg(windows)]
+fn is_reparse(meta: &std::fs::Metadata) -> bool {
+    use std::os::windows::fs::MetadataExt;
+    meta.file_attributes() & 0x400 != 0
+}
+
+fn prune(node: &mut DiskNode, budget: &mut u32, min_keep: usize) {
+    if node.kind != "dir" || node.children.is_empty() {
+        return;
+    }
+    if *budget == 0 {
+        node.children.clear();
+        return;
+    }
+    node.children.sort_by(|left, right| right.bytes.cmp(&left.bytes));
+    let floor = (node.bytes / 80).max(256 * 1024);
+    let mut kept = Vec::new();
+    let mut rest_bytes = 0u64;
+    let mut rest_files = 0u64;
+    for (index, mut child) in node.children.drain(..).enumerate() {
+        if (index < min_keep || child.bytes >= floor) && *budget > 0 {
+            *budget -= 1;
+            if child.kind == "dir" {
+                prune(&mut child, budget, min_keep);
+            }
+            kept.push(child);
+        } else {
+            rest_bytes += child.bytes;
+            rest_files += if child.kind == "file" { 1 } else { child.files };
+        }
+    }
+    if rest_bytes > 0 {
+        if let Some(other) = kept.iter_mut().find(|child| child.kind == "other") {
+            other.bytes += rest_bytes;
+            other.files += rest_files;
+        } else {
+            kept.push(DiskNode {
+                name: "Autres".into(),
+                path: String::new(),
+                bytes: rest_bytes,
+                files: rest_files,
+                kind: "other".into(),
+                children: Vec::new(),
+            });
+        }
+    }
+    kept.sort_by(|left, right| right.bytes.cmp(&left.bytes).then(left.name.cmp(&right.name)));
+    node.children = kept;
+}
+
+#[cfg(windows)]
+fn open_windows(path: &Path) -> Result<(), String> {
+    use std::os::windows::process::CommandExt;
+    let text = display_path(path);
+    let dir = std::fs::metadata(&text).map(|meta| meta.is_dir()).unwrap_or(false);
+    let mut command = std::process::Command::new("explorer.exe");
+    if dir {
+        command.arg(&text);
+    } else {
+        command.arg(format!("/select,{text}"));
+    }
+    command.creation_flags(0x0800_0000).spawn().map(|_| ()).map_err(|_| "Ouverture impossible.".to_string())
+}
+
+#[cfg(windows)]
+fn properties_windows(path: &Path) -> Result<(), String> {
+    use windows::Win32::UI::Shell::ShellExecuteW;
+    use windows::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;
+    use windows::core::PCWSTR;
+    let file = wide(&display_path(path));
+    let verb = wide("properties");
+    let result = unsafe { ShellExecuteW(None, PCWSTR(verb.as_ptr()), PCWSTR(file.as_ptr()), PCWSTR::null(), PCWSTR::null(), SW_SHOWNORMAL) };
+    if (result.0 as isize) <= 32 {
+        return Err("Propriétés indisponibles.".into());
+    }
+    Ok(())
+}
+
+#[cfg(windows)]
+fn display_path(path: &Path) -> String {
+    let text = path.to_string_lossy().replace('/', "\\");
+    text.trim_start_matches("\\\\?\\").to_string()
+}
+
+#[cfg(windows)]
+fn wide(value: &str) -> Vec<u16> {
+    value.encode_utf16().chain(std::iter::once(0)).collect()
+}
+
+#[cfg(windows)]
+fn wide_text(value: &[u16]) -> String {
+    let end = value.iter().position(|unit| *unit == 0).unwrap_or(value.len());
+    String::from_utf16_lossy(&value[..end]).trim().to_string()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{prune, DiskNode};
+
+    #[test]
+    fn keeps_the_largest_children() {
+        let mut tree = DiskNode {
+            name: "C:".into(),
+            path: "C:\\".into(),
+            bytes: 1000,
+            files: 4,
+            kind: "dir".into(),
+            children: vec![
+                DiskNode { name: "big".into(), path: "C:\\big".into(), bytes: 800, files: 1, kind: "dir".into(), children: vec![] },
+                DiskNode { name: "mid".into(), path: "C:\\mid".into(), bytes: 150, files: 1, kind: "dir".into(), children: vec![] },
+                DiskNode { name: "tiny".into(), path: "C:\\tiny".into(), bytes: 50, files: 2, kind: "dir".into(), children: vec![] },
+            ],
+        };
+        let mut budget = 2;
+        prune(&mut tree, &mut budget, 1);
+        assert!(tree.children.iter().any(|child| child.name == "big"));
+        assert!(tree.children.iter().any(|child| child.kind == "other"));
+    }
+}
