@@ -31,9 +31,9 @@ Pingouille envoie des mesures à intervalle régulier vers chaque cible, puis af
 - Pour chaque cible, sur la fenêtre choisie : latence courante, minimum, moyenne, maximum, gigue et pourcentage de perte.
 - Graphique chronologique : courbe de latence et barres de perte. Une bande bleue marque la zone sous 100 ms quand l’échelle le permet, une bande ambre entre 100 et 200 ms.
 
-### Découverte du réseau
+### Scan réseau
 
-L’onglet **Découverte** cherche les équipements d’une plage. L’onglet **Sondes** pingue ensuite ceux qu’on décide de suivre. La découverte ne fait qu’un passage : elle ne dessine pas le graphique.
+L’onglet **Scan réseau** cherche les équipements d’une plage. L’onglet **Sondes** pingue ensuite ceux qu’on décide de suivre. Le scan ne fait qu’un passage : il ne dessine pas le graphique.
 
 - Les cartes réseau du poste sont listées (Ethernet, Wi-Fi, et les autres). Rien n’est coché au départ.
 - **Ce poste** analyse seulement le sous-réseau réellement utilisé par la machine, par exemple `192.168.1.1-254`. Le VPN, le Bluetooth et les adresses `169.254` ne sont pas pris tout seuls.
@@ -44,9 +44,9 @@ L’onglet **Découverte** cherche les équipements d’une plage. L’onglet **
 - Quand un service a répondu, la ligne propose aussi de l’ouvrir : site, bureau à distance, partage ou SSH.
 - Le tableau reste là si on passe aux sondes puis qu’on revient. Les **12 derniers scans** sont gardés dans **Historique**. On rouvre un ancien scan pour lancer encore des pings, ou pour ouvrir les services qui avaient répondu. **Oublier** retire l’entrée choisie.
 
-### Sonde Wi-Fi
+### Scan Wi-Fi
 
-L’onglet **Wi-Fi** interroge la carte sans fil du poste.
+L’onglet **Scan Wi-Fi** interroge la carte sans fil du poste.
 
 - La borne à laquelle le PC est connecté est affichée en premier : nom du réseau, adresse MAC de la borne, signal en dBm et en %, débits de réception et d’émission.
 - Le tableau liste les réseaux visibles. Une même nom peut apparaître plusieurs fois, une ligne par borne, avec son adresse MAC, son canal et s’il est chiffré.
@@ -54,9 +54,9 @@ L’onglet **Wi-Fi** interroge la carte sans fil du poste.
 - **Actualiser** relance une recherche. **Suivre** la répète toutes les 8 secondes. Le résultat reste affiché si on change d’onglet.
 - Si Windows masque les adresses MAC des autres bornes, il faut activer la localisation et autoriser les applications de bureau. L’adresse de la borne connectée reste affichée quand Windows la donne.
 
-### Espace disque
+### Scan disque
 
-L’onglet **Disque** dessine le contenu d’un lecteur. On choisit le disque, puis **Analyser**. Les grands dossiers prennent plus de place, et leur contenu apparaît à l’intérieur. Le nom du dossier est écrit dans une bande en haut de son cadre. Un double-clic entre dans un dossier. Le fil au-dessus de la carte permet de revenir en arrière.
+L’onglet **Scan disque** dessine le contenu d’un lecteur. On choisit le disque, puis **Analyser**. Les grands dossiers prennent plus de place, et leur contenu apparaît à l’intérieur. Le nom du dossier est écrit dans une bande en haut de son cadre. Un double-clic entre dans un dossier. Le fil au-dessus de la carte permet de revenir en arrière.
 
 Le clic droit sur un bloc propose : zoom avant, zoom arrière, vue entière, ouvrir, supprimer, choisir un disque, réanalyser, afficher l’espace libre, propriétés. La suppression demande une confirmation et n’accepte pas le lecteur entier. Les raccourcis et les jonctions ne sont pas suivis, pour ne pas compter deux fois le même dossier.
 
@@ -145,9 +145,9 @@ Pingouille probes every target on a fixed interval, then shows latency, loss, an
 - Timeline chart: a latency line and loss bars. A blue band marks the area under 100 ms when the scale allows it, and an amber band covers 100–200 ms.
 - Favorites: collapsible folders by place or client, with a name for each address.
 
-### Network discovery
+### Network scan
 
-The **Discovery** tab looks for devices on a range. The **Probes** tab then pings the ones you choose to follow. Discovery is a single pass: it does not draw the timeline.
+The **Scan réseau** tab looks for devices on a range. The **Probes** tab then pings the ones you choose to follow. The scan is a single pass: it does not draw the timeline.
 
 - The PC’s network cards are listed (Ethernet, Wi-Fi, and the others). Nothing is checked at first.
 - **This PC** (`Ce poste`) scans only the subnet the machine is actually using, for example `192.168.1.1-254`. VPN, Bluetooth and `169.254` addresses are not included on their own.
@@ -158,9 +158,9 @@ The **Discovery** tab looks for devices on a range. The **Probes** tab then ping
 - When a service answered, the row can also open it: site, remote desktop, file share or SSH.
 - The table stays if you switch to probes and come back. The **last 12 scans** are kept in **Historique**. An older scan can still start pings, or open the services that had answered. **Oublier** removes the selected entry.
 
-### Wi-Fi probe
+### Wi-Fi scan
 
-The **Wi-Fi** tab asks the computer’s wireless card.
+The **Scan Wi-Fi** tab asks the computer’s wireless card.
 
 - The access point the PC is connected to is shown first: network name, the access point’s MAC address, signal in dBm and percent, and receive and transmit rates.
 - The table lists visible networks. The same name can appear more than once, one row per access point, with its MAC address, channel, and whether it is encrypted.
@@ -168,9 +168,9 @@ The **Wi-Fi** tab asks the computer’s wireless card.
 - **Actualiser** scans again. **Suivre** repeats that every 8 seconds. The result stays on screen if you change tabs.
 - If Windows hides the MAC addresses of the other access points, turn location on and allow desktop apps. The connected access point’s address is still shown when Windows provides it.
 
-### Disk space
+### Disk scan
 
-The **Disque** tab draws what is on a drive. Pick the disk, then **Analyser**. Large folders take more room, and their contents are drawn inside them. The folder name sits in a band at the top of its frame. A double-click opens a folder. The trail above the map steps back.
+The **Scan disque** tab draws what is on a drive. Pick the disk, then **Analyser**. Large folders take more room, and their contents are drawn inside them. The folder name sits in a band at the top of its frame. A double-click opens a folder. The trail above the map steps back.
 
 Right-click a block for: zoom in, zoom out, full view, open, delete, choose a disk, rescan, show free space, properties. Delete asks for confirmation and refuses the drive itself. Shortcuts and junctions are not followed, so a folder is not counted twice.
 

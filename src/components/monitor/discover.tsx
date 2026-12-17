@@ -292,7 +292,7 @@ export function DiscoverPanel({
         <div className="flex flex-col gap-3">
           <div className="flex flex-wrap items-center gap-3 rounded-xl border border-line bg-surface px-3 py-3">
             <p className="min-w-0 flex-1 text-sm text-muted">
-              Coche les équipements à surveiller. <span className="text-fg">Suivre dans Sondes</span> lance un ping continu, avec le graphique des pertes et de la latence. La découverte ne fait qu’un passage.
+              Coche les équipements à surveiller. <span className="text-fg">Suivre dans Sondes</span> lance un ping continu, avec le graphique des pertes et de la latence. Le scan ne fait qu’un passage.
             </p>
             <button
               type="button"

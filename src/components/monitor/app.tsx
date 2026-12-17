@@ -255,13 +255,13 @@ export function MonitorApp() {
               Sondes
             </button>
             <button type="button" role="tab" aria-selected={page === "discover"} onClick={() => setPage("discover")} className={toolTab(page === "discover")}>
-              Découverte
+              Scan réseau
             </button>
             <button type="button" role="tab" aria-selected={page === "wifi"} onClick={() => setPage("wifi")} className={toolTab(page === "wifi")}>
-              Wi-Fi
+              Scan Wi-Fi
             </button>
             <button type="button" role="tab" aria-selected={page === "disk"} onClick={() => setPage("disk")} className={toolTab(page === "disk")}>
-              Disque
+              Scan disque
             </button>
             <button type="button" role="tab" aria-selected={page === "machine"} onClick={() => setPage("machine")} className={toolTab(page === "machine")}>
               Cette machine
@@ -1017,7 +1017,7 @@ function VersionMark() {
 }
 
 function toolTab(active: boolean): string {
-  return `h-9 rounded-lg px-4 text-sm font-semibold ${active ? "bg-signal text-bg" : "text-muted"}`;
+  return `h-9 rounded-lg px-3 text-sm font-semibold ${active ? "bg-signal text-bg" : "text-muted"}`;
 }
 
 function segment(active: boolean): string {

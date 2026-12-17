@@ -43,7 +43,7 @@ export function WifiPanel({ active }: { active: boolean }) {
     <section className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-4">
       <div className="flex flex-wrap items-center gap-3">
         <div className="min-w-0 flex-1">
-          <p className="text-[11px] tracking-widest text-muted">SONDE WI-FI</p>
+          <p className="text-[11px] tracking-widest text-muted">SCAN WI-FI</p>
           <p className="mt-1 max-w-2xl text-sm text-muted">
             Réseaux visibles, signal en dBm et en %. −50 dBm vaut 100 %, −100 dBm vaut 0 %. L’adresse MAC est celle de la borne.
           </p>
