@@ -44,6 +44,11 @@ description = "Lit les cartes réseau de cette machine."
 commands.allow = ["machine_info"]
 
 [[permission]]
+identifier = "allow-journal"
+description = "Lit les erreurs récentes de cette machine."
+commands.allow = ["journal"]
+
+[[permission]]
 identifier = "allow-check-update"
 description = "Compare la version installée avec GitHub."
 commands.allow = ["check_update"]

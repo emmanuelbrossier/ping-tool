@@ -64,6 +64,15 @@ Le clic droit sur un bloc propose : zoom avant, zoom arrière, vue entière, ouv
 
 L’onglet **Cette machine** lit les cartes réseau du PC ou du serveur où Pingouille tourne. Pour chaque carte : nom, état, adresse MAC, adresse, masque, passerelle, DNS, et le bail DHCP (serveur, date d’obtention, date de fin). **Actualiser** relit ces informations. Le résultat reste affiché si on change d’onglet.
 
+### Journal
+
+L’onglet **Journal** lit les erreurs récentes de cette machine, dans les journaux Système et Applications. Chaque entrée a un titre en clair, ce que l’erreur veut dire, et ce qu’il faut vérifier. Le message d’origine de Windows reste sous **Message Windows**.
+
+- Période : **1 h**, **24 h** ou **7 j**. Par défaut, seules les erreurs et les critiques sont affichées.
+- **Avertissements** ajoute le niveau en dessous, plus bavard.
+- Les échecs de connexion et les comptes verrouillés viennent du journal Sécurité, s’il est lisible. Sinon, Pingouille le signale : ce journal demande souvent un compte administrateur.
+- Certaines erreurs très courantes, comme un droit refusé à un composant, sont présentées comme généralement sans effet.
+
 ### Chemin
 
 - `tracert` (Windows) ou `traceroute` / `tracepath` (ailleurs) cartographie jusqu’à **12 sauts**.
@@ -177,6 +186,15 @@ Right-click a block for: zoom in, zoom out, full view, open, delete, choose a di
 ### This machine
 
 The **Cette machine** tab reads the network adapters of the PC or server running Pingouille. Each adapter shows its name, state, MAC address, address, mask, gateway, DNS, and the DHCP lease (server, obtained, expires). **Actualiser** reads them again. The result stays on screen if you change tabs.
+
+### Event log
+
+The **Journal** tab reads recent errors on this machine, from the System and Application logs. Each entry has a plain-language title, what the error means, and what to check. The original Windows text stays under **Message Windows**.
+
+- Period: **1 h**, **24 h**, or **7 j**. By default only errors and critical events are shown.
+- **Avertissements** adds warnings, which are noisier.
+- Failed sign-ins and locked accounts come from the Security log when it can be read. Otherwise Pingouille says so: that log often needs an administrator account.
+- Some very common events, such as a component being denied a right, are described as usually harmless.
 
 ### Path
 

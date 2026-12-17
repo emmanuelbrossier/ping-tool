@@ -11,6 +11,7 @@ import { LossReport } from "./report";
 import { TimelineChart } from "./timeline";
 import { DiscoverPanel } from "./discover";
 import { DiskPanel } from "./disk";
+import { JournalPanel } from "./journal";
 import { MachinePanel } from "./machine";
 import { WifiPanel } from "./wifi";
 
@@ -74,7 +75,7 @@ export function MonitorApp() {
   const [formError, setFormError] = useState<string | null>(null);
   const [customUnit, setCustomUnit] = useState<"min" | "h">("min");
   const [view, setView] = useState<"detail" | "compare">("detail");
-  const [page, setPage] = useState<"sondes" | "discover" | "wifi" | "disk" | "machine">("sondes");
+  const [page, setPage] = useState<"sondes" | "discover" | "wifi" | "disk" | "machine" | "journal">("sondes");
   const [exportError, setExportError] = useState<string | null>(null);
   const [retracing, setRetracing] = useState(false);
   const discovering = useRef(0);
@@ -266,6 +267,9 @@ export function MonitorApp() {
             <button type="button" role="tab" aria-selected={page === "machine"} onClick={() => setPage("machine")} className={toolTab(page === "machine")}>
               Cette machine
             </button>
+            <button type="button" role="tab" aria-selected={page === "journal"} onClick={() => setPage("journal")} className={toolTab(page === "journal")}>
+              Journal
+            </button>
           </div>
         </div>
         <div className="ml-auto flex flex-wrap items-center gap-2">
@@ -296,6 +300,9 @@ export function MonitorApp() {
       </div>
       <div className={page === "machine" ? "flex min-h-0 flex-1 flex-col" : "hidden"}>
         <MachinePanel active={page === "machine"} />
+      </div>
+      <div className={page === "journal" ? "flex min-h-0 flex-1 flex-col" : "hidden"}>
+        <JournalPanel active={page === "journal"} />
       </div>
       {page === "sondes" ? (
         <>
