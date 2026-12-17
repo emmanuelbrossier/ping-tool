@@ -197,12 +197,7 @@ export function DiskPanel({ active }: { active: boolean }) {
                 borderRadius: block.depth === 0 ? 6 : 3,
               }}
             >
-              {block.w > 56 && block.h > 18 ? (
-                <span className="pointer-events-none block truncate px-1.5 pt-0.5 text-[10px] leading-tight text-white/90">
-                  {block.node.name}
-                  {block.w > 88 ? ` · ${formatBytes(block.node.bytes)}` : ""}
-                </span>
-              ) : null}
+              {caption(block)}
             </button>
           );
         })}
@@ -340,8 +335,8 @@ function nest(nodes: DiskNode[], x: number, y: number, width: number, height: nu
   for (const block of placed) {
     const next = { ...block, x: block.x + x, y: block.y + y, depth };
     out.push(next);
-    if (next.node.kind === "dir" && next.node.children.length > 0 && next.w >= 52 && next.h >= 34 && depth < 6) {
-      const header = 13;
+    if (next.node.kind === "dir" && next.node.children.length > 0 && captionHeight(next) > 0 && depth < 6) {
+      const header = captionHeight(next);
       out.push(...nest(next.node.children.filter((child) => child.bytes > 0), next.x + 2, next.y + header, next.w - 4, next.h - header - 2, depth + 1));
     }
   }
@@ -404,6 +399,35 @@ function aspect(row: RowItem[], side: number): number {
   const sum2 = sum * sum;
   if (sum2 === 0 || min === 0) return Infinity;
   return Math.max((side2 * max) / sum2, sum2 / (side2 * min));
+}
+
+function captionHeight(block: { w: number; h: number; node: DiskNode }): number {
+  if (block.node.kind !== "dir" || block.w < 52 || block.h < 30) return 0;
+  return block.w > 140 && block.h > 56 ? 18 : 15;
+}
+
+function caption(block: Block) {
+  const height = captionHeight(block);
+  if (height > 0) {
+    return (
+      <span className="absolute inset-x-0 top-0 flex items-center gap-1 px-1.5 text-[11px] font-semibold leading-none text-white" style={{ height, background: "rgba(5, 10, 18, 0.62)" }}>
+        <span className="truncate">{block.node.name}</span>
+        {block.w > 120 ? <span className="shrink-0 text-[10px] font-normal text-white/70">{formatBytes(block.node.bytes)}</span> : null}
+      </span>
+    );
+  }
+  if (block.w > 72 && block.h > 34) {
+    return (
+      <span className="flex h-full flex-col justify-center px-1.5 text-[11px] font-semibold leading-tight text-white">
+        <span className="truncate">{block.node.name}</span>
+        <span className="truncate text-[10px] font-normal text-white/75">{formatBytes(block.node.bytes)}</span>
+      </span>
+    );
+  }
+  if (block.w > 40 && block.h > 16) {
+    return <span className="block truncate px-1 pt-0.5 text-[10px] font-medium leading-tight text-white">{block.node.name}</span>;
+  }
+  return null;
 }
 
 function fill(node: DiskNode, depth: number): string {
