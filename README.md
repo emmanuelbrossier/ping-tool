@@ -62,7 +62,7 @@ Le clic droit sur un bloc propose : zoom avant, zoom arrière, vue entière, ouv
 
 ### Cette machine
 
-L’onglet **Cette machine** lit les cartes réseau du PC ou du serveur où Pingouille tourne. Pour chaque carte : nom, état, adresse MAC, adresse, masque, passerelle, DNS, et le bail DHCP (serveur, date d’obtention, date de fin). **Actualiser** relit ces informations. Le résultat reste affiché si on change d’onglet.
+L’onglet **Cette machine** lit les cartes réseau du PC ou du serveur où Pingouille tourne. Seules les cartes connectées sont affichées. **Déconnectées** montre les autres, y compris le bouclage. Pour chaque carte : nom, état, adresse MAC, adresse, masque, passerelle, DNS, et le bail DHCP (serveur, date d’obtention, date de fin). **Actualiser** relit ces informations. Le résultat reste affiché si on change d’onglet.
 
 ### Journal
 
@@ -185,7 +185,7 @@ Right-click a block for: zoom in, zoom out, full view, open, delete, choose a di
 
 ### This machine
 
-The **Cette machine** tab reads the network adapters of the PC or server running Pingouille. Each adapter shows its name, state, MAC address, address, mask, gateway, DNS, and the DHCP lease (server, obtained, expires). **Actualiser** reads them again. The result stays on screen if you change tabs.
+The **Cette machine** tab reads the network adapters of the PC or server running Pingouille. Only connected adapters are shown. **Déconnectées** reveals the others, including the loopback. Each adapter shows its name, state, MAC address, address, mask, gateway, DNS, and the DHCP lease (server, obtained, expires). **Actualiser** reads them again. The result stays on screen if you change tabs.
 
 ### Event log
 

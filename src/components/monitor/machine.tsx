@@ -16,6 +16,7 @@ export function MachinePanel({ active }: { active: boolean }) {
   const [report, setReport] = useState<MachineReport | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [showDown, setShowDown] = useState(false);
   const flying = useRef(false);
   const started = useRef(false);
 
@@ -40,6 +41,9 @@ export function MachinePanel({ active }: { active: boolean }) {
     void refresh();
   }, [active]);
 
+  const visible = (report?.adapters ?? []).filter((adapter) => showDown || (adapter.up && adapter.kind !== "loopback"));
+  const hidden = (report?.adapters.length ?? 0) - visible.length;
+
   return (
     <section className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-4">
       <div className="flex flex-wrap items-center gap-3">
@@ -50,6 +54,10 @@ export function MachinePanel({ active }: { active: boolean }) {
             {report?.domain ? <span className="ml-2 text-sm font-normal text-muted">{report.domain}</span> : null}
           </p>
         </div>
+        <label className="inline-flex h-9 items-center gap-2 rounded-lg border border-line px-3 text-sm">
+          <input type="checkbox" checked={showDown} onChange={(event) => setShowDown(event.target.checked)} />
+          Déconnectées{hidden > 0 && !showDown ? ` (${hidden})` : ""}
+        </label>
         <button
           type="button"
           onClick={() => void refresh()}
@@ -61,9 +69,9 @@ export function MachinePanel({ active }: { active: boolean }) {
         </button>
       </div>
       {error ? <p className="text-sm text-loss">{error}</p> : null}
-      {report && report.adapters.length === 0 ? <p className="text-sm text-muted">Aucune carte réseau.</p> : null}
+      {report && visible.length === 0 ? <p className="text-sm text-muted">Aucune carte connectée.</p> : null}
       <div className="grid gap-3 xl:grid-cols-2">
-        {report?.adapters.map((adapter) => (
+        {visible.map((adapter) => (
           <AdapterCard key={`${adapter.name}-${adapter.mac}`} adapter={adapter} />
         ))}
       </div>
