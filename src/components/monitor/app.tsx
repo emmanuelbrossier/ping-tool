@@ -175,6 +175,7 @@ export function MonitorApp() {
       setDraft("");
       setView("detail");
     }
+    return error;
   }
 
   function addMany(hosts: string[]) {

@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
-import { Monitor, Plus, Router } from "lucide-react";
+import { Check, Monitor, Plus, Router } from "lucide-react";
 import { formatMs } from "@/lib/stats";
 import type { LocalRange, ScanHost, ScanService } from "@/lib/probe-types";
+import { useMonitor } from "@/lib/monitor-store";
 import { useProbes } from "@/lib/use-probes";
 
 const ACTIONS: Record<string, string> = {
@@ -27,11 +28,13 @@ export function DiscoverPanel({
   onAddMany,
   onOpenProbes,
 }: {
-  onAdd: (ip: string) => void;
+  onAdd: (ip: string) => string | null;
   onAddMany: (ips: string[]) => string;
   onOpenProbes: () => void;
 }) {
   const { scan, openHost, localRanges } = useProbes();
+  const followedKey = useMonitor((state) => state.targets.map((target) => target.host).join("\n"));
+  const followed = new Set(followedKey.split("\n").filter(Boolean));
   const [range, setRange] = useState("192.168.1.1-254");
   const [locals, setLocals] = useState<LocalRange[]>([]);
   const [picked, setPicked] = useState<string[]>([]);
@@ -107,6 +110,21 @@ export function DiscoverPanel({
     setChecked([]);
     setNotice(null);
     setDone(true);
+  }
+
+  function follow(ip: string) {
+    const error = onAdd(ip);
+    if (!error) {
+      setError(null);
+      setNotice(`${ip} est suivie dans Sondes.`);
+      return;
+    }
+    if (error.includes("déjà")) {
+      setError(null);
+      setNotice(`${ip} est déjà suivie dans Sondes.`);
+      return;
+    }
+    setError(error);
   }
 
   function choose(next: string) {
@@ -315,8 +333,10 @@ export function DiscoverPanel({
               </tr>
             </thead>
             <tbody>
-              {hosts.map((host) => (
-                <tr key={host.ip} className="border-t border-line">
+              {hosts.map((host) => {
+                const watching = followed.has(host.ip.toLowerCase());
+                return (
+                <tr key={host.ip} className={`border-t border-line ${watching ? "bg-signal-dim" : ""}`}>
                   <td className="px-3 py-2">
                     <input
                       type="checkbox"
@@ -347,9 +367,14 @@ export function DiscoverPanel({
                   </td>
                   <td className="px-3 py-2">
                     <span className="flex flex-wrap gap-1">
-                      <button type="button" onClick={() => onAdd(host.ip)} className={toolButton()}>
-                        <Plus className="size-3" aria-hidden="true" />
-                        Sonde
+                      <button
+                        type="button"
+                        aria-pressed={watching}
+                        onClick={() => follow(host.ip)}
+                        className={probeButton(watching)}
+                      >
+                        {watching ? <Check className="size-3" aria-hidden="true" /> : <Plus className="size-3" aria-hidden="true" />}
+                        {watching ? "Suivie" : "Sonde"}
                       </button>
                       {uniqueActions(host.services).map((service) => (
                         <button
@@ -364,7 +389,8 @@ export function DiscoverPanel({
                     </span>
                   </td>
                 </tr>
-              ))}
+                );
+              })}
             </tbody>
           </table>
           </div>
@@ -391,6 +417,12 @@ function uniqueActions(services: ScanService[]): ScanService[] {
     seen.add(service.kind);
     return true;
   });
+}
+
+function probeButton(active: boolean): string {
+  return active
+    ? "inline-flex h-7 items-center gap-1 rounded-lg border border-signal bg-signal px-2 text-xs font-medium text-bg"
+    : toolButton();
 }
 
 function toolButton(): string {
