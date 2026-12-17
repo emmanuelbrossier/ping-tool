@@ -56,7 +56,7 @@ L’onglet **Scan Wi-Fi** interroge la carte sans fil du poste.
 
 ### Signal
 
-L’onglet **Signal**, à côté de Scan Wi-Fi, suit le réseau auquel le poste est connecté. Il relit le signal chaque seconde, sans relancer une recherche des réseaux voisins. Le pourcentage et la couleur utilisent la même échelle que le scan : **−50 dBm = 100 %**, **−100 dBm = 0 %**, du vert vers le rouge. La courbe garde les trois dernières minutes. **Pause** fige la lecture.
+L’onglet **Signal**, à côté de Scan Wi-Fi, suit le réseau auquel le poste est connecté. L’intervalle se choisit : **250 ms**, **500 ms**, **1 s** ou **2 s**. Le défaut est **500 ms**. Il ne relance pas une recherche des réseaux voisins. Le pourcentage et la couleur utilisent la même échelle que le scan : **−50 dBm = 100 %**, **−100 dBm = 0 %**, du vert vers le rouge. La courbe garde les trois dernières minutes. **Pause** fige la lecture.
 
 ### Scan disque
 
@@ -170,7 +170,7 @@ The **Scan Wi-Fi** tab asks the computer’s wireless card.
 
 ### Signal
 
-The **Signal** tab, next to Scan Wi-Fi, follows the network the PC is connected to. It reads the signal every second, without scanning the nearby networks again. The percentage and the color use the same scale as the scan: **−50 dBm = 100%**, **−100 dBm = 0%**, from green to red. The curve keeps the last three minutes. **Pause** freezes the reading.
+The **Signal** tab, next to Scan Wi-Fi, follows the network the PC is connected to. The interval is a choice: **250 ms**, **500 ms**, **1 s**, or **2 s**. The default is **500 ms**. It does not scan the nearby networks again. The percentage and the color use the same scale as the scan: **−50 dBm = 100%**, **−100 dBm = 0%**, from green to red. The curve keeps the last three minutes. **Pause** freezes the reading.
 
 ### Disk scan
 

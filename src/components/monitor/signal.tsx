@@ -3,9 +3,15 @@ import { Pause, Play, Wifi } from "lucide-react";
 import type { LiveLink } from "@/lib/probe-types";
 import { useProbes } from "@/lib/use-probes";
 
-const KEEP = 180;
+const WINDOW_MS = 3 * 60 * 1000;
+const RATES = [
+  { label: "250 ms", value: 250 },
+  { label: "500 ms", value: 500 },
+  { label: "1 s", value: 1000 },
+  { label: "2 s", value: 2000 },
+];
 
-type Sample = { quality: number; rssi: number };
+type Sample = { at: number; quality: number; rssi: number };
 
 export function SignalPanel({ active }: { active: boolean }) {
   const { wifiLive } = useProbes();
@@ -13,11 +19,13 @@ export function SignalPanel({ active }: { active: boolean }) {
   const [history, setHistory] = useState<Record<string, Sample[]>>({});
   const [error, setError] = useState<string | null>(null);
   const [running, setRunning] = useState(true);
+  const [every, setEvery] = useState(500);
   const flying = useRef(false);
 
   async function refresh() {
     if (flying.current) return;
     flying.current = true;
+    const now = Date.now();
     try {
       const report = await wifiLive();
       setLinks(report.links);
@@ -25,9 +33,8 @@ export function SignalPanel({ active }: { active: boolean }) {
         const next = { ...current };
         for (const link of report.links) {
           if (!link.connected) continue;
-          const key = link.name;
-          const previous = next[key] ?? [];
-          next[key] = [...previous, { quality: link.quality, rssi: link.rssiDbm }].slice(-KEEP);
+          const previous = next[link.name] ?? [];
+          next[link.name] = [...previous, { at: now, quality: link.quality, rssi: link.rssiDbm }].filter((sample) => now - sample.at <= WINDOW_MS);
         }
         return next;
       });
@@ -42,9 +49,9 @@ export function SignalPanel({ active }: { active: boolean }) {
   useEffect(() => {
     if (!active || !running) return;
     void refresh();
-    const timer = window.setInterval(() => void refresh(), 1000);
+    const timer = window.setInterval(() => void refresh(), every);
     return () => window.clearInterval(timer);
-  }, [active, running]);
+  }, [active, running, every]);
 
   const connected = links?.filter((link) => link.connected) ?? [];
 
@@ -54,8 +61,21 @@ export function SignalPanel({ active }: { active: boolean }) {
         <div className="min-w-0 flex-1">
           <p className="text-[11px] tracking-widest text-muted">SIGNAL</p>
           <p className="mt-1 max-w-2xl text-sm text-muted">
-            Réseau auquel ce poste est connecté, relu chaque seconde. −50 dBm vaut 100 %, −100 dBm vaut 0 %.
+            Réseau auquel ce poste est connecté, relu à l’intervalle choisi. −50 dBm vaut 100 %, −100 dBm vaut 0 %.
           </p>
+        </div>
+        <div className="flex flex-wrap gap-1" role="group" aria-label="Intervalle">
+          {RATES.map((rate) => (
+            <button
+              key={rate.value}
+              type="button"
+              aria-pressed={every === rate.value}
+              onClick={() => setEvery(rate.value)}
+              className={every === rate.value ? "h-9 rounded-lg border border-signal bg-signal-dim px-2.5 text-sm text-signal" : "h-9 rounded-lg border border-line px-2.5 text-sm"}
+            >
+              {rate.label}
+            </button>
+          ))}
         </div>
         <button type="button" onClick={() => setRunning((value) => !value)} className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-line px-3 text-sm">
           {running ? <Pause className="size-3.5" aria-hidden="true" /> : <Play className="size-3.5" aria-hidden="true" />}
@@ -114,16 +134,12 @@ function Trace({ samples, color }: { samples: Sample[]; color: string }) {
   if (samples.length < 2) {
     return <p className="mt-4 text-sm text-muted">La courbe apparaît après quelques secondes.</p>;
   }
-  const step = width / (KEEP - 1);
-  const start = KEEP - samples.length;
-  const points = samples
-    .map((sample, index) => {
-      const x = (start + index) * step;
-      const y = height - (Math.max(0, Math.min(100, sample.quality)) / 100) * (height - 8) - 4;
-      return `${x.toFixed(1)},${y.toFixed(1)}`;
-    })
-    .join(" ");
-  const area = `${start * step},${height} ${points} ${(start + samples.length - 1) * step},${height}`;
+  const end = samples[samples.length - 1]?.at ?? Date.now();
+  const start = end - WINDOW_MS;
+  const xOf = (at: number) => ((at - start) / WINDOW_MS) * width;
+  const yOf = (quality: number) => height - (Math.max(0, Math.min(100, quality)) / 100) * (height - 8) - 4;
+  const points = samples.map((sample) => `${xOf(sample.at).toFixed(1)},${yOf(sample.quality).toFixed(1)}`).join(" ");
+  const area = `${xOf(samples[0].at).toFixed(1)},${height} ${points} ${xOf(samples[samples.length - 1].at).toFixed(1)},${height}`;
   return (
     <svg viewBox={`0 0 ${width} ${height}`} className="mt-4 h-32 w-full" role="img" aria-label="Signal des trois dernières minutes">
       {[25, 50, 75].map((mark) => (
