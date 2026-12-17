@@ -88,23 +88,6 @@ export type WifiReport = {
   limited: boolean;
 };
 
-export type JournalEvent = {
-  at: string;
-  channel: string;
-  level: number;
-  provider: string;
-  eventId: number;
-  message: string;
-  title: string;
-  meaning: string;
-  check: string;
-};
-
-export type JournalReport = {
-  events: JournalEvent[];
-  denied: string[];
-};
-
 export type Volume = {
   letter: string;
   label: string;

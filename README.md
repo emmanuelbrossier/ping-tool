@@ -60,15 +60,6 @@ L’onglet **Scan disque** dessine le contenu d’un lecteur. On choisit le disq
 
 Le clic droit sur un bloc propose : zoom avant, zoom arrière, vue entière, ouvrir, supprimer, choisir un disque, réanalyser, afficher l’espace libre, propriétés. La suppression demande une confirmation et n’accepte pas le lecteur entier. Les raccourcis et les jonctions ne sont pas suivis, pour ne pas compter deux fois le même dossier.
 
-### Journal
-
-L’onglet **Journal** lit les erreurs récentes de cette machine, dans les journaux Système et Applications. Chaque entrée a un titre en clair, ce que l’erreur veut dire, et ce qu’il faut vérifier. Le message d’origine de Windows reste sous **Message Windows**.
-
-- Période : **1 h**, **24 h** ou **7 j**. Par défaut, seules les erreurs et les critiques sont affichées.
-- **Avertissements** ajoute le niveau en dessous, plus bavard.
-- Les échecs de connexion et les comptes verrouillés viennent du journal Sécurité, s’il est lisible. Sinon, Pingouille le signale : ce journal demande souvent un compte administrateur.
-- Certaines erreurs très courantes, comme un droit refusé à un composant, sont présentées comme généralement sans effet.
-
 ### Chemin
 
 - `tracert` (Windows) ou `traceroute` / `tracepath` (ailleurs) cartographie jusqu’à **12 sauts**.
@@ -178,15 +169,6 @@ The **Scan Wi-Fi** tab asks the computer’s wireless card.
 The **Scan disque** tab draws what is on a drive. Pick the disk, then **Analyser**. Large folders take more room, and their contents are drawn inside them. The folder name sits in a band at the top of its frame. A double-click opens a folder. The trail above the map steps back.
 
 Right-click a block for: zoom in, zoom out, full view, open, delete, choose a disk, rescan, show free space, properties. Delete asks for confirmation and refuses the drive itself. Shortcuts and junctions are not followed, so a folder is not counted twice.
-
-### Event log
-
-The **Journal** tab reads recent errors on this machine, from the System and Application logs. Each entry has a plain-language title, what the error means, and what to check. The original Windows text stays under **Message Windows**.
-
-- Period: **1 h**, **24 h**, or **7 j**. By default only errors and critical events are shown.
-- **Avertissements** adds warnings, which are noisier.
-- Failed sign-ins and locked accounts come from the Security log when it can be read. Otherwise Pingouille says so: that log often needs an administrator account.
-- Some very common events, such as a component being denied a right, are described as usually harmless.
 
 ### Path
 

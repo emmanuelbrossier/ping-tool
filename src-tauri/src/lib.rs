@@ -65,13 +65,6 @@ fn disk_properties(path: String) -> Result<(), String> {
 }
 
 #[tauri::command]
-async fn journal(hours: u32, warnings: bool) -> Result<pingouille_probe::JournalReport, String> {
-    tauri::async_runtime::spawn_blocking(move || pingouille_probe::journal(hours, warnings))
-        .await
-        .map_err(|_| "Lecture du journal impossible.".to_string())?
-}
-
-#[tauri::command]
 async fn wifi_scan() -> Result<pingouille_probe::WifiReport, String> {
     tauri::async_runtime::spawn_blocking(pingouille_probe::wifi_scan)
         .await
@@ -256,7 +249,6 @@ pub fn run() {
             discover,
             scan,
             wifi_scan,
-            journal,
             disk_volumes,
             disk_scan,
             disk_delete,
