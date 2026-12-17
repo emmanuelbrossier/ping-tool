@@ -49,6 +49,7 @@ pub fn download_installer() -> Result<std::path::PathBuf, String> {
     let version = release.tag_name.trim().trim_start_matches('v');
     let path = std::env::temp_dir().join(format!("Pingouille-setup-{version}.exe"));
     let response = agent(Duration::from_secs(120))
+        .map_err(|_| "Téléchargement impossible.".to_string())?
         .get(&asset.browser_download_url)
         .call()
         .map_err(|_| "Téléchargement impossible.".to_string())?;
@@ -66,7 +67,7 @@ pub fn download_installer() -> Result<std::path::PathBuf, String> {
 }
 
 fn fetch_release() -> Result<Release, ()> {
-    let response = agent(Duration::from_secs(20)).get(REPO).call().map_err(|_| ())?;
+    let response = agent(Duration::from_secs(20))?.get(REPO).call().map_err(|_| ())?;
     let text = response.into_string().map_err(|_| ())?;
     serde_json::from_str(&text).map_err(|_| ())
 }
@@ -80,12 +81,14 @@ fn installer(release: &Release) -> Option<&Asset> {
     })
 }
 
-fn agent(read: Duration) -> ureq::Agent {
-    ureq::AgentBuilder::new()
+fn agent(read: Duration) -> Result<ureq::Agent, ()> {
+    let connector = ureq::native_tls::TlsConnector::new().map_err(|_| ())?;
+    Ok(ureq::AgentBuilder::new()
         .timeout_connect(Duration::from_secs(8))
         .timeout_read(read)
         .user_agent("Pingouille")
-        .build()
+        .tls_connector(std::sync::Arc::new(connector))
+        .build())
 }
 
 fn is_newer(latest: &str, current: &str) -> bool {

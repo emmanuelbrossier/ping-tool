@@ -909,6 +909,7 @@ function VersionMark() {
   const [current, setCurrent] = useState(APP_VERSION);
   const [latest, setLatest] = useState<string | null>(null);
   const [available, setAvailable] = useState(false);
+  const [checked, setChecked] = useState(false);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
 
@@ -920,8 +921,11 @@ function VersionMark() {
         setCurrent(status.current || APP_VERSION);
         setLatest(status.latest);
         setAvailable(status.available);
+        setChecked(true);
       })
-      .catch(() => undefined);
+      .catch(() => {
+        if (alive) setChecked(true);
+      });
     return () => {
       alive = false;
     };
@@ -960,6 +964,25 @@ function VersionMark() {
           className="inline-flex h-7 items-center rounded-lg bg-signal px-2.5 text-xs font-medium text-bg disabled:opacity-60"
         >
           {busy ? "Téléchargement…" : `Mettre à jour ${latest}`}
+        </button>
+      ) : checked && !latest ? (
+        <button
+          type="button"
+          onClick={() => {
+            setChecked(false);
+            checkUpdate()
+              .then((status) => {
+                setCurrent(status.current || APP_VERSION);
+                setLatest(status.latest);
+                setAvailable(status.available);
+                setChecked(true);
+              })
+              .catch(() => setChecked(true));
+          }}
+          className="h-7 rounded-lg border border-line px-2 text-xs text-muted"
+          title="La vérification GitHub n'a pas abouti"
+        >
+          Vérifier
         </button>
       ) : null}
       {note ? <p className="text-xs text-loss">{note}</p> : null}
