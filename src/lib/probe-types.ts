@@ -33,6 +33,7 @@ export type ScanHost = {
   rttMs: number | null;
   name: string | null;
   mac: string | null;
+  vendor?: string | null;
   services: ScanService[];
 };
 

@@ -33,6 +33,7 @@ pub struct ScanHost {
     pub rtt_ms: Option<f64>,
     pub name: Option<String>,
     pub mac: Option<String>,
+    pub vendor: Option<String>,
     pub services: Vec<ScanService>,
 }
 
@@ -91,11 +92,14 @@ fn inspect(ip: Ipv4Addr) -> Option<ScanHost> {
     if rtt_ms.is_none() && services.is_empty() {
         return None;
     }
+    let mac = mac_of(ip);
+    let vendor = mac.as_deref().and_then(vendor_of);
     Some(ScanHost {
         ip: ip.to_string(),
         rtt_ms,
         name: reverse_name(ip),
-        mac: mac_of(ip),
+        mac,
+        vendor,
         services,
     })
 }
@@ -126,6 +130,50 @@ fn ping_quick(ip: Ipv4Addr) -> Option<f64> {
         let _ = ip;
         None
     }
+}
+
+fn vendor_of(mac: &str) -> Option<String> {
+    let bytes = mac_bytes(mac)?;
+    if bytes[0] & 0x02 != 0 {
+        return Some("Adresse locale".into());
+    }
+    if bytes[0] & 0x01 != 0 {
+        return None;
+    }
+    const STRIDE: usize = 36;
+    let table = include_bytes!("oui.bin");
+    let key = ((bytes[0] as u32) << 16) | ((bytes[1] as u32) << 8) | bytes[2] as u32;
+    let mut low = 0usize;
+    let mut high = table.len() / STRIDE;
+    while low < high {
+        let mid = (low + high) / 2;
+        let record = &table[mid * STRIDE..mid * STRIDE + 3];
+        let found = ((record[0] as u32) << 16) | ((record[1] as u32) << 8) | record[2] as u32;
+        match found.cmp(&key) {
+            std::cmp::Ordering::Less => low = mid + 1,
+            std::cmp::Ordering::Greater => high = mid,
+            std::cmp::Ordering::Equal => {
+                let name = &table[mid * STRIDE + 3..mid * STRIDE + STRIDE];
+                let end = name.iter().position(|byte| *byte == 0).unwrap_or(name.len());
+                let text = String::from_utf8_lossy(&name[..end]).trim().to_string();
+                return if text.is_empty() { None } else { Some(text) };
+            }
+        }
+    }
+    None
+}
+
+fn mac_bytes(mac: &str) -> Option<[u8; 6]> {
+    let mut bytes = [0u8; 6];
+    let mut index = 0;
+    for part in mac.split(['-', ':']) {
+        if index == 6 || part.len() != 2 {
+            return None;
+        }
+        bytes[index] = u8::from_str_radix(part, 16).ok()?;
+        index += 1;
+    }
+    if index == 6 { Some(bytes) } else { None }
 }
 
 fn mac_of(ip: Ipv4Addr) -> Option<String> {

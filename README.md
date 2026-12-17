@@ -38,7 +38,7 @@ L’onglet **Découverte** cherche les équipements d’une plage. L’onglet **
 - Les cartes réseau du poste sont listées (Ethernet, Wi-Fi, et les autres). Rien n’est coché au départ.
 - **Ce poste** analyse seulement le sous-réseau réellement utilisé par la machine, par exemple `192.168.1.1-254`. Le VPN, le Bluetooth et les adresses `169.254` ne sont pas pris tout seuls.
 - On peut cocher d’autres cartes, ou saisir une plage à la main (`192.168.1.1-254`), puis cliquer sur **Analyser**.
-- Chaque équipement qui répond affiche son adresse, son nom, son adresse matérielle, son temps de réponse, et les services ouverts parmi : site web (80, 8080), site sécurisé (443, 8443), bureau à distance (3389), SSH (22), partage de fichiers (445), écran (5900).
+- Chaque équipement qui répond affiche son adresse, son nom, son adresse matérielle, son constructeur, son temps de réponse, et les services ouverts parmi : site web (80, 8080), site sécurisé (443, 8443), bureau à distance (3389), SSH (22), partage de fichiers (445), écran (5900). Si la machine masque son adresse matérielle, le constructeur indique « Adresse locale ».
 - **Sonde**, sur une ligne, ajoute cette adresse aux sondes et lance le ping continu : latence, pertes et graphique.
 - On peut cocher plusieurs lignes puis **Suivre dans Sondes**. Les adresses partent ensemble dans l’onglet Sondes, dans la limite des 100 cibles. Un lien **Voir les sondes** y emmène.
 - Quand un service a répondu, la ligne propose aussi de l’ouvrir : site, bureau à distance, partage ou SSH.
@@ -131,7 +131,7 @@ The **Discovery** tab looks for devices on a range. The **Probes** tab then ping
 - The PC’s network cards are listed (Ethernet, Wi-Fi, and the others). Nothing is checked at first.
 - **This PC** (`Ce poste`) scans only the subnet the machine is actually using, for example `192.168.1.1-254`. VPN, Bluetooth and `169.254` addresses are not included on their own.
 - Other cards can be checked, or a range typed by hand (`192.168.1.1-254`), then **Analyser**.
-- Each device that answers shows its address, name, hardware address, response time, and open services among: web (80, 8080), secure web (443, 8443), remote desktop (3389), SSH (22), file share (445), screen (5900).
+- Each device that answers shows its address, name, hardware address, manufacturer, response time, and open services among: web (80, 8080), secure web (443, 8443), remote desktop (3389), SSH (22), file share (445), screen (5900). If the machine hides its hardware address, the manufacturer column says “Adresse locale”.
 - **Sonde**, on a row, adds that address to the probes and starts the continuous ping: latency, loss and the chart.
 - Several rows can be checked, then **Suivre dans Sondes**. The addresses are sent together to the Probes tab, up to the 100-target limit. **Voir les sondes** opens that tab.
 - When a service answered, the row can also open it: site, remote desktop, file share or SSH.

@@ -332,7 +332,7 @@ export async function scanRange(spec: string): Promise<ScanReport> {
         name = null;
       }
       if (!services.length && !name) continue;
-      hosts.push({ ip, rttMs: null, name, mac: null, services });
+      hosts.push({ ip, rttMs: null, name, mac: null, vendor: null, services });
     }
   }
   await Promise.all(Array.from({ length: Math.min(32, ips.length) }, () => worker()));

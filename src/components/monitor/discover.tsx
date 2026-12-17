@@ -308,6 +308,7 @@ export function DiscoverPanel({
                 <th className="px-3 py-2 font-normal">Adresse</th>
                 <th className="px-3 py-2 font-normal">Nom</th>
                 <th className="px-3 py-2 font-normal">Matériel</th>
+                <th className="px-3 py-2 font-normal">Constructeur</th>
                 <th className="px-3 py-2 font-normal">Réponse</th>
                 <th className="px-3 py-2 font-normal">Services</th>
                 <th className="px-3 py-2 font-normal">Outils</th>
@@ -331,6 +332,9 @@ export function DiscoverPanel({
                   <td className="px-3 py-2 font-mono">{host.ip}</td>
                   <td className="max-w-48 truncate px-3 py-2 text-muted">{host.name ?? "—"}</td>
                   <td className="px-3 py-2 font-mono text-xs text-muted">{host.mac ?? "—"}</td>
+                  <td className="max-w-40 truncate px-3 py-2 text-xs" title={host.vendor ?? undefined}>
+                    {host.vendor ?? "—"}
+                  </td>
                   <td className="px-3 py-2 font-mono">{host.rttMs == null ? "—" : `${formatMs(host.rttMs)} ms`}</td>
                   <td className="px-3 py-2">
                     <span className="flex flex-wrap gap-1">
