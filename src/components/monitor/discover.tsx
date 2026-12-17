@@ -13,6 +13,15 @@ const ACTIONS: Record<string, string> = {
   share: "Partage",
 };
 
+const SERVICE_TONE: Record<string, string> = {
+  web: "border-[var(--svc-web)] bg-[var(--svc-web-bg)] text-[var(--svc-web)]",
+  secure: "border-[var(--svc-secure)] bg-[var(--svc-secure-bg)] text-[var(--svc-secure)]",
+  rdp: "border-[var(--svc-rdp)] bg-[var(--svc-rdp-bg)] text-[var(--svc-rdp)]",
+  ssh: "border-[var(--svc-ssh)] bg-[var(--svc-ssh-bg)] text-[var(--svc-ssh)]",
+  share: "border-[var(--svc-share)] bg-[var(--svc-share-bg)] text-[var(--svc-share)]",
+  screen: "border-[var(--svc-screen)] bg-[var(--svc-screen-bg)] text-[var(--svc-screen)]",
+};
+
 const HISTORY_KEY = "tracegrid.scans";
 
 type SavedScan = {
@@ -359,7 +368,7 @@ export function DiscoverPanel({
                   <td className="px-3 py-2">
                     <span className="flex flex-wrap gap-1">
                       {host.services.map((service) => (
-                        <span key={service.port} className="rounded-md border border-line px-1.5 py-0.5 text-xs">
+                        <span key={service.port} className={`rounded-md border px-1.5 py-0.5 text-xs ${serviceTone(service.kind)}`}>
                           {service.label}
                         </span>
                       ))}
@@ -381,7 +390,7 @@ export function DiscoverPanel({
                           key={`${service.kind}-${service.port}`}
                           type="button"
                           onClick={() => void openHost(host.ip, service.kind, service.port).catch(() => setError("Impossible d’ouvrir l’outil."))}
-                          className={toolButton()}
+                          className={toolButton(service.kind)}
                         >
                           {ACTIONS[service.kind] ?? service.label}
                         </button>
@@ -425,8 +434,12 @@ function probeButton(active: boolean): string {
     : toolButton();
 }
 
-function toolButton(): string {
-  return "inline-flex h-7 items-center gap-1 rounded-lg border border-line px-2 text-xs";
+function toolButton(kind?: string): string {
+  return `inline-flex h-7 items-center gap-1 rounded-lg border px-2 text-xs ${kind ? serviceTone(kind) : "border-line"}`;
+}
+
+function serviceTone(kind: string): string {
+  return SERVICE_TONE[kind] ?? "border-line";
 }
 
 function readHistory(): SavedScan[] {

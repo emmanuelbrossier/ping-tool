@@ -28,6 +28,18 @@
   --tg-signal-dim: #163056;
   --tg-loss: #ef6b5a;
   --tg-warn: #e0b15a;
+  --svc-web: #5aa7ff;
+  --svc-web-bg: rgb(90 167 255 / 16%);
+  --svc-secure: #3ec6c6;
+  --svc-secure-bg: rgb(62 198 198 / 16%);
+  --svc-rdp: #c49bff;
+  --svc-rdp-bg: rgb(196 155 255 / 16%);
+  --svc-ssh: #e0b15a;
+  --svc-ssh-bg: rgb(224 177 90 / 16%);
+  --svc-share: #7dcea0;
+  --svc-share-bg: rgb(125 206 160 / 16%);
+  --svc-screen: #f0a0c8;
+  --svc-screen-bg: rgb(240 160 200 / 16%);
   --color-bg: var(--tg-bg);
   --color-surface: var(--tg-surface);
   --color-fg: var(--tg-fg);
@@ -50,6 +62,18 @@
   --tg-signal-dim: #e7f1fc;
   --tg-loss: #c5342c;
   --tg-warn: #8a5a10;
+  --svc-web: #1a66d8;
+  --svc-web-bg: rgb(26 102 216 / 12%);
+  --svc-secure: #0e7c86;
+  --svc-secure-bg: rgb(14 124 134 / 12%);
+  --svc-rdp: #6d3cc9;
+  --svc-rdp-bg: rgb(109 60 201 / 12%);
+  --svc-ssh: #8a5a10;
+  --svc-ssh-bg: rgb(138 90 16 / 12%);
+  --svc-share: #1d7a45;
+  --svc-share-bg: rgb(29 122 69 / 12%);
+  --svc-screen: #a33b6b;
+  --svc-screen-bg: rgb(163 59 107 / 12%);
 }
 
 @layer base {

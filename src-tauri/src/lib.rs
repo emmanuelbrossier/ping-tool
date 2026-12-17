@@ -100,15 +100,15 @@ fn open_host(ip: String, kind: String, port: Option<u16>) -> Result<(), String> 
             command.args(["/C", "start", "", &url]);
             command
         }
-        "rdp" => {
-            let mut command = std::process::Command::new("mstsc");
-            command.arg(format!("/v:{ip}"));
-            command
-        }
+        "rdp" => return open_rdp(&ip),
         "ssh" => {
             let mut command = std::process::Command::new("cmd");
-            command.args(["/C", "start", "cmd", "/K", "ssh", &ip]);
+            command.args(["/C", "start", &format!("SSH {ip}"), "cmd"]);
             command
+                .spawn()
+                .map(|_| ())
+                .map_err(|_| "Impossible d'ouvrir l'invite de commandes.".to_string())?;
+            return Ok(());
         }
         "share" => {
             let mut command = std::process::Command::new("explorer");
@@ -121,6 +121,18 @@ fn open_host(ip: String, kind: String, port: Option<u16>) -> Result<(), String> 
         .spawn()
         .map(|_| ())
         .map_err(|_| "Impossible d'ouvrir l'outil.".to_string())
+}
+
+fn open_rdp(ip: &str) -> Result<(), String> {
+    let path = std::env::temp_dir().join(format!("pingouille-{ip}.rdp"));
+    let body = format!("full address:s:{ip}\r\nprompt for credentials:i:1\r\n");
+    std::fs::write(&path, body).map_err(|_| "Impossible de préparer le bureau à distance.".to_string())?;
+    std::process::Command::new("mstsc")
+        .arg("/edit")
+        .arg(&path)
+        .spawn()
+        .map(|_| ())
+        .map_err(|_| "Impossible d'ouvrir le bureau à distance.".to_string())
 }
 
 #[tauri::command]

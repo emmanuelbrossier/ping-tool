@@ -41,7 +41,7 @@ L’onglet **Scan réseau** cherche les équipements d’une plage. L’onglet *
 - Chaque équipement qui répond affiche son adresse, son nom, son adresse matérielle, son constructeur, son temps de réponse, et les services ouverts parmi : site web (80, 8080), site sécurisé (443, 8443), bureau à distance (3389), SSH (22), partage de fichiers (445), écran (5900). Si la machine masque son adresse matérielle, le constructeur indique « Adresse locale ».
 - **Sonde**, sur une ligne, ajoute cette adresse aux sondes et lance le ping continu : latence, pertes et graphique. La ligne et le bouton passent alors en surbrillance, avec le libellé **Suivie**.
 - On peut cocher plusieurs lignes puis **Suivre dans Sondes**. Les adresses partent ensemble dans l’onglet Sondes, dans la limite des 100 cibles. Un lien **Voir les sondes** y emmène.
-- Quand un service a répondu, la ligne propose aussi de l’ouvrir : site, bureau à distance, partage ou SSH.
+- Quand un service a répondu, la ligne propose aussi de l’ouvrir : site, bureau à distance, partage ou SSH. Chaque type a sa couleur, dans la colonne des services et sur le bouton. **SSH** ouvre seulement une invite de commandes, sans utiliser le nom du poste. **Bureau à distance** ouvre la fenêtre de connexion avec l’adresse déjà écrite, sans lancer la session.
 - Le tableau reste là si on passe aux sondes puis qu’on revient. Les **12 derniers scans** sont gardés dans **Historique**. On rouvre un ancien scan pour lancer encore des pings, ou pour ouvrir les services qui avaient répondu. **Oublier** retire l’entrée choisie.
 
 ### Scan Wi-Fi
@@ -151,7 +151,7 @@ The **Scan réseau** tab looks for devices on a range. The **Probes** tab then p
 - Each device that answers shows its address, name, hardware address, manufacturer, response time, and open services among: web (80, 8080), secure web (443, 8443), remote desktop (3389), SSH (22), file share (445), screen (5900). If the machine hides its hardware address, the manufacturer column says “Adresse locale”.
 - **Sonde**, on a row, adds that address to the probes and starts the continuous ping: latency, loss and the chart. The row and the button then highlight, and the label becomes **Suivie**.
 - Several rows can be checked, then **Suivre dans Sondes**. The addresses are sent together to the Probes tab, up to the 100-target limit. **Voir les sondes** opens that tab.
-- When a service answered, the row can also open it: site, remote desktop, file share or SSH.
+- When a service answered, the row can also open it: site, remote desktop, file share or SSH. Each kind has its own color, in the service column and on the button. **SSH** only opens a command prompt, without using the PC’s user name. **Bureau à distance** opens the connection window with the address already filled in, without starting the session.
 - The table stays if you switch to probes and come back. The **last 12 scans** are kept in **Historique**. An older scan can still start pings, or open the services that had answered. **Oublier** removes the selected entry.
 
 ### Wi-Fi scan
