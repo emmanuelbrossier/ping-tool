@@ -2,6 +2,13 @@ import { useMemo } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { discoverPaths, localRanges, probeTargets, scanRange } from "./probe.functions";
 import type { LocalRange, PathResult, ProbeResult, ScanReport } from "./probe-types";
+import { APP_VERSION } from "./version";
+
+export type UpdateStatus = {
+  current: string;
+  latest: string | null;
+  available: boolean;
+};
 
 export type ProbeClient = {
   probe: (hosts: string[]) => Promise<ProbeResult[]>;
@@ -9,6 +16,8 @@ export type ProbeClient = {
   scan: (range: string) => Promise<ScanReport>;
   localRanges: () => Promise<LocalRange[]>;
   openHost: (ip: string, kind: string, port?: number) => Promise<void>;
+  checkUpdate: () => Promise<UpdateStatus>;
+  installUpdate: () => Promise<void>;
 };
 
 export function useProbes(): ProbeClient {
@@ -36,6 +45,10 @@ export function useProbes(): ProbeClient {
           return;
         }
         throw new Error("Cet outil s’ouvre depuis le programme Windows.");
+      },
+      checkUpdate: async () => ({ current: APP_VERSION, latest: null, available: false }),
+      installUpdate: async () => {
+        throw new Error("La mise à jour s’installe depuis le programme Windows.");
       },
     }),
     [probe, discover, scan, ranges],

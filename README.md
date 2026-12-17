@@ -6,7 +6,7 @@ Surveillance de latence et de pertes sur plusieurs cibles à la fois. Le program
 
 [Pingouille pour Windows](https://github.com/emmanuelbrossier/ping-tool/releases/latest/download/Pingouille-setup.exe)
 
-Lancez `Pingouille-setup.exe`. L’installateur demande la langue, français ou anglais. Le programme utilise le navigateur déjà inclus dans Windows : il n’embarque plus Chromium, et il est beaucoup plus léger. Les mesures partent du PC, avec `ping` et `tracert`. L’interface du programme reste en français.
+Lancez `Pingouille-setup.exe`. L’installateur demande la langue, français ou anglais. Le programme utilise le navigateur déjà inclus dans Windows : il n’embarque plus Chromium, et il est beaucoup plus léger. Les mesures partent du PC, avec `ping` et `tracert`. L’interface du programme reste en français. Le numéro de version est affiché à droite des thèmes. Au démarrage, le programme compare cette version avec la dernière publiée. S’il en existe une plus récente, le bouton **Mettre à jour** télécharge l’installateur et l’ouvre.
 
 Toutes les versions : [github.com/emmanuelbrossier/ping-tool/releases](https://github.com/emmanuelbrossier/ping-tool/releases)
 
@@ -99,7 +99,7 @@ Latency and packet-loss monitoring for several targets at once. The Windows prog
 
 [Pingouille for Windows](https://github.com/emmanuelbrossier/ping-tool/releases/latest/download/Pingouille-setup.exe)
 
-Run `Pingouille-setup.exe`. The installer asks for a language, French or English. The program uses the browser already included with Windows, so it no longer ships Chromium and is much lighter. Measurements come from the PC, using `ping` and `tracert`. The program interface stays in French.
+Run `Pingouille-setup.exe`. The installer asks for a language, French or English. The program uses the browser already included with Windows, so it no longer ships Chromium and is much lighter. Measurements come from the PC, using `ping` and `tracert`. The program interface stays in French. The version number sits to the right of the theme buttons. On startup the program compares it with the latest published release. If a newer one exists, **Mettre à jour** downloads the installer and opens it.
 
 All releases: [github.com/emmanuelbrossier/ping-tool/releases](https://github.com/emmanuelbrossier/ping-tool/releases)
 

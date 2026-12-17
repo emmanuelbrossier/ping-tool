@@ -1,3 +1,5 @@
+mod update;
+
 #[tauri::command]
 async fn probe(hosts: Vec<String>) -> Result<Vec<pingouille_probe::ProbeResult>, String> {
     tauri::async_runtime::spawn_blocking(move || pingouille_probe::probe_many(hosts))
@@ -98,6 +100,37 @@ fn save_export(app: tauri::AppHandle, filename: String, body: String) -> Result<
     std::fs::write(&path, body.as_bytes()).map_err(|_| "Enregistrement impossible.".to_string())
 }
 
+#[tauri::command]
+fn check_update(app: tauri::AppHandle) -> update::UpdateStatus {
+    update::status(&app.package_info().version.to_string())
+}
+
+#[tauri::command]
+async fn install_update(app: tauri::AppHandle) -> Result<(), String> {
+    let path = tauri::async_runtime::spawn_blocking(update::download_installer)
+        .await
+        .map_err(|_| "Téléchargement impossible.".to_string())??;
+    launch_installer(&path)?;
+    std::thread::sleep(std::time::Duration::from_millis(400));
+    app.exit(0);
+    Ok(())
+}
+
+#[cfg(windows)]
+fn launch_installer(path: &std::path::Path) -> Result<(), String> {
+    use std::os::windows::process::CommandExt;
+    std::process::Command::new(path)
+        .creation_flags(0x00000008)
+        .spawn()
+        .map(|_| ())
+        .map_err(|_| "L'installateur n'a pas pu démarrer.".to_string())
+}
+
+#[cfg(not(windows))]
+fn launch_installer(_path: &std::path::Path) -> Result<(), String> {
+    Err("La mise à jour s'installe depuis le programme Windows.".into())
+}
+
 #[cfg(windows)]
 fn pick_save_path(name: &str, title: &str, kind: &str) -> Option<std::path::PathBuf> {
     rfd::FileDialog::new()
@@ -115,7 +148,16 @@ fn pick_save_path(_name: &str, _title: &str, _kind: &str) -> Option<std::path::P
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
-        .invoke_handler(tauri::generate_handler![probe, discover, scan, open_host, local_ranges, save_export])
+        .invoke_handler(tauri::generate_handler![
+            probe,
+            discover,
+            scan,
+            open_host,
+            local_ranges,
+            save_export,
+            check_update,
+            install_update
+        ])
         .run(tauri::generate_context!())
         .expect("Pingouille n'a pas pu démarrer");
 }

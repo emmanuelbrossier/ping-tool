@@ -6,6 +6,7 @@ import { lossIncidents, interpret, alignBuckets, type Series } from "@/lib/corre
 import { useMonitor, type Target } from "@/lib/monitor-store";
 import { formatMs, formatPct, summarize } from "@/lib/stats";
 import { useProbes } from "@/lib/use-probes";
+import { APP_VERSION } from "@/lib/version";
 import { LossReport } from "./report";
 import { TimelineChart } from "./timeline";
 import { DiscoverPanel } from "./discover";
@@ -269,6 +270,7 @@ export function MonitorApp() {
               Clair
             </button>
           </div>
+          <VersionMark />
         </div>
       </header>
 
@@ -890,6 +892,69 @@ function toolbarChip(active: boolean): string {
   return `h-8 rounded-lg border px-2.5 text-xs ${
     active ? "border-signal bg-signal-dim text-signal" : "border-line bg-surface text-muted"
   }`;
+}
+
+function VersionMark() {
+  const { checkUpdate, installUpdate } = useProbes();
+  const [current, setCurrent] = useState(APP_VERSION);
+  const [latest, setLatest] = useState<string | null>(null);
+  const [available, setAvailable] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState<string | null>(null);
+
+  useEffect(() => {
+    let alive = true;
+    checkUpdate()
+      .then((status) => {
+        if (!alive) return;
+        setCurrent(status.current || APP_VERSION);
+        setLatest(status.latest);
+        setAvailable(status.available);
+      })
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, [checkUpdate]);
+
+  async function update() {
+    setBusy(true);
+    setNote(null);
+    try {
+      await installUpdate();
+    } catch (caught) {
+      const message =
+        typeof caught === "string"
+          ? caught
+          : caught instanceof Error
+            ? caught.message
+            : "Mise à jour impossible.";
+      setNote(message);
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="flex items-center gap-2">
+      <p
+        className="font-mono text-xs text-muted"
+        title={available && latest ? `La version ${latest} est disponible` : latest ? `Version ${current}, à jour` : "Version installée"}
+      >
+        {current}
+      </p>
+      {available && latest ? (
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => void update()}
+          className="inline-flex h-7 items-center rounded-lg bg-signal px-2.5 text-xs font-medium text-bg disabled:opacity-60"
+        >
+          {busy ? "Téléchargement…" : `Mettre à jour ${latest}`}
+        </button>
+      ) : null}
+      {note ? <p className="text-xs text-loss">{note}</p> : null}
+    </div>
+  );
 }
 
 function toolTab(active: boolean): string {

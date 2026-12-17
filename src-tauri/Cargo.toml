@@ -1,6 +1,6 @@
 [package]
 name = "pingouille"
-version = "1.0.25"
+version = "1.0.26"
 edition = "2021"
 description = "Pingouille"
 
@@ -16,6 +16,7 @@ pingouille-probe = { path = "probe" }
 tauri = { version = "2", features = [] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+ureq = { version = "2.12", default-features = false, features = ["native-tls"] }
 
 [target.'cfg(windows)'.dependencies]
 rfd = "0.15"
