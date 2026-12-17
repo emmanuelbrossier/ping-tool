@@ -52,7 +52,7 @@ pub fn volumes() -> Vec<Volume> {
     }
 }
 
-pub fn scan_disk(root: String, progress: impl FnMut(u64, &str)) -> Result<DiskReport, String> {
+pub fn scan_disk(root: String, progress: impl FnMut(u64, &str) + Send) -> Result<DiskReport, String> {
     #[cfg(windows)]
     {
         scan_windows(root, progress)
@@ -195,26 +195,243 @@ fn kind_label(kind: &str) -> &'static str {
 }
 
 #[cfg(windows)]
-fn scan_windows(root: String, mut progress: impl FnMut(u64, &str)) -> Result<DiskReport, String> {
+fn scan_windows(root: String, progress: impl FnMut(u64, &str) + Send) -> Result<DiskReport, String> {
+    use std::sync::{atomic::{AtomicU64, Ordering}, Arc, Mutex};
+    use std::thread;
     let root_path = root_of(&root)?;
     let root_text = root_path.to_string_lossy().to_string();
     let (total, free) = space_of(&root_path);
-    let mut files = 0u64;
-    let mut denied = 0u64;
-    let mut tree = walk(&root_path, root_text.trim_end_matches('\\').to_string(), &mut files, &mut denied, &mut progress)?;
+    let stats = Arc::new(Stats {
+        files: AtomicU64::new(0),
+        denied: AtomicU64::new(0),
+    });
+    let progress = Arc::new(Mutex::new(progress));
+    let entries = read_dir(&root_path).unwrap_or_default();
+    let mut tree = DiskNode {
+        name: root_text.trim_end_matches('\\').to_string(),
+        path: root_text.clone(),
+        bytes: 0,
+        files: 0,
+        kind: "dir".into(),
+        children: Vec::new(),
+    };
+    let mut loose_bytes = 0u64;
+    let mut loose_files = 0u64;
+    let mut folders = Vec::new();
+    for entry in entries {
+        if entry.directory {
+            folders.push(entry);
+            continue;
+        }
+        absorb_file(&mut tree, &root_path, &entry, &stats, &progress, &mut loose_bytes, &mut loose_files);
+    }
+    if loose_bytes > 0 {
+        tree.children.push(DiskNode {
+            name: "Petits fichiers".into(),
+            path: String::new(),
+            bytes: loose_bytes,
+            files: loose_files,
+            kind: "other".into(),
+            children: Vec::new(),
+        });
+    }
+    let scanned_folders = thread::scope(|scope| {
+        let mut jobs = Vec::new();
+        for entry in folders {
+            let stats = Arc::clone(&stats);
+            let progress = Arc::clone(&progress);
+            let root_path = root_path.clone();
+            jobs.push(scope.spawn(move || {
+                let path = root_path.join(&entry.name);
+                walk(&path, entry.name, &stats, &progress)
+            }));
+        }
+        jobs.into_iter().filter_map(|job| job.join().ok()).collect::<Vec<_>>()
+    });
+    for folder in scanned_folders {
+        tree.bytes += folder.bytes;
+        tree.files += folder.files;
+        if folder.bytes > 0 || folder.files > 0 {
+            tree.children.push(folder);
+        }
+    }
     let scanned = tree.bytes;
-    let mut budget = 4500u32;
-    let min_keep = 6usize;
-    prune(&mut tree, &mut budget, min_keep);
+    prune(&mut tree);
+    let _ = progress.lock().map(|mut callback| callback(stats.files.load(Ordering::Relaxed), &root_text));
     Ok(DiskReport {
         root: root_text,
         total,
         free,
         scanned,
-        files,
-        denied,
+        files: stats.files.load(Ordering::Relaxed),
+        denied: stats.denied.load(Ordering::Relaxed),
         tree,
     })
+}
+
+#[cfg(windows)]
+struct Stats {
+    files: std::sync::atomic::AtomicU64,
+    denied: std::sync::atomic::AtomicU64,
+}
+
+#[cfg(windows)]
+struct Found {
+    name: String,
+    bytes: u64,
+    directory: bool,
+}
+
+#[cfg(windows)]
+fn walk(path: &Path, name: String, stats: &Stats, progress: &std::sync::Mutex<impl FnMut(u64, &str)>) -> DiskNode {
+    let mut node = DiskNode {
+        name,
+        path: path.to_string_lossy().to_string(),
+        bytes: 0,
+        files: 0,
+        kind: "dir".into(),
+        children: Vec::new(),
+    };
+    let entries = match read_dir(path) {
+        Some(entries) => entries,
+        None => {
+            stats.denied.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+            return node;
+        }
+    };
+    let mut loose_bytes = 0u64;
+    let mut loose_files = 0u64;
+    for entry in entries {
+        if entry.directory {
+            let child = walk(&path.join(&entry.name), entry.name, stats, progress);
+            node.bytes += child.bytes;
+            node.files += child.files;
+            if child.bytes > 0 || child.files > 0 {
+                node.children.push(child);
+            }
+        } else {
+            absorb_file(&mut node, path, &entry, stats, progress, &mut loose_bytes, &mut loose_files);
+        }
+    }
+    if loose_bytes > 0 {
+        node.children.push(DiskNode {
+            name: "Petits fichiers".into(),
+            path: String::new(),
+            bytes: loose_bytes,
+            files: loose_files,
+            kind: "other".into(),
+            children: Vec::new(),
+        });
+    }
+    node
+}
+
+#[cfg(windows)]
+fn absorb_file(
+    node: &mut DiskNode,
+    parent: &Path,
+    entry: &Found,
+    stats: &Stats,
+    progress: &std::sync::Mutex<impl FnMut(u64, &str)>,
+    loose_bytes: &mut u64,
+    loose_files: &mut u64,
+) {
+    use std::sync::atomic::Ordering;
+    node.bytes += entry.bytes;
+    node.files += 1;
+    let count = stats.files.fetch_add(1, Ordering::Relaxed) + 1;
+    if count % 8000 == 0 {
+        if let Ok(mut callback) = progress.lock() {
+            callback(count, &parent.to_string_lossy());
+        }
+    }
+    if entry.bytes >= 1024 * 1024 {
+        node.children.push(DiskNode {
+            name: entry.name.clone(),
+            path: parent.join(&entry.name).to_string_lossy().to_string(),
+            bytes: entry.bytes,
+            files: 1,
+            kind: "file".into(),
+            children: Vec::new(),
+        });
+        return;
+    }
+    *loose_bytes += entry.bytes;
+    *loose_files += 1;
+}
+
+#[cfg(windows)]
+fn read_dir(path: &Path) -> Option<Vec<Found>> {
+    use windows::Win32::Storage::FileSystem::{
+        FindFirstFileExW, FindNextFileW, FIND_FIRST_EX_LARGE_FETCH, WIN32_FIND_DATAW, FindExInfoBasic,
+        FindExSearchNameMatch,
+    };
+    use windows::core::PCWSTR;
+    let pattern = long_pattern(path);
+    let wide = wide(&pattern);
+    let mut data = WIN32_FIND_DATAW::default();
+    let handle = unsafe {
+        FindFirstFileExW(
+            PCWSTR(wide.as_ptr()),
+            FindExInfoBasic,
+            &mut data as *mut WIN32_FIND_DATAW as *mut core::ffi::c_void,
+            FindExSearchNameMatch,
+            None,
+            FIND_FIRST_EX_LARGE_FETCH,
+        )
+    }
+    .ok()?;
+    let _guard = FindGuard(handle);
+    let mut found = Vec::new();
+    loop {
+        if let Some(entry) = found_from(&data) {
+            found.push(entry);
+        }
+        if unsafe { FindNextFileW(handle, &mut data) }.is_err() {
+            break;
+        }
+    }
+    Some(found)
+}
+
+#[cfg(windows)]
+struct FindGuard(windows::Win32::Foundation::HANDLE);
+
+#[cfg(windows)]
+impl Drop for FindGuard {
+    fn drop(&mut self) {
+        unsafe {
+            let _ = windows::Win32::Storage::FileSystem::FindClose(self.0);
+        }
+    }
+}
+
+#[cfg(windows)]
+fn found_from(data: &windows::Win32::Storage::FileSystem::WIN32_FIND_DATAW) -> Option<Found> {
+    const DIRECTORY: u32 = 16;
+    const REPARSE: u32 = 1024;
+    let name = wide_text(&data.cFileName);
+    if name.is_empty() || name == "." || name == ".." || data.dwFileAttributes & REPARSE != 0 {
+        return None;
+    }
+    let directory = data.dwFileAttributes & DIRECTORY != 0;
+    let bytes = if directory {
+        0
+    } else {
+        ((data.nFileSizeHigh as u64) << 32) | data.nFileSizeLow as u64
+    };
+    Some(Found { name, bytes, directory })
+}
+
+#[cfg(windows)]
+fn long_pattern(path: &Path) -> String {
+    let text = path.to_string_lossy().replace('/', "\\");
+    let text = text.trim_end_matches('\\');
+    if let Some(rest) = text.strip_prefix("\\\\?\\") {
+        format!("\\\\?\\{rest}\\*")
+    } else {
+        format!("\\\\?\\{text}\\*")
+    }
 }
 
 #[cfg(windows)]
@@ -231,106 +448,19 @@ fn space_of(root: &Path) -> (u64, u64) {
     (total, free)
 }
 
-#[cfg(windows)]
-fn walk(path: &Path, name: String, files: &mut u64, denied: &mut u64, progress: &mut impl FnMut(u64, &str)) -> Result<DiskNode, String> {
-    let mut node = DiskNode {
-        name,
-        path: path.to_string_lossy().to_string(),
-        bytes: 0,
-        files: 0,
-        kind: "dir".into(),
-        children: Vec::new(),
-    };
-    let entries = match std::fs::read_dir(path) {
-        Ok(entries) => entries,
-        Err(_) => {
-            *denied += 1;
-            return Ok(node);
-        }
-    };
-    let mut loose_bytes = 0u64;
-    let mut loose_files = 0u64;
-    for entry in entries.flatten() {
-        let child_path = entry.path();
-        let meta = match std::fs::symlink_metadata(&child_path) {
-            Ok(meta) => meta,
-            Err(_) => {
-                *denied += 1;
-                continue;
-            }
-        };
-        if is_reparse(&meta) {
-            continue;
-        }
-        let child_name = entry.file_name().to_string_lossy().to_string();
-        if meta.is_dir() {
-            let child = walk(&child_path, child_name, files, denied, progress)?;
-            node.bytes += child.bytes;
-            node.files += child.files;
-            if child.bytes > 0 || child.files > 0 {
-                node.children.push(child);
-            }
-        } else {
-            let length = meta.len();
-            node.bytes += length;
-            node.files += 1;
-            *files += 1;
-            if *files % 2500 == 0 {
-                progress(*files, &child_path.to_string_lossy());
-            }
-            if length >= 8 * 1024 * 1024 {
-                node.children.push(DiskNode {
-                    name: child_name,
-                    path: child_path.to_string_lossy().to_string(),
-                    bytes: length,
-                    files: 1,
-                    kind: "file".into(),
-                    children: Vec::new(),
-                });
-            } else {
-                loose_bytes += length;
-                loose_files += 1;
-            }
-        }
-    }
-    if loose_bytes > 0 {
-        node.children.push(DiskNode {
-            name: "Petits fichiers".into(),
-            path: String::new(),
-            bytes: loose_bytes,
-            files: loose_files,
-            kind: "other".into(),
-            children: Vec::new(),
-        });
-    }
-    node.children.sort_by(|left, right| right.bytes.cmp(&left.bytes).then(left.name.cmp(&right.name)));
-    Ok(node)
-}
-
-#[cfg(windows)]
-fn is_reparse(meta: &std::fs::Metadata) -> bool {
-    use std::os::windows::fs::MetadataExt;
-    meta.file_attributes() & 0x400 != 0
-}
-
-fn prune(node: &mut DiskNode, budget: &mut u32, min_keep: usize) {
+fn prune(node: &mut DiskNode) {
     if node.kind != "dir" || node.children.is_empty() {
         return;
     }
-    if *budget == 0 {
-        node.children.clear();
-        return;
-    }
-    node.children.sort_by(|left, right| right.bytes.cmp(&left.bytes));
-    let floor = (node.bytes / 80).max(256 * 1024);
+    node.children.sort_by(|left, right| right.bytes.cmp(&left.bytes).then(left.name.cmp(&right.name)));
+    let floor = (node.bytes / 700).max(512 * 1024);
     let mut kept = Vec::new();
     let mut rest_bytes = 0u64;
     let mut rest_files = 0u64;
     for (index, mut child) in node.children.drain(..).enumerate() {
-        if (index < min_keep || child.bytes >= floor) && *budget > 0 {
-            *budget -= 1;
+        if kept.len() < 60 && (index < 30 || child.bytes >= floor) {
             if child.kind == "dir" {
-                prune(&mut child, budget, min_keep);
+                prune(&mut child);
             }
             kept.push(child);
         } else {
@@ -408,21 +538,35 @@ mod tests {
 
     #[test]
     fn keeps_the_largest_children() {
+        let mut children = vec![DiskNode {
+            name: "big".into(),
+            path: "C:\\big".into(),
+            bytes: 800,
+            files: 1,
+            kind: "dir".into(),
+            children: vec![],
+        }];
+        for index in 0..40 {
+            children.push(DiskNode {
+                name: format!("tiny-{index}"),
+                path: format!("C:\\tiny-{index}"),
+                bytes: 10,
+                files: 1,
+                kind: "dir".into(),
+                children: vec![],
+            });
+        }
         let mut tree = DiskNode {
             name: "C:".into(),
             path: "C:\\".into(),
-            bytes: 1000,
-            files: 4,
+            bytes: 1200,
+            files: 41,
             kind: "dir".into(),
-            children: vec![
-                DiskNode { name: "big".into(), path: "C:\\big".into(), bytes: 800, files: 1, kind: "dir".into(), children: vec![] },
-                DiskNode { name: "mid".into(), path: "C:\\mid".into(), bytes: 150, files: 1, kind: "dir".into(), children: vec![] },
-                DiskNode { name: "tiny".into(), path: "C:\\tiny".into(), bytes: 50, files: 2, kind: "dir".into(), children: vec![] },
-            ],
+            children,
         };
-        let mut budget = 2;
-        prune(&mut tree, &mut budget, 1);
+        prune(&mut tree);
         assert!(tree.children.iter().any(|child| child.name == "big"));
         assert!(tree.children.iter().any(|child| child.kind == "other"));
+        assert!(tree.children.len() < 40);
     }
 }

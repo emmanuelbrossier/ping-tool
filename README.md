@@ -56,7 +56,7 @@ L’onglet **Wi-Fi** interroge la carte sans fil du poste.
 
 ### Espace disque
 
-L’onglet **Disque** dessine le contenu d’un lecteur. On choisit le disque, puis **Analyser**. Les grands dossiers prennent plus de place. Un double-clic entre dans un dossier. Le fil d’Ariane au-dessus ramène en arrière.
+L’onglet **Disque** dessine le contenu d’un lecteur. On choisit le disque, puis **Analyser**. Les grands dossiers prennent plus de place, et leur contenu apparaît à l’intérieur. Un double-clic entre dans un dossier. Le fil d’Ariane au-dessus ramène en arrière.
 
 Le clic droit sur un bloc propose : zoom avant, zoom arrière, vue entière, ouvrir, supprimer, choisir un disque, réanalyser, afficher l’espace libre, propriétés. La suppression demande une confirmation et n’accepte pas le lecteur entier. Les raccourcis et les jonctions ne sont pas suivis, pour ne pas compter deux fois le même dossier.
 
@@ -166,7 +166,7 @@ The **Wi-Fi** tab asks the computer’s wireless card.
 
 ### Disk space
 
-The **Disque** tab draws what is on a drive. Pick the disk, then **Analyser**. Large folders take more room. A double-click opens a folder. The trail above the map steps back.
+The **Disque** tab draws what is on a drive. Pick the disk, then **Analyser**. Large folders take more room, and their contents are drawn inside them. A double-click opens a folder. The trail above the map steps back.
 
 Right-click a block for: zoom in, zoom out, full view, open, delete, choose a disk, rescan, show free space, properties. Delete asks for confirmation and refuses the drive itself. Shortcuts and junctions are not followed, so a folder is not counted twice.
 

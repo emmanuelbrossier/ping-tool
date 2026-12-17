@@ -3,10 +3,15 @@ import { HardDrive, RefreshCw } from "lucide-react";
 import type { DiskNode, DiskProgress, DiskReport, Volume } from "@/lib/probe-types";
 import { useProbes } from "@/lib/use-probes";
 
-type Block = { node: DiskNode; x: number; y: number; w: number; h: number };
+type Block = { node: DiskNode; x: number; y: number; w: number; h: number; depth: number };
 type Menu = { x: number; y: number; node: DiskNode };
 
-const FILLS = ["#1a457f", "#1d5c86", "#1a6a78", "#24543f", "#2c4f86", "#1b3d66"];
+const FILLS = [
+  ["#173e73", "#1d4e86", "#1a6280", "#1e5648", "#2a4678"],
+  ["#214e8c", "#1a6d86", "#24624f", "#31548f", "#1b4570"],
+  ["#2a5e9e", "#1f7c90", "#2c735c", "#3a62a0", "#245484"],
+  ["#3a6eae", "#2a8a9a", "#36866c", "#4a72b0", "#2e6494"],
+];
 
 export function DiskPanel({ active }: { active: boolean }) {
   const { diskVolumes, diskScan, diskDelete, diskOpen, diskProperties } = useProbes();
@@ -76,7 +81,7 @@ export function DiskPanel({ active }: { active: boolean }) {
   }
 
   const current = report ? locate(report.tree, zoom) ?? report.tree : null;
-  const blocks = current ? place(visibleChildren(current, report, showFree), size.w, size.h) : [];
+  const blocks = current ? nest(visibleChildren(current, report, showFree), 0, 0, size.w, size.h, 0) : [];
 
   function zoomIn(node: DiskNode) {
     if (node.kind !== "dir" || node.children.length === 0) return;
@@ -187,15 +192,15 @@ export function DiskPanel({ active }: { active: boolean }) {
                 top: block.y + 1,
                 width: Math.max(0, block.w - 2),
                 height: Math.max(0, block.h - 2),
-                background: fill(block.node, block.x),
-                outline: activeBlock ? "2px solid #5aa7ff" : "1px solid rgba(8,14,24,0.45)",
-                borderRadius: 6,
+                background: fill(block.node, block.depth),
+                outline: activeBlock ? "2px solid #5aa7ff" : "1px solid rgba(8,14,24,0.35)",
+                borderRadius: block.depth === 0 ? 6 : 3,
               }}
             >
-              {block.w > 72 && block.h > 28 ? (
-                <span className="block px-2 py-1.5 text-[11px] leading-tight text-white">
-                  <span className="block truncate font-medium">{block.node.name}</span>
-                  <span className="block truncate text-white/75">{formatBytes(block.node.bytes)}</span>
+              {block.w > 56 && block.h > 18 ? (
+                <span className="pointer-events-none block truncate px-1.5 pt-0.5 text-[10px] leading-tight text-white/90">
+                  {block.node.name}
+                  {block.w > 88 ? ` · ${formatBytes(block.node.bytes)}` : ""}
                 </span>
               ) : null}
             </button>
@@ -329,6 +334,20 @@ function drop(node: DiskNode, path: string): DiskNode {
   return { ...node, bytes: Math.max(0, node.bytes - removed), files: Math.max(0, node.files - files), children };
 }
 
+function nest(nodes: DiskNode[], x: number, y: number, width: number, height: number, depth: number): Block[] {
+  const placed = place(nodes, width, height);
+  const out: Block[] = [];
+  for (const block of placed) {
+    const next = { ...block, x: block.x + x, y: block.y + y, depth };
+    out.push(next);
+    if (next.node.kind === "dir" && next.node.children.length > 0 && next.w >= 52 && next.h >= 34 && depth < 6) {
+      const header = 13;
+      out.push(...nest(next.node.children.filter((child) => child.bytes > 0), next.x + 2, next.y + header, next.w - 4, next.h - header - 2, depth + 1));
+    }
+  }
+  return out;
+}
+
 function place(nodes: DiskNode[], width: number, height: number): Block[] {
   const total = nodes.reduce((sum, node) => sum + node.bytes, 0);
   if (total <= 0 || width < 8 || height < 8) return [];
@@ -366,8 +385,8 @@ function paint(row: RowItem[], frame: Frame, out: Block[]): Frame {
     const extent = thickness === 0 ? 0 : item.area / thickness;
     out.push(
       horizontal
-        ? { node: item.node, x: frame.x, y: frame.y + offset, w: thickness, h: extent }
-        : { node: item.node, x: frame.x + offset, y: frame.y, w: extent, h: thickness },
+        ? { node: item.node, x: frame.x, y: frame.y + offset, w: thickness, h: extent, depth: 0 }
+        : { node: item.node, x: frame.x + offset, y: frame.y, w: extent, h: thickness, depth: 0 },
     );
     offset += extent;
   }
@@ -387,10 +406,13 @@ function aspect(row: RowItem[], side: number): number {
   return Math.max((side2 * max) / sum2, sum2 / (side2 * min));
 }
 
-function fill(node: DiskNode, seed: number): string {
+function fill(node: DiskNode, depth: number): string {
   if (node.kind === "free") return "rgba(143,160,184,0.16)";
   if (node.kind === "other") return "rgba(143,160,184,0.28)";
-  return FILLS[Math.abs(Math.round(seed)) % FILLS.length];
+  const row = FILLS[depth % FILLS.length];
+  let hash = 0;
+  for (let index = 0; index < node.name.length; index += 1) hash = (hash + node.name.charCodeAt(index) * (index + 1)) % row.length;
+  return row[hash];
 }
 
 function nameOf(path: string): string {
