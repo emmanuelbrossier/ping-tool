@@ -12,7 +12,6 @@ import { TimelineChart } from "./timeline";
 import { DiscoverPanel } from "./discover";
 import { DiskPanel } from "./disk";
 import { JournalPanel } from "./journal";
-import { MachinePanel } from "./machine";
 import { WifiPanel } from "./wifi";
 
 const INTERVALS: { label: string; value: number; hint?: string; warn?: boolean }[] = [
@@ -75,7 +74,7 @@ export function MonitorApp() {
   const [formError, setFormError] = useState<string | null>(null);
   const [customUnit, setCustomUnit] = useState<"min" | "h">("min");
   const [view, setView] = useState<"detail" | "compare">("detail");
-  const [page, setPage] = useState<"sondes" | "discover" | "wifi" | "disk" | "machine" | "journal">("sondes");
+  const [page, setPage] = useState<"sondes" | "discover" | "wifi" | "disk" | "journal">("sondes");
   const [exportError, setExportError] = useState<string | null>(null);
   const [retracing, setRetracing] = useState(false);
   const discovering = useRef(0);
@@ -264,9 +263,6 @@ export function MonitorApp() {
             <button type="button" role="tab" aria-selected={page === "disk"} onClick={() => setPage("disk")} className={toolTab(page === "disk")}>
               Scan disque
             </button>
-            <button type="button" role="tab" aria-selected={page === "machine"} onClick={() => setPage("machine")} className={toolTab(page === "machine")}>
-              Cette machine
-            </button>
             <button type="button" role="tab" aria-selected={page === "journal"} onClick={() => setPage("journal")} className={toolTab(page === "journal")}>
               Journal
             </button>
@@ -297,9 +293,6 @@ export function MonitorApp() {
       </div>
       <div className={page === "disk" ? "flex min-h-0 flex-1 flex-col" : "hidden"}>
         <DiskPanel active={page === "disk"} />
-      </div>
-      <div className={page === "machine" ? "flex min-h-0 flex-1 flex-col" : "hidden"}>
-        <MachinePanel active={page === "machine"} />
       </div>
       <div className={page === "journal" ? "flex min-h-0 flex-1 flex-col" : "hidden"}>
         <JournalPanel active={page === "journal"} />

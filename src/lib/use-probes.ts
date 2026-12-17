@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { discoverPaths, localRanges, probeTargets, scanRange } from "./probe.functions";
-import type { DiskReport, JournalReport, LocalRange, MachineReport, PathResult, ProbeResult, ScanReport, Volume, WifiReport } from "./probe-types";
+import type { DiskReport, JournalReport, LocalRange, PathResult, ProbeResult, ScanReport, Volume, WifiReport } from "./probe-types";
 import { APP_VERSION } from "./version";
 
 export type UpdateStatus = {
@@ -19,7 +19,6 @@ export type ProbeClient = {
   checkUpdate: () => Promise<UpdateStatus>;
   installUpdate: () => Promise<void>;
   wifiScan: () => Promise<WifiReport>;
-  machineInfo: () => Promise<MachineReport>;
   journal: (hours: number, warnings: boolean) => Promise<JournalReport>;
   diskVolumes: () => Promise<Volume[]>;
   diskScan: (root: string) => Promise<DiskReport>;
@@ -60,9 +59,6 @@ export function useProbes(): ProbeClient {
       },
       wifiScan: async () => {
         throw new Error("La sonde Wi-Fi fonctionne sur le programme Windows.");
-      },
-      machineInfo: async () => {
-        throw new Error("Cette machine se lit depuis le programme Windows.");
       },
       journal: async () => {
         throw new Error("Le journal se lit depuis le programme Windows.");
