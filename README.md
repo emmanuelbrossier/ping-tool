@@ -62,10 +62,11 @@ L’onglet **Découverte** cherche les équipements d’une plage. L’onglet **
 
 ### Export
 
-- **HTML** et **CSV**, depuis les sondes ou le rapport de comparaison.
+- **HTML**, **CSV** et **PDF**, depuis les sondes ou le rapport de comparaison.
 - Le programme Windows ouvre une fenêtre pour choisir où enregistrer le fichier. Annuler ne crée rien.
 - **CSV** : une ligne par instant, avec la latence et le marqueur `PERTE` de chaque cible, plus la portée (aucune, isolée, partielle, simultanée).
 - **HTML** : le même historique, les lignes de perte en évidence, et le résumé des épisodes. L’export reprend le thème clair ou foncé actif.
+- **PDF** : le même rapport, en pages, avec les pertes en rouge. S’il y a beaucoup d’instants sans perte, ils sont espacés ; toutes les pertes restent. Au-delà de 8 cibles, les suivantes sont regroupées dans la colonne des cibles en perte. L’historique ligne à ligne complet reste le CSV.
 
 ### Thèmes
 
@@ -155,10 +156,11 @@ The **Discovery** tab looks for devices on a range. The **Probes** tab then ping
 
 ### Export
 
-- **HTML** and **CSV**, from the probes page or the comparison report.
+- **HTML**, **CSV** and **PDF**, from the probes page or the comparison report.
 - The Windows program opens a dialog to choose where the file is saved. Cancelling writes nothing.
 - **CSV**: one row per instant, with latency and a `PERTE` flag for each target, plus the scope (none, isolated, partial, simultaneous).
 - **HTML**: the same history, loss rows highlighted, and the episode summary. The file follows the active light or dark theme.
+- **PDF**: the same report, paged, with losses in red. If there are many instants without loss, those rows are spaced out; every loss stays. Past 8 targets, the others are grouped in the loss column. The full line-by-line history remains the CSV.
 
 ### Themes
 

@@ -161,5 +161,308 @@ export function exportNames(now = Date.now()) {
   return {
     csv: `pingouille-chronologie-${stampName}.csv`,
     html: `pingouille-chronologie-${stampName}.html`,
+    pdf: `pingouille-chronologie-${stampName}.pdf`,
   };
+}
+
+const WIN: Record<string, number> = {
+  "Ç": 0xc7,
+  "É": 0xc9,
+  "È": 0xc8,
+  "Ê": 0xca,
+  "À": 0xc0,
+  "Â": 0xc2,
+  "Î": 0xce,
+  "Ô": 0xd4,
+  "Ù": 0xd9,
+  "Û": 0xdb,
+  "ç": 0xe7,
+  "é": 0xe9,
+  "è": 0xe8,
+  "ê": 0xea,
+  "ë": 0xeb,
+  "à": 0xe0,
+  "â": 0xe2,
+  "ä": 0xe4,
+  "î": 0xee,
+  "ï": 0xef,
+  "ô": 0xf4,
+  "ö": 0xf6,
+  "ù": 0xf9,
+  "û": 0xfb,
+  "ü": 0xfc,
+  "’": 0x92,
+  "–": 0x96,
+  "—": 0x97,
+  "·": 0xb7,
+};
+
+function pdfLiteral(value: string): string {
+  let out = "";
+  for (const char of value.replace(/[\r\n\t]/g, " ")) {
+    const code = char.charCodeAt(0) < 128 ? char.charCodeAt(0) : (WIN[char] ?? 0x3f);
+    if (code === 0x28 || code === 0x29 || code === 0x5c) out += `\\${String.fromCharCode(code)}`;
+    else if (code < 32 || code > 126) out += `\\${code.toString(8).padStart(3, "0")}`;
+    else out += String.fromCharCode(code);
+  }
+  return out;
+}
+
+function clip(value: string, width: number, size: number): string {
+  const max = Math.max(1, Math.floor(width / (size * 0.48)));
+  if (value.length <= max) return value;
+  return `${value.slice(0, Math.max(1, max - 3))}...`;
+}
+
+function wrap(value: string, width: number, size: number): string[] {
+  const max = Math.max(8, Math.floor(width / (size * 0.48)));
+  const lines: string[] = [];
+  let line = "";
+  for (const word of value.split(/\s+/).filter(Boolean)) {
+    const next = line ? `${line} ${word}` : word;
+    if (next.length > max && line) {
+      lines.push(line);
+      line = word;
+    } else {
+      line = next;
+    }
+  }
+  if (line) lines.push(line);
+  return lines.length ? lines : [""];
+}
+
+const PAGE_W = 842;
+const PAGE_H = 595;
+const MARGIN = 32;
+const INK = "0.08 0.12 0.2";
+const MUTED = "0.36 0.44 0.56";
+const LOSS = "0.72 0.16 0.14";
+
+export function timelinePdf(
+  series: Series[],
+  focusMs: number,
+  bucketMs: number,
+  incidents: Incident[],
+  summary: string,
+  now = Date.now(),
+): Uint8Array {
+  const buckets = alignBuckets(series, focusMs, bucketMs, now);
+  const hosts = series.map((serie) => serie.host);
+  const shown = hosts.slice(0, 8);
+  const { rows, thinned } = rowsForPdf(buckets);
+  const doc = new PdfDoc();
+  doc.heading("Pingouille — chronologie");
+  doc.muted(`Cibles : ${hosts.join(", ") || "aucune"} · exporté le ${stamp(now)}`);
+  for (const line of wrap(summary || "Aucune perte sur la fenêtre affichée.", PAGE_W - MARGIN * 2, 9)) {
+    doc.line(line, 9, INK);
+  }
+  doc.gap(6);
+  doc.heading("Épisodes", 12);
+  if (!incidents.length) doc.line("Aucun épisode de perte.", 9, INK);
+  for (const incident of incidents) {
+    const text = `${scopeLabel(incident.scope)} · ${stamp(incident.start)} – ${stamp(incident.end)} · ${incident.losers.join(", ")}${incident.healthy.length ? ` · les autres OK : ${incident.healthy.join(", ")}` : ""}`;
+    for (const line of wrap(text, PAGE_W - MARGIN * 2, 8)) doc.line(line, 8, INK);
+  }
+  doc.gap(8);
+  doc.heading("Historique", 12);
+  const notes = ["Les lignes rouges sont des pertes."];
+  if (hosts.length > shown.length) {
+    notes.push(`${shown.length} cibles détaillées sur ${hosts.length}. Les autres restent dans la colonne des cibles en perte.`);
+  }
+  if (thinned) notes.push("Les instants sans perte ont été espacés. Toutes les pertes sont là. L'historique complet est dans le CSV.");
+  doc.muted(notes.join(" "));
+  doc.table(
+    ["Horodatage", "Portée", "Cibles en perte", ...shown.flatMap((host) => [host, "Perte"])],
+    rows.map((bucket) => {
+      const info = bucketScope(bucket);
+      const cells = shown.flatMap((host) => {
+        const cell = bucket.cells.find((item) => item.host === host);
+        if (!cell?.seen) return ["", ""];
+        return [cell.loss || cell.rttMs == null ? "" : String(Math.round(cell.rttMs)), cell.loss ? "PERTE" : ""];
+      });
+      return {
+        loss: info.scope !== "aucune",
+        cells: [stamp(bucket.t), scopeLabel(info.scope), info.losers.join(", "), ...cells],
+      };
+    }),
+  );
+  return doc.finish();
+}
+
+function rowsForPdf(buckets: Bucket[]): { rows: Bucket[]; thinned: boolean } {
+  let losses = 0;
+  for (const bucket of buckets) {
+    if (bucketScope(bucket).scope !== "aucune") losses += 1;
+  }
+  const room = Math.max(400, 2500 - losses);
+  const oks = buckets.length - losses;
+  const step = oks > room ? Math.ceil(oks / room) : 1;
+  let okIndex = 0;
+  const rows = buckets.filter((bucket) => {
+    if (bucketScope(bucket).scope !== "aucune") return true;
+    const keep = okIndex % step === 0;
+    okIndex += 1;
+    return keep;
+  });
+  return { rows, thinned: step > 1 };
+}
+
+class PdfDoc {
+  private pages: string[] = [];
+  private commands = "";
+  private y = 0;
+  private pageNo = 0;
+  private repeatHeader: (() => void) | null = null;
+
+  constructor() {
+    this.newPage(false);
+  }
+
+  heading(value: string, size = 16) {
+    this.ensure(size + 8);
+    this.commands += paint(MARGIN, this.y, size, value, INK);
+    this.y -= size + 4;
+  }
+
+  muted(value: string) {
+    for (const line of wrap(value, PAGE_W - MARGIN * 2, 8)) this.line(line, 8, MUTED);
+  }
+
+  line(value: string, size: number, color: string) {
+    this.ensure(size + 3);
+    this.commands += paint(MARGIN, this.y, size, value, color);
+    this.y -= size + 3;
+  }
+
+  gap(amount: number) {
+    this.y -= amount;
+  }
+
+  table(headers: string[], rows: { loss: boolean; cells: string[] }[]) {
+    const widths = columnWidths(headers.length);
+    const drawHeader = () => {
+      this.y -= 2;
+      headers.forEach((header, index) => {
+        const x = MARGIN + widths.slice(0, index).reduce((sum, width) => sum + width, 0);
+        this.commands += paint(x, this.y, 7, clip(header, widths[index] - 4, 7), MUTED);
+      });
+      this.y -= 4;
+      this.commands += `${MUTED} RG\n0.4 w\n${MARGIN} ${this.y} m ${PAGE_W - MARGIN} ${this.y} l S\n`;
+      this.y -= 11;
+    };
+    this.ensure(24);
+    drawHeader();
+    this.repeatHeader = drawHeader;
+    for (const row of rows) {
+      this.ensure(12);
+      if (row.loss) {
+        this.commands += `0.97 0.90 0.88 rg\n${MARGIN - 2} ${this.y - 3} ${PAGE_W - MARGIN * 2 + 4} 11 re f\n`;
+      }
+      row.cells.forEach((cell, index) => {
+        const x = MARGIN + widths.slice(0, index).reduce((sum, width) => sum + width, 0);
+        const lossCell = cell === "PERTE";
+        this.commands += paint(x, this.y, 7, clip(cell, widths[index] - 4, 7), lossCell ? LOSS : INK);
+      });
+      this.y -= 12;
+    }
+    this.repeatHeader = null;
+  }
+
+  finish(): Uint8Array {
+    this.pages.push(this.commands);
+    return buildPdf(this.pages);
+  }
+
+  private ensure(height: number) {
+    if (this.y - height < 28) this.newPage(true);
+  }
+
+  private newPage(keepTable: boolean) {
+    if (this.pageNo > 0) this.pages.push(this.commands);
+    this.pageNo += 1;
+    this.commands = "";
+    this.y = PAGE_H - 28;
+    this.commands += paint(MARGIN, this.y, 8, "Pingouille", MUTED);
+    this.commands += paint(PAGE_W - MARGIN - 42, this.y, 8, `Page ${this.pageNo}`, MUTED);
+    this.commands += `${MUTED} RG\n0.4 w\n${MARGIN} ${this.y - 6} m ${PAGE_W - MARGIN} ${this.y - 6} l S\n`;
+    this.y -= 20;
+    if (keepTable) this.repeatHeader?.();
+  }
+}
+
+function columnWidths(count: number): number[] {
+  const usable = PAGE_W - MARGIN * 2;
+  if (count <= 3) return [120, 70, Math.max(40, usable - 190)];
+  const fixed = [112, 62, 120];
+  const pairs = Math.max(1, (count - 3) / 2);
+  const pair = (usable - fixed.reduce((sum, width) => sum + width, 0)) / pairs;
+  const widths = [...fixed];
+  for (let index = 0; index < pairs; index += 1) widths.push(pair * 0.58, pair * 0.42);
+  return widths;
+}
+
+function paint(x: number, y: number, size: number, value: string, color: string): string {
+  return `${color} rg\nBT /F1 ${size} Tf 1 0 0 1 ${x.toFixed(1)} ${y.toFixed(1)} Tm (${pdfLiteral(value)}) Tj ET\n`;
+}
+
+function buildPdf(pages: string[]): Uint8Array {
+  const total = 3 + pages.length * 2;
+  const offsets = new Array<number>(total + 1).fill(0);
+  let out = "%PDF-1.4\n";
+  const put = (id: number, body: string) => {
+    offsets[id] = out.length;
+    out += `${id} 0 obj\n${body}\nendobj\n`;
+  };
+  const kids = pages.map((_, index) => `${4 + index * 2} 0 R`).join(" ");
+  put(1, "<< /Type /Catalog /Pages 2 0 R >>");
+  put(2, `<< /Type /Pages /Count ${pages.length} /Kids [${kids}] >>`);
+  put(3, "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>");
+  pages.forEach((commands, index) => {
+    const pageId = 4 + index * 2;
+    const streamId = pageId + 1;
+    const data = commands.endsWith("\n") ? commands : `${commands}\n`;
+    put(
+      pageId,
+      `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${PAGE_W} ${PAGE_H}] /Contents ${streamId} 0 R /Resources << /Font << /F1 3 0 R >> >> >>`,
+    );
+    put(streamId, `<< /Length ${data.length} >>\nstream\n${data}endstream`);
+  });
+  const startxref = out.length;
+  out += `xref\n0 ${total + 1}\n`;
+  out += "0000000000 65535 f \n";
+  for (let id = 1; id <= total; id += 1) {
+    out += `${String(offsets[id]).padStart(10, "0")} 00000 n \n`;
+  }
+  out += `trailer\n<< /Size ${total + 1} /Root 1 0 R >>\nstartxref\n${startxref}\n%%EOF`;
+  const bytes = new Uint8Array(out.length);
+  for (let index = 0; index < out.length; index += 1) bytes[index] = out.charCodeAt(index);
+  return bytes;
+}
+
+export async function downloadBytes(filename: string, bytes: Uint8Array) {
+  if (import.meta.env.VITE_DESKTOP === "1") {
+    const { invoke } = await import("@tauri-apps/api/core");
+    await invoke("save_export", { filename, body: toBase64(bytes), encoding: "base64" });
+    return;
+  }
+  const blob = new Blob([bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer], { type: "application/pdf" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  window.setTimeout(() => {
+    link.remove();
+    URL.revokeObjectURL(url);
+  }, 1500);
+}
+
+function toBase64(bytes: Uint8Array): string {
+  let binary = "";
+  const step = 0x8000;
+  for (let index = 0; index < bytes.length; index += step) {
+    binary += String.fromCharCode(...bytes.subarray(index, index + step));
+  }
+  return btoa(binary);
 }

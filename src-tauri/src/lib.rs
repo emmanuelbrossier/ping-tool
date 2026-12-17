@@ -79,15 +79,25 @@ fn open_host(ip: String, kind: String, port: Option<u16>) -> Result<(), String> 
 }
 
 #[tauri::command]
-fn save_export(app: tauri::AppHandle, filename: String, body: String) -> Result<(), String> {
+fn save_export(app: tauri::AppHandle, filename: String, body: String, encoding: Option<String>) -> Result<(), String> {
     let name = filename
         .rsplit(['/', '\\'])
         .next()
         .filter(|item| !item.is_empty())
         .unwrap_or("pingouille.html")
         .to_string();
-    let kind = if name.to_ascii_lowercase().ends_with(".csv") { "csv" } else { "html" };
-    let title = if kind == "csv" { "CSV" } else { "HTML" };
+    let kind = if name.to_ascii_lowercase().ends_with(".csv") {
+        "csv"
+    } else if name.to_ascii_lowercase().ends_with(".pdf") {
+        "pdf"
+    } else {
+        "html"
+    };
+    let title = match kind {
+        "csv" => "CSV",
+        "pdf" => "PDF",
+        _ => "HTML",
+    };
     let (sender, receiver) = std::sync::mpsc::channel();
     app.run_on_main_thread(move || {
         let _ = sender.send(pick_save_path(&name, title, kind));
@@ -97,7 +107,48 @@ fn save_export(app: tauri::AppHandle, filename: String, body: String) -> Result<
     let Some(path) = path else {
         return Ok(());
     };
-    std::fs::write(&path, body.as_bytes()).map_err(|_| "Enregistrement impossible.".to_string())
+    let bytes = if encoding.as_deref() == Some("base64") {
+        decode_base64(&body)?
+    } else {
+        body.into_bytes()
+    };
+    std::fs::write(&path, bytes).map_err(|_| "Enregistrement impossible.".to_string())
+}
+
+fn decode_base64(input: &str) -> Result<Vec<u8>, String> {
+    fn value(byte: u8) -> Result<u8, String> {
+        match byte {
+            b'A'..=b'Z' => Ok(byte - b'A'),
+            b'a'..=b'z' => Ok(byte - b'a' + 26),
+            b'0'..=b'9' => Ok(byte - b'0' + 52),
+            b'+' => Ok(62),
+            b'/' => Ok(63),
+            _ => Err("Export illisible.".into()),
+        }
+    }
+    let cleaned: Vec<u8> = input.bytes().filter(|byte| !byte.is_ascii_whitespace()).collect();
+    if cleaned.is_empty() || cleaned.len() % 4 != 0 {
+        return Err("Export illisible.".into());
+    }
+    let mut out = Vec::with_capacity(cleaned.len() / 4 * 3);
+    for chunk in cleaned.chunks(4) {
+        let pad = chunk.iter().filter(|byte| **byte == b'=').count();
+        if pad > 2 {
+            return Err("Export illisible.".into());
+        }
+        let mut data = [0u8; 4];
+        for (index, byte) in chunk.iter().enumerate() {
+            data[index] = if *byte == b'=' { 0 } else { value(*byte)? };
+        }
+        out.push((data[0] << 2) | (data[1] >> 4));
+        if pad < 2 {
+            out.push((data[1] << 4) | (data[2] >> 2));
+        }
+        if pad < 1 {
+            out.push((data[2] << 6) | data[3]);
+        }
+    }
+    Ok(out)
 }
 
 #[tauri::command]

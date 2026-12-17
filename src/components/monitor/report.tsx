@@ -7,7 +7,7 @@ import {
   scopeLabel,
   type Series,
 } from "@/lib/correlation";
-import { downloadText, exportNames, timelineCsv, timelineHtml } from "@/lib/export-report";
+import { downloadBytes, downloadText, exportNames, timelineCsv, timelineHtml, timelinePdf } from "@/lib/export-report";
 import { useMonitor, type Target } from "@/lib/monitor-store";
 
 export function LossReport({ targets, focusMs, intervalMs }: { targets: Target[]; focusMs: number; intervalMs: number }) {
@@ -24,11 +24,13 @@ export function LossReport({ targets, focusMs, intervalMs }: { targets: Target[]
   const [exportError, setExportError] = useState<string | null>(null);
   const partial = incidents.filter((incident) => incident.scope === "partielle").length;
 
-  async function exportFile(kind: "csv" | "html") {
+  async function exportFile(kind: "csv" | "html" | "pdf") {
     const names = exportNames();
     try {
       if (kind === "csv") {
         await downloadText(names.csv, "text/csv;charset=utf-8", timelineCsv(series, focusMs, intervalMs));
+      } else if (kind === "pdf") {
+        await downloadBytes(names.pdf, timelinePdf(series, focusMs, intervalMs, incidents, summary));
       } else {
         await downloadText(
           names.html,
@@ -64,6 +66,9 @@ export function LossReport({ targets, focusMs, intervalMs }: { targets: Target[]
           </button>
           <button type="button" onClick={() => void exportFile("csv")} disabled={!chosen.length} className={exportButton(false)}>
             CSV
+          </button>
+          <button type="button" onClick={() => void exportFile("pdf")} disabled={!chosen.length} className={exportButton(false)}>
+            PDF
           </button>
         </div>
       </div>
@@ -124,7 +129,7 @@ export function LossReport({ targets, focusMs, intervalMs }: { targets: Target[]
           </ul>
           {incidents.length > shown.length ? (
             <p className="mt-2 text-sm text-muted">
-              {shown.length} derniers épisodes sur {incidents.length}. L’historique complet est dans l’export HTML ou CSV.
+              {shown.length} derniers épisodes sur {incidents.length}. L’historique complet est dans l’export HTML, CSV ou PDF.
             </p>
           ) : null}
         </>

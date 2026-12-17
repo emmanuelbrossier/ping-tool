@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Check, ChevronDown, ChevronRight, Download, Pause, Play, Plus, Radio, Trash2 } from "lucide-react";
 import { PROBE_LIMIT } from "@/lib/hosts";
-import { downloadText, exportNames, timelineCsv, timelineHtml } from "@/lib/export-report";
+import { downloadBytes, downloadText, exportNames, timelineCsv, timelineHtml, timelinePdf } from "@/lib/export-report";
 import { lossIncidents, interpret, alignBuckets, type Series } from "@/lib/correlation";
 import { useMonitor, type Target } from "@/lib/monitor-store";
 import { formatMs, formatPct, summarize } from "@/lib/stats";
@@ -212,7 +212,7 @@ export function MonitorApp() {
     }
   }
 
-  async function exportView(kind: "html" | "csv") {
+  async function exportView(kind: "html" | "csv" | "pdf") {
     const chosen = view === "compare" ? targets.filter((target) => target.inReport) : selected ? [selected] : targets;
     const list = chosen.length ? chosen : targets;
     const series: Series[] = list.map((target) => ({ host: target.host, samples: target.samples }));
@@ -223,6 +223,8 @@ export function MonitorApp() {
     try {
       if (kind === "csv") {
         await downloadText(names.csv, "text/csv;charset=utf-8", timelineCsv(series, focusMs, intervalMs));
+      } else if (kind === "pdf") {
+        await downloadBytes(names.pdf, timelinePdf(series, focusMs, intervalMs, incidents, interpret(incidents)));
       } else {
         await downloadText(
           names.html,
@@ -378,6 +380,14 @@ export function MonitorApp() {
             className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-line px-2.5 text-xs disabled:opacity-40"
           >
             CSV
+          </button>
+          <button
+            type="button"
+            onClick={() => void exportView("pdf")}
+            disabled={!targets.length}
+            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-line px-2.5 text-xs disabled:opacity-40"
+          >
+            PDF
           </button>
           <button
             type="button"
