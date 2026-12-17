@@ -113,17 +113,14 @@ function EventCard({ event }: { event: JournalEvent }) {
           {event.provider} · {event.eventId}
         </span>
       </div>
-      <h2 className="mt-2 text-base font-semibold">{event.title}</h2>
-      <p className="mt-1 text-sm">{event.meaning}</p>
-      <p className="mt-2 text-sm text-muted">
+      <h2 className="mt-2 text-base font-semibold leading-snug">{event.title}</h2>
+      <p className="mt-1 whitespace-pre-wrap break-words text-sm leading-relaxed">{event.meaning}</p>
+      <p className="mt-2 text-sm leading-relaxed text-muted">
         <span className="text-fg">À vérifier. </span>
         {event.check}
       </p>
       {event.message && event.message !== event.meaning ? (
-        <details className="mt-2">
-          <summary className="cursor-pointer text-xs text-muted">Message Windows</summary>
-          <p className="mt-1 text-xs leading-relaxed text-muted">{event.message}</p>
-        </details>
+        <p className="mt-2 whitespace-pre-wrap break-words border-t border-line pt-2 text-xs leading-relaxed text-muted">{event.message}</p>
       ) : null}
     </article>
   );

@@ -92,12 +92,25 @@ fn decode(bytes: &[u8]) -> String {
         return utf16(bytes);
     }
     let bytes = bytes.strip_prefix(&[0xEF, 0xBB, 0xBF]).unwrap_or(bytes);
-    String::from_utf8_lossy(bytes).into_owned()
+    if let Ok(text) = std::str::from_utf8(bytes) {
+        return text.to_string();
+    }
+    cp1252(bytes)
 }
 
 fn utf16(bytes: &[u8]) -> String {
     let units: Vec<u16> = bytes.chunks(2).filter_map(|pair| pair.get(1).map(|high| u16::from_le_bytes([pair[0], *high]))).collect();
     String::from_utf16_lossy(&units)
+}
+
+fn cp1252(bytes: &[u8]) -> String {
+    const EXTRA: [char; 32] = [
+        '\u{20AC}', '\u{0081}', '\u{201A}', '\u{0192}', '\u{201E}', '\u{2026}', '\u{2020}', '\u{2021}', '\u{02C6}', '\u{2030}', '\u{0160}', '\u{2039}', '\u{0152}', '\u{008D}', '\u{017D}', '\u{008F}', '\u{0090}', '\u{2018}', '\u{2019}', '\u{201C}', '\u{201D}', '\u{2022}', '\u{2013}', '\u{2014}', '\u{02DC}', '\u{2122}', '\u{0161}', '\u{203A}', '\u{0153}', '\u{009D}', '\u{017E}', '\u{0178}',
+    ];
+    bytes
+        .iter()
+        .map(|byte| if (0x80..0xA0).contains(byte) { EXTRA[(*byte - 0x80) as usize] } else { char::from(*byte) })
+        .collect()
 }
 
 fn parse_events(xml: &str) -> Vec<JournalEvent> {
@@ -329,26 +342,38 @@ fn explain(provider: &str, id: u32, message: &str) -> (String, String, String) {
             "Le contrôleur de domaine a refusé une preuve d'identité. Mot de passe, heure décalée ou carte à puce.",
             "Vérifie le compte cité, puis que l'heure de la machine est proche de celle du domaine.",
         )),
+        (name, 11) if name.contains("kerberos") => Some((
+            "Carte à puce inutilisable pour le domaine",
+            "Le certificat de la carte à puce ne contient pas le domaine auquel il appartient. Cette machine n'est pas jointe à un domaine, donc Windows ne peut pas ouvrir de session avec.",
+            "Si personne n'utilise de carte à puce ici, cet événement peut être ignoré. Sinon, le certificat doit indiquer le domaine dans son sujet.",
+        )),
         _ => None,
     };
+    if id == 1042 {
+        let folded = message.to_lowercase();
+        let source = provider.to_ascii_lowercase();
+        if folded.contains("langue") || folded.contains("language") || source.contains("language") || source.contains("mui") {
+            return (
+                "Langue d'interface protégée".into(),
+                "Windows refuse de retirer une langue parce que c'est celle affichée à l'écran. Ce n'est pas une panne.".into(),
+                "Rien à corriger, sauf si cette langue doit vraiment disparaître : il faut d'abord en choisir une autre comme langue d'affichage.".into(),
+            );
+        }
+    }
     if let Some((title, meaning, check)) = known {
         return (title.into(), meaning.into(), check.into());
     }
     let clean = collapse(message);
-    let title = if clean.is_empty() {
-        format!("{provider} ({id})")
-    } else {
-        first_sentence(&clean, 88)
-    };
+    let title = if provider.is_empty() { format!("Erreur {id}") } else { provider.to_string() };
     let meaning = if clean.is_empty() {
         "Windows a noté une erreur, sans texte lisible. Seuls la source et le numéro sont connus.".into()
     } else {
-        clean.chars().take(360).collect()
+        clean
     };
     (
         title,
         meaning,
-        "Le texte ci-dessus est celui de Windows, raccourci. S'il revient souvent, note l'heure et ce qui se passait sur la machine.".into(),
+        "Le texte ci-dessus est le message complet de Windows. S'il revient souvent, note l'heure et ce qui se passait sur la machine.".into(),
     )
 }
 
@@ -381,10 +406,15 @@ fn attr_after(xml: &str, tag: &str, attr: &str) -> String {
     let Some(at) = xml.find(&start) else { return String::new() };
     let Some(end) = xml[at..].find('>') else { return String::new() };
     let head = &xml[at..at + end];
-    let key = format!("{attr}=\"");
+    let key = format!("{attr}=");
     let Some(pos) = head.find(&key) else { return String::new() };
-    let rest = &head[pos + key.len()..];
-    rest.split('"').next().unwrap_or("").trim().to_string()
+    let rest = head[pos + key.len()..].trim_start();
+    let Some(quote) = rest.chars().next() else { return String::new() };
+    if quote != '"' && quote != '\'' {
+        return String::new();
+    }
+    let body = &rest[quote.len_utf8()..];
+    body.split(quote).next().unwrap_or("").trim().to_string()
 }
 
 fn data_text(xml: &str) -> String {
@@ -427,19 +457,9 @@ fn collapse(value: &str) -> String {
     value.split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
-fn first_sentence(value: &str, max: usize) -> String {
-    let cut = value.find(['.', '!', '?']).map(|index| index + 1).unwrap_or(value.len());
-    let sentence = value[..cut.min(value.len())].trim();
-    if sentence.chars().count() <= max {
-        return sentence.to_string();
-    }
-    let short: String = sentence.chars().take(max.saturating_sub(1)).collect();
-    format!("{short}…")
-}
-
 #[cfg(test)]
 mod tests {
-    use super::{explain, parse_events};
+    use super::{decode, explain, parse_events};
 
     #[test]
     fn reads_a_rendered_event() {
@@ -449,6 +469,22 @@ mod tests {
         assert_eq!(events[0].event_id, 7031);
         assert_eq!(events[0].title, "Service interrompu");
         assert!(events[0].message.contains("Spouleur"));
+    }
+
+    #[test]
+    fn reads_single_quoted_windows_output() {
+        let xml = "<Event><System><Provider Name='Microsoft-Windows-Security-Kerberos'/><EventID>11</EventID><Level>2</Level><TimeCreated SystemTime='2026-12-17T10:00:00.0000000Z'/><Channel>System</Channel></System><RenderingInfo><Message>Le nom unique figurant dans le champ Objet.</Message></RenderingInfo></Event>";
+        let events = parse_events(xml);
+        assert_eq!(events[0].provider, "Microsoft-Windows-Security-Kerberos");
+        assert_eq!(events[0].at, "2026-12-17T10:00:00.0000000Z");
+        assert_eq!(events[0].title, "Carte à puce inutilisable pour le domaine");
+        assert!(events[0].message.contains("Objet"));
+    }
+
+    #[test]
+    fn decodes_french_windows_text() {
+        let text = decode(b"syst\xe8me d\x92ouverture");
+        assert_eq!(text, "système d\u{2019}ouverture");
     }
 
     #[test]
