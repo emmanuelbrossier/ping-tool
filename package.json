@@ -1,6 +1,6 @@
 {
   "name": "tracegrid",
-  "version": "1.0.31",
+  "version": "1.0.32",
   "description": "Surveillance de latence et de pertes sur Windows et dans le navigateur.",
   "author": "Manu",
   "private": true,

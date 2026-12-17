@@ -52,287 +52,403 @@ pub fn wifi_scan() -> Result<WifiReport, String> {
 
 #[cfg(windows)]
 fn scan_windows() -> Result<WifiReport, String> {
+    refresh_cache();
+    let interfaces = netsh(&["wlan", "show", "interfaces"])?;
+    let networks = netsh(&["wlan", "show", "networks", "mode=bssid"])?;
+    let report = assemble(&interfaces, &networks);
+    if report.adapters.is_empty() && (mentions_missing(&interfaces) || mentions_missing(&networks)) {
+        return Err("Aucune carte Wi-Fi n'est prête.".into());
+    }
+    Ok(report)
+}
+
+#[cfg(windows)]
+fn refresh_cache() {
     use std::time::Duration;
     use windows::Win32::Foundation::HANDLE;
     use windows::Win32::NetworkManagement::WiFi::{
         WlanCloseHandle, WlanEnumInterfaces, WlanFreeMemory, WlanOpenHandle, WlanScan, WLAN_INTERFACE_INFO_LIST,
     };
-
-    struct Client(HANDLE);
-    impl Drop for Client {
-        fn drop(&mut self) {
-            unsafe {
-                let _ = WlanCloseHandle(self.0, None);
-            }
-        }
-    }
-
     unsafe {
         let mut version = 0u32;
         let mut handle = HANDLE::default();
-        let code = WlanOpenHandle(2, None, &mut version, &mut handle);
-        if code != 0 {
-            return Err(explain(code));
+        if WlanOpenHandle(2, None, &mut version, &mut handle) != 0 {
+            return;
         }
-        let client = Client(handle);
         let mut raw: *mut WLAN_INTERFACE_INFO_LIST = std::ptr::null_mut();
-        let code = WlanEnumInterfaces(client.0, None, &mut raw);
-        if code != 0 {
-            return Err(explain(code));
-        }
-        if raw.is_null() {
-            return Err("Aucune carte Wi-Fi.".into());
+        if WlanEnumInterfaces(handle, None, &mut raw) != 0 || raw.is_null() {
+            let _ = WlanCloseHandle(handle, None);
+            return;
         }
         let count = (*raw).dwNumberOfItems as usize;
-        if count == 0 {
-            WlanFreeMemory(raw.cast());
-            return Err("Aucune carte Wi-Fi.".into());
-        }
         let mut scanned = false;
-        for index in 0..count.min(8) {
+        for index in 0..count.min(4) {
             let info = &*(*raw).InterfaceInfo.as_ptr().add(index);
-            if WlanScan(client.0, &info.InterfaceGuid, None, None, None) == 0 {
+            if WlanScan(handle, &info.InterfaceGuid, None, None, None) == 0 {
                 scanned = true;
             }
         }
-        if scanned {
-            std::thread::sleep(Duration::from_millis(1600));
-        }
-        let mut adapters = Vec::new();
-        let mut limited = false;
-        for index in 0..count.min(8) {
-            let info = &*(*raw).InterfaceInfo.as_ptr().add(index);
-            let (adapter, capped) = read_adapter(client.0, info);
-            limited |= capped;
-            adapters.push(adapter);
-        }
         WlanFreeMemory(raw.cast());
-        Ok(WifiReport { adapters, limited })
+        let _ = WlanCloseHandle(handle, None);
+        if scanned {
+            std::thread::sleep(Duration::from_millis(1200));
+        }
     }
 }
 
 #[cfg(windows)]
-unsafe fn read_adapter(
-    handle: windows::Win32::Foundation::HANDLE,
-    info: &windows::Win32::NetworkManagement::WiFi::WLAN_INTERFACE_INFO,
-) -> (WifiAdapter, bool) {
-    use windows::Win32::NetworkManagement::WiFi::{
-        WlanFreeMemory, WlanGetAvailableNetworkList, WlanGetNetworkBssList, WLAN_AVAILABLE_NETWORK_LIST, WLAN_BSS_ENTRY,
-        WLAN_BSS_LIST, dot11_BSS_type_any, WLAN_AVAILABLE_NETWORK_INCLUDE_ALL_ADHOC_PROFILES,
-        WLAN_AVAILABLE_NETWORK_INCLUDE_ALL_MANUAL_HIDDEN_PROFILES,
-    };
+fn netsh(args: &[&str]) -> Result<String, String> {
+    use std::os::windows::process::CommandExt;
+    let output = std::process::Command::new("netsh")
+        .args(args)
+        .creation_flags(0x0800_0000)
+        .output()
+        .map_err(|_| "La commande Wi-Fi de Windows est indisponible.".to_string())?;
+    if output.stdout.is_empty() && !output.status.success() {
+        return Err("La carte Wi-Fi n'a pas répondu.".into());
+    }
+    Ok(decode(&output.stdout))
+}
 
-    let name = wide(&info.strInterfaceDescription);
-    let name = if name.is_empty() { "Wi-Fi".into() } else { name };
-    let link = connected_link(handle, &info.InterfaceGuid);
-    let mut networks = Vec::new();
-    let mut limited = false;
-    let mut denied = false;
-    for secured in [true, false] {
-        let mut list: *mut WLAN_BSS_LIST = std::ptr::null_mut();
-        let code = WlanGetNetworkBssList(
-            handle,
-            &info.InterfaceGuid,
-            None,
-            dot11_BSS_type_any,
-            secured,
-            None,
-            &mut list,
-        );
-        if code == 5 {
-            denied = true;
+fn decode(bytes: &[u8]) -> String {
+    String::from_utf8(bytes.to_vec()).unwrap_or_else(|_| bytes.iter().map(|byte| char::from(*byte)).collect())
+}
+
+fn mentions_missing(text: &str) -> bool {
+    let lower = text.to_lowercase();
+    lower.contains("aucune interface")
+        || lower.contains("no wireless")
+        || lower.contains("pas démarr")
+        || lower.contains("not started")
+        || lower.contains("n'est pas en cours")
+}
+
+struct Iface {
+    name: String,
+    connected: bool,
+    ssid: String,
+    bssid: String,
+    quality: Option<u8>,
+    rx: Option<f64>,
+    tx: Option<f64>,
+}
+
+struct Seen {
+    ssid: String,
+    secured: bool,
+    bssid: Option<String>,
+    quality: Option<u8>,
+    channel: Option<u32>,
+    band: Option<u32>,
+}
+
+fn assemble(interfaces: &str, networks: &str) -> WifiReport {
+    let ifaces = parse_interfaces(interfaces);
+    let mut adapters = parse_networks(networks);
+    if adapters.is_empty() {
+        for iface in &ifaces {
+            adapters.push(WifiAdapter {
+                name: iface.name.clone(),
+                connected: None,
+                networks: Vec::new(),
+            });
         }
-        if code != 0 || list.is_null() {
+    }
+    let only = ifaces.len() == 1 && adapters.len() == 1;
+    for adapter in &mut adapters {
+        let iface = ifaces.iter().find(|iface| same_name(&iface.name, &adapter.name)).or_else(|| {
+            if only { ifaces.first() } else { None }
+        });
+        let Some(iface) = iface else { continue };
+        if !iface.connected || iface.bssid.is_empty() {
             continue;
         }
-        let count = (*list).dwNumberOfItems as usize;
-        let mut entry = (*list).wlanBssEntries.as_ptr();
-        for _ in 0..count.min(128) {
-            if entry.is_null() {
-                break;
-            }
-            let item = &*entry;
-            push_bss(&mut networks, item, link.as_ref());
-            let step = (item.ulIeOffset as usize)
-                .saturating_add(item.ulIeSize as usize)
-                .max(std::mem::size_of::<WLAN_BSS_ENTRY>());
-            entry = (entry as *const u8).add(step) as *const WLAN_BSS_ENTRY;
-        }
-        WlanFreeMemory(list.cast());
-    }
-    if networks.is_empty() {
-        limited = denied;
-        let flags = WLAN_AVAILABLE_NETWORK_INCLUDE_ALL_ADHOC_PROFILES
-            | WLAN_AVAILABLE_NETWORK_INCLUDE_ALL_MANUAL_HIDDEN_PROFILES;
-        let mut list: *mut WLAN_AVAILABLE_NETWORK_LIST = std::ptr::null_mut();
-        let code = WlanGetAvailableNetworkList(handle, &info.InterfaceGuid, flags, None, &mut list);
-        if code == 0 && !list.is_null() {
-            let count = (*list).dwNumberOfItems as usize;
-            let base = (*list).Network.as_ptr();
-            for index in 0..count.min(128) {
-                let item = &*base.add(index);
-                let ssid = ssid_of(&item.dot11Ssid);
-                let quality = item.wlanSignalQuality.min(100) as u8;
-                let rssi = dbm_from_quality(quality);
-                let connected = link.as_ref().is_some_and(|link| link.ssid == ssid);
-                let bssid = if connected { link.as_ref().map(|link| link.bssid.clone()) } else { None };
-                if networks.iter().any(|network| network.ssid == ssid && network.bssid == bssid) {
-                    continue;
+        let quality = iface.quality.unwrap_or(0);
+        adapter.connected = Some(WifiLink {
+            ssid: if iface.ssid.is_empty() { "Réseau masqué".into() } else { iface.ssid.clone() },
+            bssid: iface.bssid.clone(),
+            rssi_dbm: dbm_from_quality(quality),
+            quality,
+            rx_mbps: iface.rx,
+            tx_mbps: iface.tx,
+        });
+        let mut matched = false;
+        for network in &mut adapter.networks {
+            network.connected = network.bssid.as_deref() == Some(iface.bssid.as_str());
+            if network.connected {
+                matched = true;
+                if iface.quality.is_some() {
+                    network.quality = quality;
+                    network.rssi_dbm = dbm_from_quality(quality);
                 }
-                networks.push(WifiNetwork {
-                    ssid,
-                    bssid,
-                    rssi_dbm: rssi,
+            }
+        }
+        if !matched && !iface.ssid.is_empty() {
+            adapter.networks.insert(
+                0,
+                WifiNetwork {
+                    ssid: iface.ssid.clone(),
+                    bssid: Some(iface.bssid.clone()),
+                    rssi_dbm: dbm_from_quality(quality),
                     quality,
                     channel: None,
                     frequency_mhz: None,
-                    secured: item.bSecurityEnabled.as_bool(),
-                    connected,
-                });
-            }
-            WlanFreeMemory(list.cast());
+                    secured: true,
+                    connected: true,
+                },
+            );
         }
+        adapter.networks.sort_by(|left, right| right.rssi_dbm.cmp(&left.rssi_dbm).then(left.ssid.cmp(&right.ssid)));
     }
-    networks.sort_by(|left, right| right.rssi_dbm.cmp(&left.rssi_dbm).then(left.ssid.cmp(&right.ssid)));
-    let connected = link.map(|mut link| {
-        if let Some(network) = networks.iter().find(|network| network.connected) {
-            link.rssi_dbm = network.rssi_dbm;
-            link.quality = network.quality;
-        }
-        link
-    });
-    (
-        WifiAdapter {
-            name,
-            connected,
-            networks,
-        },
-        limited,
-    )
+    let limited = adapters.iter().any(|adapter| adapter.networks.iter().any(|network| network.bssid.is_none()));
+    WifiReport { adapters, limited }
 }
 
-#[cfg(windows)]
-fn push_bss(
-    networks: &mut Vec<WifiNetwork>,
-    item: &windows::Win32::NetworkManagement::WiFi::WLAN_BSS_ENTRY,
-    link: Option<&WifiLink>,
-) {
-    let bssid = mac_of(&item.dot11Bssid);
-    if networks.iter().any(|network| network.bssid.as_deref() == Some(bssid.as_str())) {
+fn parse_interfaces(text: &str) -> Vec<Iface> {
+    let mut found = Vec::new();
+    let mut current: Option<Iface> = None;
+    for line in text.lines() {
+        let Some((key, value)) = field(line) else { continue };
+        if key == "nom" || key == "name" {
+            if let Some(done) = current.take() {
+                found.push(done);
+            }
+            current = Some(Iface {
+                name: value,
+                connected: false,
+                ssid: String::new(),
+                bssid: String::new(),
+                quality: None,
+                rx: None,
+                tx: None,
+            });
+            continue;
+        }
+        let Some(iface) = current.as_mut() else { continue };
+        if key == "etat" || key == "state" {
+            let state = fold(&value);
+            iface.connected = state.contains("connect") && !state.contains("deconnect") && !state.contains("disconnect");
+        } else if key == "ssid" {
+            iface.ssid = value;
+        } else if key == "bssid" {
+            iface.bssid = mac_text(&value);
+        } else if key == "signal" {
+            iface.quality = percent(&value);
+        } else if key.contains("reception") || key.contains("receive") {
+            iface.rx = value.replace(',', ".").parse().ok();
+        } else if key.contains("transmission") || key.contains("transmit") {
+            iface.tx = value.replace(',', ".").parse().ok();
+        }
+    }
+    if let Some(done) = current {
+        found.push(done);
+    }
+    found
+}
+
+fn parse_networks(text: &str) -> Vec<WifiAdapter> {
+    let mut adapters: Vec<WifiAdapter> = Vec::new();
+    let mut index = 0usize;
+    let mut ssid = String::new();
+    let mut secured = true;
+    let mut seen: Option<Seen> = None;
+    for line in text.lines() {
+        let Some((key, value)) = field(line) else { continue };
+        if key.contains("interface") {
+            flush_seen(&mut adapters, index, &mut seen);
+            adapters.push(WifiAdapter {
+                name: value,
+                connected: None,
+                networks: Vec::new(),
+            });
+            index = adapters.len() - 1;
+            ssid.clear();
+            continue;
+        }
+        if adapters.is_empty() && (key.starts_with("ssid") || key.starts_with("bssid")) {
+            adapters.push(WifiAdapter {
+                name: "Wi-Fi".into(),
+                connected: None,
+                networks: Vec::new(),
+            });
+            index = 0;
+        }
+        if key.starts_with("ssid") && key != "ssid" {
+            flush_seen(&mut adapters, index, &mut seen);
+            ssid = if value.is_empty() { "Réseau masqué".into() } else { value };
+            secured = true;
+        } else if key.starts_with("bssid") && key != "bssid" {
+            flush_seen(&mut adapters, index, &mut seen);
+            seen = Some(Seen {
+                ssid: if ssid.is_empty() { "Réseau masqué".into() } else { ssid.clone() },
+                secured,
+                bssid: Some(mac_text(&value)).filter(|mac| !mac.is_empty()),
+                quality: None,
+                channel: None,
+                band: None,
+            });
+        } else if key == "signal" {
+            if let Some(item) = seen.as_mut() {
+                item.quality = percent(&value);
+            }
+        } else if key == "canal" || key == "channel" {
+            if let Some(item) = seen.as_mut() {
+                item.channel = value.split_whitespace().next().and_then(|part| part.parse().ok());
+            }
+        } else if key == "bande" || key == "band" {
+            if let Some(item) = seen.as_mut() {
+                item.band = band_mhz(&value);
+            }
+        } else if key == "chiffrement" || key == "encryption" || key == "authentification" || key == "authentication" {
+            let folded = fold(&value);
+            if folded.contains("aucun") || folded.contains("none") || folded.contains("ouvert") || folded.contains("ouvrir") || folded.contains("open") {
+                secured = false;
+                if let Some(item) = seen.as_mut() {
+                    item.secured = false;
+                }
+            }
+        }
+    }
+    flush_seen(&mut adapters, index, &mut seen);
+    adapters
+}
+
+fn flush_seen(adapters: &mut [WifiAdapter], index: usize, seen: &mut Option<Seen>) {
+    let Some(item) = seen.take() else { return };
+    let Some(adapter) = adapters.get_mut(index) else { return };
+    if item.bssid.is_some() && adapter.networks.iter().any(|network| network.bssid == item.bssid) {
         return;
     }
-    let rssi_known = item.lRssi < 0;
-    let rssi = if rssi_known {
-        item.lRssi
-    } else {
-        dbm_from_quality(item.uLinkQuality.min(100) as u8)
-    };
-    let quality = quality_from_dbm(rssi);
-    let frequency = if item.ulChCenterFrequency == 0 {
-        None
-    } else {
-        Some(item.ulChCenterFrequency / 1000)
-    };
-    let connected = link.is_some_and(|link| link.bssid == bssid);
-    networks.push(WifiNetwork {
-        ssid: ssid_of(&item.dot11Ssid),
-        bssid: Some(bssid),
-        rssi_dbm: rssi,
+    let quality = item.quality.unwrap_or(0);
+    adapter.networks.push(WifiNetwork {
+        ssid: item.ssid,
+        bssid: item.bssid,
+        rssi_dbm: dbm_from_quality(quality),
         quality,
-        channel: frequency.and_then(channel_of),
-        frequency_mhz: frequency,
-        secured: item.usCapabilityInformation & 0x0010 != 0,
-        connected,
+        channel: item.channel,
+        frequency_mhz: item.band,
+        secured: item.secured,
+        connected: false,
     });
 }
 
-#[cfg(windows)]
-unsafe fn connected_link(
-    handle: windows::Win32::Foundation::HANDLE,
-    guid: *const windows::core::GUID,
-) -> Option<WifiLink> {
-    use windows::Win32::NetworkManagement::WiFi::{
-        WlanFreeMemory, WlanQueryInterface, WLAN_CONNECTION_ATTRIBUTES, wlan_interface_state_connected,
-        wlan_intf_opcode_current_connection,
-    };
-    let mut size = 0u32;
-    let mut data: *mut core::ffi::c_void = std::ptr::null_mut();
-    let code = WlanQueryInterface(handle, guid, wlan_intf_opcode_current_connection, None, &mut size, &mut data, None);
-    if code != 0 || data.is_null() {
+fn field(line: &str) -> Option<(String, String)> {
+    let (left, right) = line.split_once(':')?;
+    let key = fold(left);
+    if key.is_empty() {
         return None;
     }
-    let attrs = &*(data as *const WLAN_CONNECTION_ATTRIBUTES);
-    let link = if attrs.isState == wlan_interface_state_connected {
-        let assoc = &attrs.wlanAssociationAttributes;
-        let quality = assoc.wlanSignalQuality.min(100) as u8;
-        Some(WifiLink {
-            ssid: ssid_of(&assoc.dot11Ssid),
-            bssid: mac_of(&assoc.dot11Bssid),
-            rssi_dbm: dbm_from_quality(quality),
-            quality,
-            rx_mbps: mbps(assoc.ulRxRate),
-            tx_mbps: mbps(assoc.ulTxRate),
+    Some((key, right.trim().to_string()))
+}
+
+fn fold(value: &str) -> String {
+    value
+        .trim()
+        .chars()
+        .filter(|char| char.is_alphanumeric())
+        .flat_map(|char| char.to_lowercase())
+        .map(|char| match char {
+            'é' | 'è' | 'ê' | 'ë' => 'e',
+            'à' | 'â' | 'ä' => 'a',
+            'î' | 'ï' => 'i',
+            'ô' | 'ö' => 'o',
+            'ù' | 'û' | 'ü' => 'u',
+            'ç' => 'c',
+            other => other,
         })
+        .collect()
+}
+
+fn percent(value: &str) -> Option<u8> {
+    let digits: String = value.chars().take_while(|char| char.is_ascii_digit()).collect();
+    let number: u16 = digits.parse().ok()?;
+    Some(number.min(100) as u8)
+}
+
+fn mac_text(value: &str) -> String {
+    let hex: String = value.chars().filter(|char| char.is_ascii_hexdigit()).collect();
+    if hex.len() < 12 {
+        return String::new();
+    }
+    hex.chars()
+        .take(12)
+        .collect::<Vec<_>>()
+        .chunks(2)
+        .map(|pair| pair.iter().collect::<String>().to_ascii_uppercase())
+        .collect::<Vec<_>>()
+        .join("-")
+}
+
+fn band_mhz(value: &str) -> Option<u32> {
+    if value.contains("2.4") || value.contains("2,4") {
+        Some(2400)
+    } else if value.contains('6') {
+        Some(6000)
+    } else if value.contains('5') {
+        Some(5000)
     } else {
         None
-    };
-    WlanFreeMemory(data);
-    link
+    }
 }
 
-#[cfg(windows)]
-fn ssid_of(ssid: &windows::Win32::NetworkManagement::WiFi::DOT11_SSID) -> String {
-    let len = (ssid.uSSIDLength as usize).min(ssid.ucSSID.len());
-    let text = String::from_utf8_lossy(&ssid.ucSSID[..len]).trim().trim_matches('\0').to_string();
-    if text.is_empty() { "Réseau masqué".into() } else { text }
-}
-
-#[cfg(windows)]
-fn wide(value: &[u16]) -> String {
-    let end = value.iter().position(|unit| *unit == 0).unwrap_or(value.len());
-    String::from_utf16_lossy(&value[..end]).trim().to_string()
-}
-
-fn mac_of(mac: &[u8; 6]) -> String {
-    mac.iter().map(|byte| format!("{byte:02X}")).collect::<Vec<_>>().join("-")
+fn same_name(left: &str, right: &str) -> bool {
+    fold(left) == fold(right)
 }
 
 fn dbm_from_quality(quality: u8) -> i32 {
     i32::from(quality) / 2 - 100
 }
 
-fn quality_from_dbm(rssi: i32) -> u8 {
-    if rssi <= -100 {
-        0
-    } else if rssi >= -50 {
-        100
-    } else {
-        ((rssi + 100) * 2) as u8
-    }
-}
+#[cfg(test)]
+mod tests {
+    use super::assemble;
 
-fn mbps(kbps: u32) -> Option<f64> {
-    if kbps == 0 { None } else { Some((kbps as f64 / 100.0).round() / 10.0) }
-}
-
-fn channel_of(mhz: u32) -> Option<u32> {
-    if (2412..=2472).contains(&mhz) {
-        Some((mhz - 2407) / 5)
-    } else if mhz == 2484 {
-        Some(14)
-    } else if (5180..=5885).contains(&mhz) {
-        Some((mhz - 5000) / 5)
-    } else if (5955..=7115).contains(&mhz) {
-        Some((mhz - 5950) / 5)
-    } else {
-        None
-    }
-}
-
-fn explain(code: u32) -> String {
-    match code {
-        5 => "Windows refuse la liste des réseaux. Active la localisation, puis autorise les applications de bureau.".into(),
-        1062 => "Le service Wi-Fi de Windows n'est pas démarré.".into(),
-        _ => format!("Lecture Wi-Fi impossible ({code})."),
+    #[test]
+    fn reads_french_netsh() {
+        let interfaces = r#"
+    Nom                   : Wi-Fi
+    État                  : connecté
+    SSID                  : Livebox-AB
+    BSSID                 : aa:bb:cc:dd:ee:ff
+    Signal                : 80%
+    Débit de réception (Mbits/s) : 286,8
+    Débit de transmission (Mbits/s) : 144
+"#;
+        let networks = r#"
+Nom de l'interface : Wi-Fi
+SSID 1 : Livebox-AB
+    Authentification : WPA2-Personnel
+    Chiffrement : CCMP
+    BSSID 1 : aa:bb:cc:dd:ee:ff
+         Signal : 80%
+         Bande : 2,4 GHz
+         Canal : 6
+    BSSID 2 : 11:22:33:44:55:66
+         Signal : 40%
+         Bande : 5 GHz
+         Canal : 36
+SSID 2 : Invite
+    Authentification : Ouvrir
+    Chiffrement : Aucun
+    BSSID 1 : 01:02:03:04:05:06
+         Signal : 20%
+         Canal : 11
+"#;
+        let report = assemble(interfaces, networks);
+        let adapter = &report.adapters[0];
+        assert_eq!(adapter.networks.len(), 3);
+        let link = adapter.connected.as_ref().unwrap();
+        assert_eq!(link.bssid, "AA-BB-CC-DD-EE-FF");
+        assert_eq!(link.quality, 80);
+        assert_eq!(link.rssi_dbm, -60);
+        assert_eq!(link.rx_mbps, Some(286.8));
+        let home = adapter.networks.iter().find(|network| network.bssid.as_deref() == Some("AA-BB-CC-DD-EE-FF")).unwrap();
+        assert!(home.connected);
+        assert_eq!(home.channel, Some(6));
+        assert!(home.secured);
+        let guest = adapter.networks.iter().find(|network| network.ssid == "Invite").unwrap();
+        assert!(!guest.secured);
+        assert_eq!(guest.quality, 20);
+        assert_eq!(guest.rssi_dbm, -90);
     }
 }
