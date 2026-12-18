@@ -31,7 +31,7 @@ pub fn read_switch(host: &str, vendor: &str, user: &str, password: &str, site: O
     let host = clean_host(host)?;
     if vendor == "netgear-smart" {
         if password.is_empty() || password.len() > 128 || password.chars().any(|char| char.is_control()) {
-            return Err("Communauté invalide.".into());
+            return Err("Mot de passe invalide.".into());
         }
         return read_smart(&host, password);
     }
@@ -97,31 +97,15 @@ pub fn command_allowed(command: &str) -> bool {
     !lower.split_whitespace().any(|word| BANNED.contains(&word))
 }
 
-fn read_smart(host: &str, community: &str) -> Result<SwitchReport, String> {
-    let (address, _) = split_host(host, 161)?;
-    let (device, ports) = crate::snmp::read_ports(&address, community)?;
-    if ports.is_empty() {
-        return Err("Aucun port lu. Vérifie la communauté en lecture seule.".into());
-    }
+fn read_smart(host: &str, password: &str) -> Result<SwitchReport, String> {
+    let ports = crate::netgear_web::read(host, password)?;
     Ok(SwitchReport {
         vendor: "netgear-smart".into(),
         host: host.into(),
-        device,
+        device: String::new(),
         fingerprint: String::new(),
-        note: "Lecture seule, en SNMP. Aucune écriture n'est envoyée.".into(),
-        ports: ports
-            .into_iter()
-            .map(|port| SwitchPort {
-                name: port.name,
-                label: port.label,
-                up: port.up,
-                admin_down: port.admin_down,
-                vlan: port.vlan,
-                speed: port.speed,
-                errors: port.errors,
-                last_change: port.last_change,
-            })
-            .collect(),
+        note: "Lecture seule, avec le mot de passe de la page web. Aucune modification n'est envoyée.".into(),
+        ports,
     })
 }
 

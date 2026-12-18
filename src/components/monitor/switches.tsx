@@ -34,7 +34,7 @@ export function SwitchPanel({ active }: { active: boolean }) {
     setBusy(true);
     setError(null);
     try {
-      const next = await switchRead(host.trim(), vendor, smart ? "snmp" : user.trim(), password, vendor === "unifi" ? site.trim() : undefined);
+      const next = await switchRead(host.trim(), vendor, smart ? "" : user.trim(), password, vendor === "unifi" ? site.trim() : undefined);
       setEvents((current) => [...changes(previous.current, next.ports), ...current].slice(0, 40));
       previous.current = next.ports;
       setReport(next);
@@ -57,7 +57,7 @@ export function SwitchPanel({ active }: { active: boolean }) {
       <div className="min-w-0">
         <p className="text-[11px] tracking-widest text-muted">SWITCHS</p>
         <p className="mt-1 max-w-3xl text-sm text-muted">
-          Lecture seule. Rien n’est modifié sur l’équipement, et le mot de passe n’est pas enregistré. Cisco et Netgear géré sont lus en SSH, avec des commandes <span className="font-mono">show</span> déjà prévues. Un Netgear smart, comme le GS324TP, est lu en SNMP : il faut une communauté en Read Only, activée une fois sur le switch.
+          Lecture seule. Rien n’est modifié sur l’équipement, et le mot de passe n’est pas enregistré. Cisco et Netgear géré sont lus en SSH, avec des commandes <span className="font-mono">show</span> déjà prévues. Un Netgear smart, comme le GS324TP, utilise le mot de passe de sa page web. Aucune communauté à créer.
         </p>
       </div>
       <form
@@ -82,9 +82,9 @@ export function SwitchPanel({ active }: { active: boolean }) {
           <input value={host} onChange={(event) => setHost(event.target.value)} placeholder="192.168.1.2" className="h-9 rounded-lg border border-line bg-bg px-2 text-sm" />
         </label>
         <label className="flex flex-col gap-1 text-xs text-muted">
-          {smart ? "Communauté" : "Identifiant"}
+          {smart ? "Mot de passe" : "Identifiant"}
           {smart ? (
-            <input value={password} onChange={(event) => setPassword(event.target.value)} placeholder="public" autoComplete="off" className="h-9 rounded-lg border border-line bg-bg px-2 text-sm" />
+            <input type="password" value={password} onChange={(event) => setPassword(event.target.value)} autoComplete="off" className="h-9 rounded-lg border border-line bg-bg px-2 text-sm" />
           ) : (
             <input value={user} onChange={(event) => setUser(event.target.value)} autoComplete="off" className="h-9 rounded-lg border border-line bg-bg px-2 text-sm" />
           )}

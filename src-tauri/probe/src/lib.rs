@@ -1,6 +1,6 @@
 mod disk;
+mod netgear_web;
 mod scan;
-mod snmp;
 mod switch;
 mod wifi;
 

@@ -8,6 +8,7 @@ description = "Mesures ping et traceroute pour Pingouille"
 regex = "1"
 serde = { version = "1", features = ["derive"] }
 dns-lookup = "2"
+md5 = "0.7"
 serde_json = "1"
 ureq = { version = "2.12", default-features = false, features = ["tls"] }
 rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
