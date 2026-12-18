@@ -100,6 +100,9 @@ fn scan_windows() -> Result<WifiReport, String> {
 
 #[cfg(windows)]
 fn refresh_cache() {
+    if !wlan_present() {
+        return;
+    }
     use std::time::Duration;
     use windows::Win32::Foundation::HANDLE;
     use windows::Win32::NetworkManagement::WiFi::{
@@ -130,6 +133,13 @@ fn refresh_cache() {
             std::thread::sleep(Duration::from_millis(1200));
         }
     }
+}
+
+#[cfg(windows)]
+fn wlan_present() -> bool {
+    use windows::core::w;
+    use windows::Win32::System::LibraryLoader::LoadLibraryW;
+    unsafe { LoadLibraryW(w!("wlanapi.dll")).is_ok() }
 }
 
 #[cfg(windows)]

@@ -48,7 +48,7 @@ L’onglet **Scan réseau** cherche les équipements d’une plage. L’onglet *
 
 ### Scan Wi-Fi
 
-L’onglet **Scan Wi-Fi** interroge la carte sans fil du poste.
+L’onglet **Scan Wi-Fi** interroge la carte sans fil du poste. Sur un Windows sans Wi-Fi, comme un serveur, le programme démarre quand même : ces onglets indiquent simplement qu’aucune carte n’est prête.
 
 - La borne à laquelle le PC est connecté est affichée en premier : nom du réseau, adresse MAC de la borne, signal en dBm et en %, débits de réception et d’émission.
 - Le tableau liste les réseaux visibles. Une même nom peut apparaître plusieurs fois, une ligne par borne, avec son adresse MAC, son canal et s’il est chiffré.
@@ -164,7 +164,7 @@ The **Scan réseau** tab looks for devices on a range. The **Probes** tab then p
 
 ### Wi-Fi scan
 
-The **Scan Wi-Fi** tab asks the computer’s wireless card.
+The **Scan Wi-Fi** tab asks the computer’s wireless card. On a Windows without Wi-Fi, such as a server, the program still starts: these tabs simply say that no card is ready.
 
 - The access point the PC is connected to is shown first: network name, the access point’s MAC address, signal in dBm and percent, and receive and transmit rates.
 - The table lists visible networks. The same name can appear more than once, one row per access point, with its MAC address, channel, and whether it is encrypted.
