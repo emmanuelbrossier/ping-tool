@@ -27,14 +27,14 @@ jobs:
           New-Item -ItemType Directory -Force $stage | Out-Null
           Copy-Item $exe.FullName (Join-Path $stage "Pingouille.exe")
           Set-Content -Path (Join-Path $stage "portable") -Value "Pingouille portable" -Encoding ascii
-          @"
-Pingouille portable.
-
-Decompressez ce dossier, puis lancez Pingouille.exe.
-Aucune installation. Le fichier portable doit rester a cote du programme.
-Les reglages restent dans le dossier donnees, cree au premier lancement.
-Windows 10 ou 11 doit deja avoir son navigateur integre.
-"@ | Set-Content -Path (Join-Path $stage "LISEZMOI.txt") -Encoding utf8
+          @(
+            "Pingouille portable."
+            ""
+            "Decompressez ce dossier, puis lancez Pingouille.exe."
+            "Aucune installation. Le fichier portable doit rester a cote du programme."
+            "Les reglages restent dans le dossier donnees, cree au premier lancement."
+            "Windows 10 ou 11 doit deja avoir son navigateur integre."
+          ) | Set-Content -Path (Join-Path $stage "LISEZMOI.txt") -Encoding utf8
           Compress-Archive -Path $stage -DestinationPath "Pingouille-portable-$version.zip"
       - uses: actions/upload-artifact@v4
         with:
