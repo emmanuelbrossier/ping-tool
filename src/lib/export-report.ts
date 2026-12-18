@@ -237,6 +237,7 @@ const MARGIN = 32;
 const INK = "0.08 0.12 0.2";
 const MUTED = "0.36 0.44 0.56";
 const LOSS = "0.72 0.16 0.14";
+const OK = "0.11 0.40 0.26";
 
 export function timelinePdf(
   series: Series[],
@@ -249,7 +250,6 @@ export function timelinePdf(
   const buckets = alignBuckets(series, focusMs, bucketMs, now);
   const hosts = series.map((serie) => serie.host);
   const shown = hosts.slice(0, 8);
-  const { rows, thinned } = rowsForPdf(buckets);
   const doc = new PdfDoc();
   doc.heading("Pingouille — chronologie");
   doc.muted(`Cibles : ${hosts.join(", ") || "aucune"} · exporté le ${stamp(now)}`);
@@ -263,48 +263,71 @@ export function timelinePdf(
     const text = `${scopeLabel(incident.scope)} · ${stamp(incident.start)} – ${stamp(incident.end)} · ${incident.losers.join(", ")}${incident.healthy.length ? ` · les autres OK : ${incident.healthy.join(", ")}` : ""}`;
     for (const line of wrap(text, PAGE_W - MARGIN * 2, 8)) doc.line(line, 8, INK);
   }
-  doc.gap(8);
-  doc.heading("Historique", 12);
-  const notes = ["Les lignes rouges sont des pertes."];
-  if (hosts.length > shown.length) {
-    notes.push(`${shown.length} cibles détaillées sur ${hosts.length}. Les autres restent dans la colonne des cibles en perte.`);
-  }
-  if (thinned) notes.push("Les instants sans perte ont été espacés. Toutes les pertes sont là. L'historique complet est dans le CSV.");
-  doc.muted(notes.join(" "));
-  doc.table(
-    ["Horodatage", "Portée", "Cibles en perte", ...shown.flatMap((host) => [host, "Perte"])],
-    rows.map((bucket) => {
-      const info = bucketScope(bucket);
-      const cells = shown.flatMap((host) => {
-        const cell = bucket.cells.find((item) => item.host === host);
-        if (!cell?.seen) return ["", ""];
-        return [cell.loss || cell.rttMs == null ? "" : String(Math.round(cell.rttMs)), cell.loss ? "PERTE" : ""];
-      });
-      return {
-        loss: info.scope !== "aucune",
-        cells: [stamp(bucket.t), scopeLabel(info.scope), info.losers.join(", "), ...cells],
-      };
-    }),
+  doc.gap(6);
+  doc.heading("Déroulé", 12);
+  doc.muted(
+    hosts.length > shown.length
+      ? `Une période sans perte tient en une ligne. Seules les pertes sont détaillées, en rouge. ${shown.length} cibles détaillées sur ${hosts.length}. L'historique complet reste dans le CSV.`
+      : "Une période sans perte tient en une ligne. Seules les pertes sont détaillées, en rouge. L'historique complet reste dans le CSV.",
   );
+  const parts = stretches(buckets);
+  if (!parts.length) doc.line("Aucune mesure sur la fenêtre.", 9, INK);
+  for (const part of parts) {
+    if (part.kind === "ok") {
+      const when = part.start === part.end ? stamp(part.start) : `${stamp(part.start)} – ${stamp(part.end)}`;
+      doc.line(`${when} · correct · ${countLabel(part.count, "mesure", "mesures")}`, 9, OK);
+      continue;
+    }
+    doc.gap(4);
+    const first = part.buckets[0];
+    const last = part.buckets[part.buckets.length - 1];
+    const losers = [...new Set(part.buckets.flatMap((bucket) => bucketScope(bucket).losers))];
+    const when = first.t === last.t ? stamp(first.t) : `${stamp(first.t)} – ${stamp(last.t)}`;
+    doc.line(`${when} · ${countLabel(part.buckets.length, "perte", "pertes")} · ${losers.join(", ")}`, 9, LOSS);
+    doc.table(
+      ["Horodatage", "Portée", "Cibles en perte", ...shown.flatMap((host) => [host, "Perte"])],
+      part.buckets.map((bucket) => {
+        const info = bucketScope(bucket);
+        const cells = shown.flatMap((host) => {
+          const cell = bucket.cells.find((item) => item.host === host);
+          if (!cell?.seen) return ["", ""];
+          return [cell.loss || cell.rttMs == null ? "" : String(Math.round(cell.rttMs)), cell.loss ? "PERTE" : ""];
+        });
+        return {
+          loss: true,
+          cells: [stamp(bucket.t), scopeLabel(info.scope), info.losers.join(", "), ...cells],
+        };
+      }),
+    );
+  }
   return doc.finish();
 }
 
-function rowsForPdf(buckets: Bucket[]): { rows: Bucket[]; thinned: boolean } {
-  let losses = 0;
+type Stretch = { kind: "ok"; start: number; end: number; count: number } | { kind: "loss"; buckets: Bucket[] };
+
+function stretches(buckets: Bucket[]): Stretch[] {
+  const parts: Stretch[] = [];
   for (const bucket of buckets) {
-    if (bucketScope(bucket).scope !== "aucune") losses += 1;
+    const loss = bucketScope(bucket).scope !== "aucune";
+    const last = parts[parts.length - 1];
+    if (!loss) {
+      if (last?.kind === "ok") {
+        last.end = bucket.t;
+        last.count += 1;
+      } else {
+        parts.push({ kind: "ok", start: bucket.t, end: bucket.t, count: 1 });
+      }
+    } else if (last?.kind === "loss") {
+      last.buckets.push(bucket);
+    } else {
+      parts.push({ kind: "loss", buckets: [bucket] });
+    }
   }
-  const room = Math.max(400, 2500 - losses);
-  const oks = buckets.length - losses;
-  const step = oks > room ? Math.ceil(oks / room) : 1;
-  let okIndex = 0;
-  const rows = buckets.filter((bucket) => {
-    if (bucketScope(bucket).scope !== "aucune") return true;
-    const keep = okIndex % step === 0;
-    okIndex += 1;
-    return keep;
-  });
-  return { rows, thinned: step > 1 };
+  return parts;
+}
+
+function countLabel(count: number, one: string, many: string): string {
+  return `${count.toLocaleString("fr-FR")} ${count > 1 ? many : one}`;
 }
 
 class PdfDoc {
