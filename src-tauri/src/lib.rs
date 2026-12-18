@@ -260,8 +260,21 @@ fn pick_save_path(_name: &str, _title: &str, _kind: &str) -> Option<std::path::P
     None
 }
 
+fn prepare_portable() {
+    let Ok(exe) = std::env::current_exe() else { return };
+    let Some(dir) = exe.parent() else { return };
+    if !dir.join("portable").is_file() {
+        return;
+    }
+    let data = dir.join("donnees");
+    if std::fs::create_dir_all(&data).is_ok() {
+        std::env::set_var("WEBVIEW2_USER_DATA_FOLDER", &data);
+    }
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    prepare_portable();
     tauri::Builder::default()
         .invoke_handler(tauri::generate_handler![
             probe,
