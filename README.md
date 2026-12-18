@@ -4,15 +4,25 @@ Surveillance de latence et de pertes sur plusieurs cibles à la fois. Le program
 
 ## Télécharger
 
-[Pingouille pour Windows](https://github.com/emmanuelbrossier/ping-tool/releases/latest/download/Pingouille-setup.exe)
+Les trois fichiers sont sur la [page des versions](https://github.com/emmanuelbrossier/ping-tool/releases). Le programme affiche sa fenêtre avec un moteur de navigateur. Windows 10 et Windows 11 l’ont déjà. Un serveur, souvent, ne l’a pas, et on ne peut pas toujours l’installer. D’où trois fichiers, pour le même programme.
 
-Lancez `Pingouille-setup.exe`. L’installateur demande la langue, français ou anglais. Le programme utilise le navigateur déjà inclus dans Windows : il n’embarque plus Chromium, et il est beaucoup plus léger. Les mesures partent du PC, avec `ping` et `tracert`. L’interface du programme reste en français. Le numéro de version est affiché à droite des thèmes. Au démarrage, le programme compare cette version avec la dernière publiée. S’il en existe une plus récente, le bouton **Mettre à jour** télécharge l’installateur et l’ouvre. Si GitHub ne répond pas, **Vérifier** relance le contrôle.
+### Installateur — `Pingouille-setup-<version>.exe`
 
-La version portable est dans la même publication, fichier `Pingouille-portable-<version>.exe`. Un seul fichier, sans installation. Il ne faut pas le renommer : c’est son nom qui le distingue de la version installée. Au premier lancement, les réglages sont créés dans le dossier `donnees`, à côté du programme. Cette version utilise le navigateur déjà présent dans Windows. **Mettre à jour** ouvre quand même l’installateur, pas un nouvel exe portable.
+À prendre sur un PC ou un serveur où le navigateur de Windows est déjà là, et où l’on peut installer un logiciel.
 
-Pour un Windows où ce navigateur ne peut pas être installé, comme un serveur, il y a une seconde archive : `Pingouille-chromium-<version>.zip`. Elle embarque le moteur Chromium. Décompressez le dossier entier et lancez `Pingouille-chromium.exe`. Le dossier `webview` doit rester à côté. C’est beaucoup plus lourd, environ 200 Mo, et rien n’est installé sur le système.
+Lancez le fichier. Il demande la langue, français ou anglais, puis range le programme dans le menu Démarrer. Rien à décompresser. L’interface du programme reste en français. Le numéro de version est affiché à droite des thèmes. Au démarrage, le programme compare cette version avec la dernière publiée. S’il en existe une plus récente, **Mettre à jour** télécharge l’installateur et l’ouvre. Si GitHub ne répond pas, **Vérifier** relance le contrôle.
 
-Toutes les versions : [github.com/emmanuelbrossier/ping-tool/releases](https://github.com/emmanuelbrossier/ping-tool/releases)
+### Portable — `Pingouille-portable-<version>.exe`
+
+Même besoin : le navigateur de Windows doit déjà être là. La différence, c’est qu’il n’y a rien à installer. Un seul fichier, pratique sur une clé ou un dossier copié.
+
+Ne le renommez pas. C’est le mot `portable` dans le nom qui lui dit de garder ses réglages à côté de lui, dans le dossier `donnees`, créé au premier lancement. **Mettre à jour** ouvre quand même l’installateur, pas un nouvel exe portable.
+
+### Portable avec moteur — `Pingouille-chromium-<version>.zip`
+
+À prendre quand le navigateur de Windows est absent et ne peut pas être installé, par exemple sur Windows Server. L’archive embarque le moteur Chromium. Elle pèse environ 420 Mo. Rien n’est installé sur le système.
+
+Décompressez le dossier entier. Lancez `Pingouille-chromium.exe`. Le dossier `webview` doit rester à côté : c’est le moteur. Ne le renommez pas non plus. Les réglages vont dans `donnees`, comme pour l’autre portable.
 
 ## Ce que ça fait
 
@@ -122,15 +132,25 @@ Latency and packet-loss monitoring for several targets at once. The Windows prog
 
 ## Download
 
-[Pingouille for Windows](https://github.com/emmanuelbrossier/ping-tool/releases/latest/download/Pingouille-setup.exe)
+The three files are on the [releases page](https://github.com/emmanuelbrossier/ping-tool/releases). The program draws its window with a browser engine. Windows 10 and Windows 11 already have it. A server often does not, and it cannot always be installed. That is why there are three files, for the same program.
 
-Run `Pingouille-setup.exe`. The installer asks for a language, French or English. The program uses the browser already included with Windows, so it no longer ships Chromium and is much lighter. Measurements come from the PC, using `ping` and `tracert`. The program interface stays in French. The version number sits to the right of the theme buttons. On startup the program compares it with the latest published release. If a newer one exists, **Mettre à jour** downloads the installer and opens it. If GitHub does not answer, **Vérifier** runs the check again.
+### Installer — `Pingouille-setup-<version>.exe`
 
-The portable build is in the same release, file `Pingouille-portable-<version>.exe`. One file, nothing to install. Do not rename it: the name is what sets it apart from the installed version. On first launch, settings are created in the `donnees` folder, next to the program. This build uses the browser already present on Windows. **Mettre à jour** still opens the installer, not a new portable exe.
+Use this on a PC or a server that already has the Windows browser, and where a program can be installed.
 
-For a Windows where that browser cannot be installed, such as a server, there is a second archive: `Pingouille-chromium-<version>.zip`. It carries the Chromium engine. Unzip the whole folder and run `Pingouille-chromium.exe`. The `webview` folder must stay beside it. It is much heavier, about 200 MB, and nothing is installed on the system.
+Run the file. It asks for a language, French or English, then puts the program in the Start menu. Nothing to unzip. The program interface stays in French. The version number sits to the right of the theme buttons. On startup the program compares it with the latest published release. If a newer one exists, **Mettre à jour** downloads the installer and opens it. If GitHub does not answer, **Vérifier** runs the check again.
 
-All releases: [github.com/emmanuelbrossier/ping-tool/releases](https://github.com/emmanuelbrossier/ping-tool/releases)
+### Portable — `Pingouille-portable-<version>.exe`
+
+Same requirement: the Windows browser must already be there. The difference is that nothing is installed. One file, useful on a USB stick or in a copied folder.
+
+Do not rename it. The word `portable` in the name tells it to keep its settings beside it, in the `donnees` folder, created on first launch. **Mettre à jour** still opens the installer, not a new portable exe.
+
+### Portable with the engine — `Pingouille-chromium-<version>.zip`
+
+Use this when the Windows browser is missing and cannot be installed, for example on Windows Server. The archive carries the Chromium engine. It is about 420 MB. Nothing is installed on the system.
+
+Unzip the whole folder. Run `Pingouille-chromium.exe`. The `webview` folder must stay beside it: that is the engine. Do not rename the exe either. Settings go in `donnees`, as with the other portable build.
 
 ## What it does
 
