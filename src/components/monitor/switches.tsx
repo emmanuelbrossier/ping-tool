@@ -5,6 +5,7 @@ import { useProbes } from "@/lib/use-probes";
 const VENDORS = [
   { id: "cisco", label: "Cisco" },
   { id: "netgear", label: "Netgear géré" },
+  { id: "netgear-smart", label: "Netgear smart" },
   { id: "unifi", label: "UniFi" },
 ];
 
@@ -25,13 +26,15 @@ export function SwitchPanel({ active }: { active: boolean }) {
   const [follow, setFollow] = useState(false);
   const flying = useRef(false);
 
+  const smart = vendor === "netgear-smart";
+
   async function read() {
     if (flying.current) return;
     flying.current = true;
     setBusy(true);
     setError(null);
     try {
-      const next = await switchRead(host.trim(), vendor, user.trim(), password, vendor === "unifi" ? site.trim() : undefined);
+      const next = await switchRead(host.trim(), vendor, smart ? "snmp" : user.trim(), password, vendor === "unifi" ? site.trim() : undefined);
       setEvents((current) => [...changes(previous.current, next.ports), ...current].slice(0, 40));
       previous.current = next.ports;
       setReport(next);
@@ -54,7 +57,7 @@ export function SwitchPanel({ active }: { active: boolean }) {
       <div className="min-w-0">
         <p className="text-[11px] tracking-widest text-muted">SWITCHS</p>
         <p className="mt-1 max-w-3xl text-sm text-muted">
-          Lecture seule. Le programme envoie seulement des commandes <span className="font-mono">show</span> choisies à l’avance. Rien n’est modifié sur l’équipement. Le mot de passe n’est pas enregistré.
+          Lecture seule. Rien n’est modifié sur l’équipement, et le mot de passe n’est pas enregistré. Cisco et Netgear géré sont lus en SSH, avec des commandes <span className="font-mono">show</span> déjà prévues. Un Netgear smart, comme le GS324TP, est lu en SNMP : il faut une communauté en Read Only, activée une fois sur le switch.
         </p>
       </div>
       <form
@@ -79,15 +82,21 @@ export function SwitchPanel({ active }: { active: boolean }) {
           <input value={host} onChange={(event) => setHost(event.target.value)} placeholder="192.168.1.2" className="h-9 rounded-lg border border-line bg-bg px-2 text-sm" />
         </label>
         <label className="flex flex-col gap-1 text-xs text-muted">
-          Identifiant
-          <input value={user} onChange={(event) => setUser(event.target.value)} autoComplete="off" className="h-9 rounded-lg border border-line bg-bg px-2 text-sm" />
+          {smart ? "Communauté" : "Identifiant"}
+          {smart ? (
+            <input value={password} onChange={(event) => setPassword(event.target.value)} placeholder="public" autoComplete="off" className="h-9 rounded-lg border border-line bg-bg px-2 text-sm" />
+          ) : (
+            <input value={user} onChange={(event) => setUser(event.target.value)} autoComplete="off" className="h-9 rounded-lg border border-line bg-bg px-2 text-sm" />
+          )}
         </label>
-        <label className="flex flex-col gap-1 text-xs text-muted">
-          Mot de passe
-          <input type="password" value={password} onChange={(event) => setPassword(event.target.value)} autoComplete="off" className="h-9 rounded-lg border border-line bg-bg px-2 text-sm" />
-        </label>
+        {smart ? null : (
+          <label className="flex flex-col gap-1 text-xs text-muted">
+            Mot de passe
+            <input type="password" value={password} onChange={(event) => setPassword(event.target.value)} autoComplete="off" className="h-9 rounded-lg border border-line bg-bg px-2 text-sm" />
+          </label>
+        )}
         <div className="flex items-end gap-2">
-          <button type="submit" disabled={busy || !host.trim() || !user.trim() || !password} className="h-9 rounded-lg bg-signal px-3 text-sm font-medium text-bg disabled:opacity-60">
+          <button type="submit" disabled={busy || !host.trim() || !password || (!smart && !user.trim())} className="h-9 rounded-lg bg-signal px-3 text-sm font-medium text-bg disabled:opacity-60">
             {busy ? "Lecture…" : "Lire"}
           </button>
           <button

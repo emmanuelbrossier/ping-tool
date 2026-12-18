@@ -1,5 +1,6 @@
 mod disk;
 mod scan;
+mod snmp;
 mod switch;
 mod wifi;
 
