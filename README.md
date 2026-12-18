@@ -63,8 +63,8 @@ L’onglet **Scan réseau** cherche les équipements d’une plage. L’onglet *
 L’onglet **Switchs** lit les ports d’un commutateur, en lecture seule. Aucune configuration n’est envoyée : seulement des commandes `show` déjà prévues. Le mot de passe n’est pas enregistré.
 
 - **Cisco** : SSH. Ports, up ou down, VLAN, débit, erreurs, et la dernière coupure quand le switch la donne.
-- **Netgear géré** (M4250, M4300 et les modèles avec un vrai SSH) : la même lecture. Les petits Netgear « smart », sans SSH, se lisent autrement : choisir **Netgear smart**.
-- **Netgear smart** (GS324TP et la série S350) : pas de SSH, et pas de communauté à créer. On utilise le mot de passe déjà en place sur la page web du switch. Pingouille ouvre la session, lit les ports, et n’envoie aucune modification.
+- **Netgear géré** : la même lecture, pour les modèles avec un vrai SSH. Les petits Netgear « smart », sans SSH, se lisent autrement : choisir **Netgear smart**.
+- **Netgear smart** : pas de SSH, et pas de communauté à créer. On utilise le mot de passe déjà en place sur la page web du switch. Pingouille ouvre la session, lit les ports, et n’envoie aucune modification.
 - **UniFi** : ce n’est pas le SSH du switch, c’est le contrôleur du site. Adresse du contrôleur, identifiant, et le nom du site (`default` le plus souvent).
 - **Suivre** relit toutes les 5 secondes. Un port qui passe down puis up, ou dont la dernière coupure change, apparaît dans les changements. Une micro-coupure que le switch n’a pas comptée reste invisible.
 - Aruba et MikroTik ne sont pas encore lus.
@@ -202,8 +202,8 @@ The **Scan réseau** tab looks for devices on a range. The **Probes** tab then p
 The **Switchs** tab reads a switch’s ports, and only reads them. No configuration is sent: only `show` commands that were chosen in advance. The password is not saved.
 
 - **Cisco**: SSH. Ports, up or down, VLAN, speed, errors, and the last link flap when the switch reports it.
-- **Managed Netgear** (M4250, M4300 and models with a real SSH): the same reading. Small “smart” Netgear switches, without SSH, use another choice: **Netgear smart**.
-- **Netgear smart** (GS324TP and the S350 series): no SSH, and no community to create. It uses the password already set on the switch’s web page. Pingouille opens the session, reads the ports, and sends no change.
+- **Managed Netgear**: the same reading, for models with a real SSH. Small “smart” Netgear switches, without SSH, use another choice: **Netgear smart**.
+- **Netgear smart**: no SSH, and no community to create. It uses the password already set on the switch’s web page. Pingouille opens the session, reads the ports, and sends no change.
 - **UniFi**: not the switch’s SSH, the site controller. Controller address, user, and the site name (`default` most of the time).
 - **Suivre** reads again every 5 seconds. A port that goes down then up, or whose last flap changes, shows up in the changes. A micro-outage the switch did not count stays invisible.
 - Aruba and MikroTik are not read yet.
