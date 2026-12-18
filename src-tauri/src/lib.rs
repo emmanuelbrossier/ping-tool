@@ -263,7 +263,7 @@ fn pick_save_path(_name: &str, _title: &str, _kind: &str) -> Option<std::path::P
 fn prepare_portable() {
     let Ok(exe) = std::env::current_exe() else { return };
     let name = exe.file_name().and_then(|item| item.to_str()).unwrap_or("").to_ascii_lowercase();
-    if !name.contains("portable") {
+    if !name.contains("portable") && !name.contains("chromium") {
         return;
     }
     let Some(dir) = exe.parent() else { return };
@@ -273,9 +273,19 @@ fn prepare_portable() {
     }
 }
 
+fn prepare_bundled_webview() {
+    let Ok(exe) = std::env::current_exe() else { return };
+    let Some(dir) = exe.parent() else { return };
+    let runtime = dir.join("webview");
+    if runtime.join("msedgewebview2.exe").is_file() {
+        std::env::set_var("WEBVIEW2_BROWSER_EXECUTABLE_FOLDER", &runtime);
+    }
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     prepare_portable();
+    prepare_bundled_webview();
     tauri::Builder::default()
         .invoke_handler(tauri::generate_handler![
             probe,

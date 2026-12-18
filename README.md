@@ -8,7 +8,9 @@ Surveillance de latence et de pertes sur plusieurs cibles à la fois. Le program
 
 Lancez `Pingouille-setup.exe`. L’installateur demande la langue, français ou anglais. Le programme utilise le navigateur déjà inclus dans Windows : il n’embarque plus Chromium, et il est beaucoup plus léger. Les mesures partent du PC, avec `ping` et `tracert`. L’interface du programme reste en français. Le numéro de version est affiché à droite des thèmes. Au démarrage, le programme compare cette version avec la dernière publiée. S’il en existe une plus récente, le bouton **Mettre à jour** télécharge l’installateur et l’ouvre. Si GitHub ne répond pas, **Vérifier** relance le contrôle.
 
-La version portable est dans la même publication, fichier `Pingouille-portable-<version>.exe`. Un seul fichier, sans installation. Il ne faut pas le renommer : c’est son nom qui le distingue de la version installée. Au premier lancement, les réglages sont créés dans le dossier `donnees`, à côté du programme. **Mettre à jour** ouvre quand même l’installateur, pas un nouvel exe portable.
+La version portable est dans la même publication, fichier `Pingouille-portable-<version>.exe`. Un seul fichier, sans installation. Il ne faut pas le renommer : c’est son nom qui le distingue de la version installée. Au premier lancement, les réglages sont créés dans le dossier `donnees`, à côté du programme. Cette version utilise le navigateur déjà présent dans Windows. **Mettre à jour** ouvre quand même l’installateur, pas un nouvel exe portable.
+
+Pour un Windows où ce navigateur ne peut pas être installé, comme un serveur, il y a une seconde archive : `Pingouille-chromium-<version>.zip`. Elle embarque le moteur Chromium. Décompressez le dossier entier et lancez `Pingouille-chromium.exe`. Le dossier `webview` doit rester à côté. C’est beaucoup plus lourd, environ 200 Mo, et rien n’est installé sur le système.
 
 Toutes les versions : [github.com/emmanuelbrossier/ping-tool/releases](https://github.com/emmanuelbrossier/ping-tool/releases)
 
@@ -110,7 +112,7 @@ npm install
 npm run desktop:win
 ```
 
-La commande se lance sur Windows. Elle produit l’installateur dans `src-tauri/target/release/bundle/nsis/`, et le programme seul dans `src-tauri/target/release/`. Le même build est aussi lancé par GitHub Actions, fichier `.github/workflows/windows.yml`. Il publie l’installateur et l’exe portable.
+La commande se lance sur Windows. Elle produit l’installateur dans `src-tauri/target/release/bundle/nsis/`, et le programme seul dans `src-tauri/target/release/`. Le même build est aussi lancé par GitHub Actions, fichier `.github/workflows/windows.yml`. Il publie l’installateur, l’exe portable, et l’archive avec le moteur Chromium.
 
 ---
 
@@ -124,7 +126,9 @@ Latency and packet-loss monitoring for several targets at once. The Windows prog
 
 Run `Pingouille-setup.exe`. The installer asks for a language, French or English. The program uses the browser already included with Windows, so it no longer ships Chromium and is much lighter. Measurements come from the PC, using `ping` and `tracert`. The program interface stays in French. The version number sits to the right of the theme buttons. On startup the program compares it with the latest published release. If a newer one exists, **Mettre à jour** downloads the installer and opens it. If GitHub does not answer, **Vérifier** runs the check again.
 
-The portable build is in the same release, file `Pingouille-portable-<version>.exe`. One file, nothing to install. Do not rename it: the name is what sets it apart from the installed version. On first launch, settings are created in the `donnees` folder, next to the program. **Mettre à jour** still opens the installer, not a new portable exe.
+The portable build is in the same release, file `Pingouille-portable-<version>.exe`. One file, nothing to install. Do not rename it: the name is what sets it apart from the installed version. On first launch, settings are created in the `donnees` folder, next to the program. This build uses the browser already present on Windows. **Mettre à jour** still opens the installer, not a new portable exe.
+
+For a Windows where that browser cannot be installed, such as a server, there is a second archive: `Pingouille-chromium-<version>.zip`. It carries the Chromium engine. Unzip the whole folder and run `Pingouille-chromium.exe`. The `webview` folder must stay beside it. It is much heavier, about 200 MB, and nothing is installed on the system.
 
 All releases: [github.com/emmanuelbrossier/ping-tool/releases](https://github.com/emmanuelbrossier/ping-tool/releases)
 
@@ -226,4 +230,4 @@ npm install
 npm run desktop:win
 ```
 
-Run it on Windows. The installer is written to `src-tauri/target/release/bundle/nsis/`, and the program alone to `src-tauri/target/release/`. The same build also runs in GitHub Actions, from `.github/workflows/windows.yml`. It publishes the installer and the portable exe.
+Run it on Windows. The installer is written to `src-tauri/target/release/bundle/nsis/`, and the program alone to `src-tauri/target/release/`. The same build also runs in GitHub Actions, from `.github/workflows/windows.yml`. It publishes the installer, the portable exe, and the archive that carries the Chromium engine.

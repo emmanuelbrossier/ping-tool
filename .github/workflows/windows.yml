@@ -23,9 +23,24 @@ jobs:
           $version = (Get-Content package.json | ConvertFrom-Json).version
           Copy-Item (Get-ChildItem src-tauri/target/release/bundle/nsis/*.exe | Select-Object -First 1).FullName "Pingouille-setup-$version.exe"
           Copy-Item src-tauri/target/release/pingouille.exe "Pingouille-portable-$version.exe"
+          $catalog = Invoke-RestMethod "https://developer.microsoft.com/microsoft-edge/api/webview2"
+          $runtime = $catalog[0].builds | Where-Object { $_.architecture -eq "x64" } | Select-Object -First 1
+          $cab = Join-Path $env:RUNNER_TEMP "webview.cab"
+          Invoke-WebRequest $runtime.url -OutFile $cab
+          $expanded = Join-Path $env:RUNNER_TEMP "webview-cab"
+          New-Item -ItemType Directory -Force $expanded | Out-Null
+          expand.exe $cab -F:* $expanded | Out-Null
+          $engine = Get-ChildItem $expanded -Recurse -Filter msedgewebview2.exe | Select-Object -First 1
+          if (-not $engine) { throw "Moteur introuvable dans le paquet Microsoft." }
+          $stage = Join-Path $env:RUNNER_TEMP "Pingouille-chromium-$version"
+          New-Item -ItemType Directory -Force $stage | Out-Null
+          Copy-Item src-tauri/target/release/pingouille.exe (Join-Path $stage "Pingouille-chromium.exe")
+          Copy-Item $engine.DirectoryName (Join-Path $stage "webview") -Recurse
+          tar.exe -a -c -f "Pingouille-chromium-$version.zip" -C $env:RUNNER_TEMP "Pingouille-chromium-$version"
       - uses: actions/upload-artifact@v4
         with:
           name: Pingouille-setup
           path: |
             Pingouille-setup-*.exe
             Pingouille-portable-*.exe
+            Pingouille-chromium-*.zip
