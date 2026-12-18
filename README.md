@@ -8,7 +8,7 @@ Surveillance de latence et de pertes sur plusieurs cibles à la fois. Le program
 
 Lancez `Pingouille-setup.exe`. L’installateur demande la langue, français ou anglais. Le programme utilise le navigateur déjà inclus dans Windows : il n’embarque plus Chromium, et il est beaucoup plus léger. Les mesures partent du PC, avec `ping` et `tracert`. L’interface du programme reste en français. Le numéro de version est affiché à droite des thèmes. Au démarrage, le programme compare cette version avec la dernière publiée. S’il en existe une plus récente, le bouton **Mettre à jour** télécharge l’installateur et l’ouvre. Si GitHub ne répond pas, **Vérifier** relance le contrôle.
 
-La version portable est dans la même publication, fichier `Pingouille-portable-<version>.zip`. Décompressez le dossier et lancez `Pingouille.exe`. Le fichier `portable` doit rester à côté. Aucune installation : les réglages restent dans le dossier `donnees`, créé au premier lancement. **Mettre à jour** ouvre quand même l’installateur, pas un nouveau zip.
+La version portable est dans la même publication, fichier `Pingouille-portable-<version>.exe`. Un seul fichier, sans installation. Il ne faut pas le renommer : c’est son nom qui le distingue de la version installée. Au premier lancement, les réglages sont créés dans le dossier `donnees`, à côté du programme. **Mettre à jour** ouvre quand même l’installateur, pas un nouvel exe portable.
 
 Toutes les versions : [github.com/emmanuelbrossier/ping-tool/releases](https://github.com/emmanuelbrossier/ping-tool/releases)
 
@@ -110,7 +110,7 @@ npm install
 npm run desktop:win
 ```
 
-La commande se lance sur Windows. Elle produit l’installateur dans `src-tauri/target/release/bundle/nsis/`, et le programme seul dans `src-tauri/target/release/`. Le même build est aussi lancé par GitHub Actions, fichier `.github/workflows/windows.yml`. Il publie l’installateur et le zip portable.
+La commande se lance sur Windows. Elle produit l’installateur dans `src-tauri/target/release/bundle/nsis/`, et le programme seul dans `src-tauri/target/release/`. Le même build est aussi lancé par GitHub Actions, fichier `.github/workflows/windows.yml`. Il publie l’installateur et l’exe portable.
 
 ---
 
@@ -124,7 +124,7 @@ Latency and packet-loss monitoring for several targets at once. The Windows prog
 
 Run `Pingouille-setup.exe`. The installer asks for a language, French or English. The program uses the browser already included with Windows, so it no longer ships Chromium and is much lighter. Measurements come from the PC, using `ping` and `tracert`. The program interface stays in French. The version number sits to the right of the theme buttons. On startup the program compares it with the latest published release. If a newer one exists, **Mettre à jour** downloads the installer and opens it. If GitHub does not answer, **Vérifier** runs the check again.
 
-The portable build is in the same release, file `Pingouille-portable-<version>.zip`. Unzip the folder and run `Pingouille.exe`. The `portable` file must stay beside it. Nothing is installed: settings stay in the `donnees` folder, created on first launch. **Mettre à jour** still opens the installer, not a new zip.
+The portable build is in the same release, file `Pingouille-portable-<version>.exe`. One file, nothing to install. Do not rename it: the name is what sets it apart from the installed version. On first launch, settings are created in the `donnees` folder, next to the program. **Mettre à jour** still opens the installer, not a new portable exe.
 
 All releases: [github.com/emmanuelbrossier/ping-tool/releases](https://github.com/emmanuelbrossier/ping-tool/releases)
 
@@ -226,4 +226,4 @@ npm install
 npm run desktop:win
 ```
 
-Run it on Windows. The installer is written to `src-tauri/target/release/bundle/nsis/`, and the program alone to `src-tauri/target/release/`. The same build also runs in GitHub Actions, from `.github/workflows/windows.yml`. It publishes the installer and the portable zip.
+Run it on Windows. The installer is written to `src-tauri/target/release/bundle/nsis/`, and the program alone to `src-tauri/target/release/`. The same build also runs in GitHub Actions, from `.github/workflows/windows.yml`. It publishes the installer and the portable exe.

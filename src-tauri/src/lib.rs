@@ -262,10 +262,11 @@ fn pick_save_path(_name: &str, _title: &str, _kind: &str) -> Option<std::path::P
 
 fn prepare_portable() {
     let Ok(exe) = std::env::current_exe() else { return };
-    let Some(dir) = exe.parent() else { return };
-    if !dir.join("portable").is_file() {
+    let name = exe.file_name().and_then(|item| item.to_str()).unwrap_or("").to_ascii_lowercase();
+    if !name.contains("portable") {
         return;
     }
+    let Some(dir) = exe.parent() else { return };
     let data = dir.join("donnees");
     if std::fs::create_dir_all(&data).is_ok() {
         std::env::set_var("WEBVIEW2_USER_DATA_FOLDER", &data);
