@@ -65,6 +65,13 @@ fn disk_properties(path: String) -> Result<(), String> {
 }
 
 #[tauri::command]
+async fn switch_read(host: String, vendor: String, user: String, password: String, site: Option<String>) -> Result<pingouille_probe::SwitchReport, String> {
+    tauri::async_runtime::spawn_blocking(move || pingouille_probe::read_switch(&host, &vendor, &user, &password, site.as_deref()))
+        .await
+        .map_err(|_| "Lecture du switch impossible.".to_string())?
+}
+
+#[tauri::command]
 async fn wifi_live() -> Result<pingouille_probe::LiveReport, String> {
     tauri::async_runtime::spawn_blocking(pingouille_probe::wifi_live)
         .await
@@ -293,6 +300,7 @@ pub fn run() {
             scan,
             wifi_scan,
             wifi_live,
+            switch_read,
             disk_volumes,
             disk_scan,
             disk_delete,

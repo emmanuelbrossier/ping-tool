@@ -58,6 +58,16 @@ L’onglet **Scan réseau** cherche les équipements d’une plage. L’onglet *
 - Quand un service a répondu, la ligne propose aussi de l’ouvrir : site, bureau à distance, partage ou SSH. Chaque type a sa couleur, dans la colonne des services et sur le bouton. **SSH** ouvre seulement une invite de commandes, sans utiliser le nom du poste. **Bureau à distance** ouvre la fenêtre de connexion avec l’adresse déjà écrite, sans lancer la session.
 - Le tableau reste là si on passe aux sondes puis qu’on revient. Les **12 derniers scans** sont gardés dans **Historique**. On rouvre un ancien scan pour lancer encore des pings, ou pour ouvrir les services qui avaient répondu. **Oublier** retire l’entrée choisie.
 
+### Switchs
+
+L’onglet **Switchs** lit les ports d’un commutateur, en lecture seule. Aucune configuration n’est envoyée : seulement des commandes `show` déjà prévues. Le mot de passe n’est pas enregistré.
+
+- **Cisco** : SSH. Ports, up ou down, VLAN, débit, erreurs, et la dernière coupure quand le switch la donne.
+- **Netgear géré** (M4250, M4300 et les modèles avec un vrai SSH) : la même lecture. Les petits Netgear « smart », sans SSH, ne répondent pas.
+- **UniFi** : ce n’est pas le SSH du switch, c’est le contrôleur du site. Adresse du contrôleur, identifiant, et le nom du site (`default` le plus souvent).
+- **Suivre** relit toutes les 5 secondes. Un port qui passe down puis up, ou dont la dernière coupure change, apparaît dans les changements. Une micro-coupure que le switch n’a pas comptée reste invisible.
+- Aruba et MikroTik ne sont pas encore lus.
+
 ### Scan Wi-Fi
 
 L’onglet **Scan Wi-Fi** interroge la carte sans fil du poste. Sur un Windows sans Wi-Fi, comme un serveur, le programme démarre quand même : ces onglets indiquent simplement qu’aucune carte n’est prête.
@@ -185,6 +195,16 @@ The **Scan réseau** tab looks for devices on a range. The **Probes** tab then p
 - Several rows can be checked, then **Suivre dans Sondes**. The addresses are sent together to the Probes tab, up to the 100-target limit. **Voir les sondes** opens that tab.
 - When a service answered, the row can also open it: site, remote desktop, file share or SSH. Each kind has its own color, in the service column and on the button. **SSH** only opens a command prompt, without using the PC’s user name. **Bureau à distance** opens the connection window with the address already filled in, without starting the session.
 - The table stays if you switch to probes and come back. The **last 12 scans** are kept in **Historique**. An older scan can still start pings, or open the services that had answered. **Oublier** removes the selected entry.
+
+### Switches
+
+The **Switchs** tab reads a switch’s ports, and only reads them. No configuration is sent: only `show` commands that were chosen in advance. The password is not saved.
+
+- **Cisco**: SSH. Ports, up or down, VLAN, speed, errors, and the last link flap when the switch reports it.
+- **Managed Netgear** (M4250, M4300 and models with a real SSH): the same reading. Small “smart” Netgear switches, without SSH, do not answer.
+- **UniFi**: not the switch’s SSH, the site controller. Controller address, user, and the site name (`default` most of the time).
+- **Suivre** reads again every 5 seconds. A port that goes down then up, or whose last flap changes, shows up in the changes. A micro-outage the switch did not count stays invisible.
+- Aruba and MikroTik are not read yet.
 
 ### Wi-Fi scan
 

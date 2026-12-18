@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { invoke } from "@tauri-apps/api/core";
-import type { DiskReport, LiveReport, LocalRange, PathResult, ProbeResult, ScanReport, Volume, WifiReport } from "./probe-types";
+import type { DiskReport, LiveReport, LocalRange, PathResult, ProbeResult, ScanReport, SwitchReport, Volume, WifiReport } from "./probe-types";
 import type { ProbeClient, UpdateStatus } from "./use-probes";
 
 export function useProbes(): ProbeClient {
@@ -20,6 +20,7 @@ export function useProbes(): ProbeClient {
       diskDelete: (path) => invoke("disk_delete", { path }),
       diskOpen: (path) => invoke("disk_open", { path }),
       diskProperties: (path) => invoke("disk_properties", { path }),
+      switchRead: (host, vendor, user, password, site) => invoke<SwitchReport>("switch_read", { host, vendor, user, password, site: site ?? null }),
     }),
     [],
   );

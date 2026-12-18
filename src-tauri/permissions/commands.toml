@@ -34,6 +34,11 @@ description = "Lit les réseaux Wi-Fi visibles."
 commands.allow = ["wifi_scan", "wifi_live"]
 
 [[permission]]
+identifier = "allow-switch"
+description = "Lit les ports d'un switch, sans rien modifier."
+commands.allow = ["switch_read"]
+
+[[permission]]
 identifier = "allow-disk"
 description = "Analyse un disque et agit sur un dossier."
 commands.allow = ["disk_volumes", "disk_scan", "disk_delete", "disk_open", "disk_properties"]

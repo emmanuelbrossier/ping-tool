@@ -105,6 +105,26 @@ export type LiveReport = {
   links: LiveLink[];
 };
 
+export type SwitchPort = {
+  name: string;
+  label: string;
+  up: boolean;
+  adminDown: boolean;
+  vlan: string;
+  speed: string;
+  errors: string;
+  lastChange: string;
+};
+
+export type SwitchReport = {
+  vendor: string;
+  host: string;
+  device: string;
+  fingerprint: string;
+  note: string;
+  ports: SwitchPort[];
+};
+
 export type Volume = {
   letter: string;
   label: string;
