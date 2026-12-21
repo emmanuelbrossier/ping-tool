@@ -1,130 +1,90 @@
 # Pingouille
 
-Surveillance de latence et de pertes sur plusieurs cibles à la fois. Le programme Windows mesure depuis le PC, avec `ping` et `tracert`.
+Pingouille mesure la latence et les pertes depuis un PC Windows, vers plusieurs adresses en même temps. On voit si un lien décroche, et si plusieurs cibles tombent ensemble ou une seule.
 
-## Télécharger
+L’interface est en français. Deux thèmes, clair et foncé. Une réponse est en bleu, une perte en rouge. Le numéro de version est à côté des thèmes. Au lancement, le programme regarde s’il existe une version plus récente. **Mettre à jour** télécharge l’installateur et l’ouvre. Si GitHub ne répond pas, **Vérifier** relance le contrôle.
 
-Les trois fichiers sont sur la [page des versions](https://github.com/emmanuelbrossier/ping-tool/releases). Le programme affiche sa fenêtre avec un moteur de navigateur. Windows 10 et Windows 11 l’ont déjà. Un serveur, souvent, ne l’a pas, et on ne peut pas toujours l’installer. D’où trois fichiers, pour le même programme.
+## Quel fichier prendre
 
-### Installateur — `Pingouille-setup-<version>.exe`
+Les trois fichiers sont sur la [page des versions](https://github.com/emmanuelbrossier/ping-tool/releases). C’est le même programme. Ce qui change, c’est le moteur qui dessine la fenêtre.
 
-À prendre sur un PC ou un serveur où le navigateur de Windows est déjà là, et où l’on peut installer un logiciel.
+Windows 10 et Windows 11 ont déjà ce moteur. Un Windows Server, souvent, ne l’a pas, et on n’a pas toujours le droit de l’installer.
 
-Lancez le fichier. Il demande la langue, français ou anglais, puis range le programme dans le menu Démarrer. Rien à décompresser. L’interface du programme reste en français. Le numéro de version est affiché à droite des thèmes. Au démarrage, le programme compare cette version avec la dernière publiée. S’il en existe une plus récente, **Mettre à jour** télécharge l’installateur et l’ouvre. Si GitHub ne répond pas, **Vérifier** relance le contrôle.
+**Installateur**, `Pingouille-setup-<version>.exe`. Pour un poste où l’on peut installer un logiciel, et où le moteur de Windows est déjà là. L’assistant demande sa langue, français ou anglais, puis range le programme dans le menu Démarrer. Rien à décompresser. Cette langue ne concerne que l’installation : le programme lui-même reste en français.
 
-### Portable — `Pingouille-portable-<version>.exe`
+**Portable**, `Pingouille-portable-<version>.exe`. Même condition sur le moteur. Un seul fichier, rien à installer, pratique sur une clé. Ne le renommez pas. C’est le mot `portable` dans le nom qui lui dit de garder ses réglages à côté de lui, dans le dossier `donnees`, créé au premier lancement. **Mettre à jour** ouvre quand même l’installateur, pas un nouvel exe portable.
 
-Même besoin : le navigateur de Windows doit déjà être là. La différence, c’est qu’il n’y a rien à installer. Un seul fichier, pratique sur une clé ou un dossier copié.
+**Portable avec le moteur**, `Pingouille-chromium-<version>.zip`. Quand le moteur de Windows manque. L’archive fait environ 420 Mo et n’installe rien sur le système. Décompressez tout le dossier, lancez `Pingouille-chromium.exe`, et laissez `webview` à côté : c’est le moteur. Ne renommez pas l’exe non plus. Les réglages vont dans `donnees`, comme pour l’autre portable.
 
-Ne le renommez pas. C’est le mot `portable` dans le nom qui lui dit de garder ses réglages à côté de lui, dans le dossier `donnees`, créé au premier lancement. **Mettre à jour** ouvre quand même l’installateur, pas un nouvel exe portable.
+## Sondes
 
-### Portable avec moteur — `Pingouille-chromium-<version>.zip`
+C’est l’écran principal. On ajoute une adresse IPv4 ou un nom (`192.168.1.1`, `1.1.1.1`, `google.com`), jusqu’à 100 cibles. Quatre raccourcis sont proposés : Cloudflare, Google DNS, Google, GitHub. Une cible se met en pause ou se retire sans arrêter les autres.
 
-À prendre quand le navigateur de Windows est absent et ne peut pas être installé, par exemple sur Windows Server. L’archive embarque le moteur Chromium. Elle pèse environ 420 Mo. Rien n’est installé sur le système.
+L’intervalle va de 10 ms à 60 s. Le défaut est 100 ms. En dessous, certains équipements se mettent à ignorer les requêtes : les pertes affichées montent alors sans que le lien soit vraiment en cause.
 
-Décompressez le dossier entier. Lancez `Pingouille-chromium.exe`. Le dossier `webview` doit rester à côté : c’est le moteur. Ne le renommez pas non plus. Les réglages vont dans `donnees`, comme pour l’autre portable.
+La fenêtre affichée est 1 h, 2 h, ou une durée libre entre 1 minute et 24 heures. Pour chaque cible, sur cette fenêtre : latence du moment, minimum, moyenne, maximum, gigue, pourcentage de perte. Le graphique montre la courbe et les pertes. Une bande bleue marque la zone sous 100 ms, une bande ambre entre 100 et 200 ms, quand l’échelle le permet.
 
-## Ce que ça fait
+Sur Windows, la mesure part en ICMP. Si ça ne passe pas, le programme essaie une connexion TCP sur le port 443, puis sur le 80.
 
-Pingouille envoie des mesures à intervalle régulier vers chaque cible, puis affiche la latence, les pertes et le chemin réseau. Le bleu indique une réponse, le rouge une perte.
+**Favoris** range les adresses dans des dossiers. Un clic sur une adresse l’ajoute aux sondes.
 
-### Cibles
+**Détail** suit une cible. **Comparer** en superpose plusieurs, alignées sur le même intervalle. Chaque trou est classé :
 
-- Jusqu’à **100 cibles** en même temps. Le nombre se règle dans l’interface (1 à 100).
-- Adresse IPv4 ou nom de domaine (`1.1.1.1`, `192.168.1.1`, `google.com`).
-- Raccourcis : Cloudflare, Google DNS, Google, GitHub.
-- Chaque cible se met en pause, se relance ou se retire sans arrêter les autres.
-- La liste, les échantillons et le réglage du nombre de cibles restent enregistrés dans le navigateur ou le programme.
+- isolée : une seule cible perd, les autres répondent. Souvent un câble, un port, ou cet équipement ;
+- partielle : plusieurs, mais pas toutes. Elles partagent peut-être un même bout de réseau ;
+- simultanée : toutes tombent en même temps. Plutôt la box, le lien opérateur, ou le switch d’amont.
 
-### Mesures
+Le traceroute (`tracert`) décrit le chemin, jusqu’à 12 sauts. Il n’envoie pas un ping en continu à chaque routeur. Le suivi continu, c’est pour les destinations.
 
-- Intervalle au choix : **50 ms**, **100 ms**, **250 ms**, **500 ms**, **1 s**, **2 s**, **5 s**, ou une valeur libre de **10 ms** à **60 s**. Sous 100 ms, certains équipements peuvent limiter les réponses.
-- Favoris : dossiers repliables par lieu ou client, avec un nom pour chaque adresse.
-- Sur Windows, `ping` ICMP est utilisé dès qu’il est disponible. Sinon, repli sur une connexion TCP 443, puis TCP 80.
-- Fenêtre affichée : **1 h**, **2 h**, ou une durée **personnalisée** de 1 minute à 24 heures.
-- Pour chaque cible, sur la fenêtre choisie : latence courante, minimum, moyenne, maximum, gigue et pourcentage de perte.
-- Graphique chronologique : courbe de latence et barres de perte. Une bande bleue marque la zone sous 100 ms quand l’échelle le permet, une bande ambre entre 100 et 200 ms.
+## Scan réseau
 
-### Scan réseau
+Un passage sur une plage, pas un graphique. Les cartes du poste sont listées, et rien n’est coché au départ. **Ce poste** ne prend que le sous-réseau réellement utilisé, par exemple `192.168.1.1-254`. Le VPN, le Bluetooth et les adresses `169.254` ne s’ajoutent pas tout seuls. On peut cocher d’autres cartes, ou écrire une plage à la main.
 
-L’onglet **Scan réseau** cherche les équipements d’une plage. L’onglet **Sondes** pingue ensuite ceux qu’on décide de suivre. Le scan ne fait qu’un passage : il ne dessine pas le graphique.
+Une machine qui répond affiche son adresse, son nom, son adresse matérielle, son constructeur, son temps de réponse, et les services ouverts : web (80, 8080), web chiffré (443, 8443), bureau à distance (3389), SSH (22), partage (445), écran (5900). Si l’adresse matérielle est masquée, le constructeur indique « Adresse locale ».
 
-- Les cartes réseau du poste sont listées (Ethernet, Wi-Fi, et les autres). Rien n’est coché au départ.
-- **Ce poste** analyse seulement le sous-réseau réellement utilisé par la machine, par exemple `192.168.1.1-254`. Le VPN, le Bluetooth et les adresses `169.254` ne sont pas pris tout seuls.
-- On peut cocher d’autres cartes, ou saisir une plage à la main (`192.168.1.1-254`), puis cliquer sur **Analyser**.
-- Chaque équipement qui répond affiche son adresse, son nom, son adresse matérielle, son constructeur, son temps de réponse, et les services ouverts parmi : site web (80, 8080), site sécurisé (443, 8443), bureau à distance (3389), SSH (22), partage de fichiers (445), écran (5900). Si la machine masque son adresse matérielle, le constructeur indique « Adresse locale ».
-- **Sonde**, sur une ligne, ajoute cette adresse aux sondes et lance le ping continu : latence, pertes et graphique. La ligne et le bouton passent alors en surbrillance, avec le libellé **Suivie**.
-- On peut cocher plusieurs lignes puis **Suivre dans Sondes**. Les adresses partent ensemble dans l’onglet Sondes, dans la limite des 100 cibles. Un lien **Voir les sondes** y emmène.
-- Quand un service a répondu, la ligne propose aussi de l’ouvrir : site, bureau à distance, partage ou SSH. Chaque type a sa couleur, dans la colonne des services et sur le bouton. **SSH** ouvre seulement une invite de commandes, sans utiliser le nom du poste. **Bureau à distance** ouvre la fenêtre de connexion avec l’adresse déjà écrite, sans lancer la session.
-- Le tableau reste là si on passe aux sondes puis qu’on revient. Les **12 derniers scans** sont gardés dans **Historique**. On rouvre un ancien scan pour lancer encore des pings, ou pour ouvrir les services qui avaient répondu. **Oublier** retire l’entrée choisie.
+**Sonde** envoie l’adresse dans l’onglet Sondes et lance le ping. Plusieurs lignes partent ensemble avec **Suivre dans Sondes**, dans la limite des 100 cibles.
 
-### Switchs
+Quand un service a répondu, on peut l’ouvrir. SSH ouvre une invite de commandes, sans reprendre le nom de l’utilisateur du poste. Le bureau à distance ouvre la fenêtre de connexion avec l’adresse déjà remplie, sans lancer la session.
 
-L’onglet **Switchs** lit les ports d’un commutateur, en lecture seule. Aucune configuration n’est envoyée : seulement des commandes `show` déjà prévues. Le mot de passe n’est pas enregistré.
+Le tableau reste affiché si on change d’onglet. Les 12 derniers scans sont dans **Historique**. **Oublier** en retire un.
 
-- **Cisco** : SSH. Ports, up ou down, VLAN, débit, erreurs, et la dernière coupure quand le switch la donne.
-- **Netgear géré** : la même lecture, pour les modèles avec un vrai SSH. Les petits Netgear « smart », sans SSH, se lisent autrement : choisir **Netgear smart**.
-- **Netgear smart** : pas de SSH, et pas de communauté à créer. On utilise le mot de passe déjà en place sur la page web du switch. Pingouille ouvre la session, lit les ports, et n’envoie aucune modification.
-- **UniFi** : ce n’est pas le SSH du switch, c’est le contrôleur du site. Adresse du contrôleur, identifiant, et le nom du site (`default` le plus souvent).
-- **Suivre** relit toutes les 5 secondes. Un port qui passe down puis up, ou dont la dernière coupure change, apparaît dans les changements. Une micro-coupure que le switch n’a pas comptée reste invisible.
-- Aruba et MikroTik ne sont pas encore lus.
+## Switchs
 
-### Scan Wi-Fi
+Lecture seule. Le mot de passe n’est pas enregistré, et rien n’est écrit sur l’équipement.
 
-L’onglet **Scan Wi-Fi** interroge la carte sans fil du poste. Sur un Windows sans Wi-Fi, comme un serveur, le programme démarre quand même : ces onglets indiquent simplement qu’aucune carte n’est prête.
+Cisco et les Netgear qui ont un vrai SSH sont lus avec des commandes `show` déjà prévues : ports, up ou down, VLAN, débit, erreurs, et la dernière coupure quand le switch la donne. Pour un Netgear sans SSH, choisissez **Netgear smart** : c’est le mot de passe de sa page web, pas une communauté à créer. La session ne sert qu’à lire. Le VLAN et les erreurs restent parfois vides, si la page ne les donne pas.
 
-- La borne à laquelle le PC est connecté est affichée en premier : nom du réseau, adresse MAC de la borne, signal en dBm et en %, débits de réception et d’émission.
-- Le tableau liste les réseaux visibles. Une même nom peut apparaître plusieurs fois, une ligne par borne, avec son adresse MAC, son canal et s’il est chiffré.
-- Le pourcentage reprend l’échelle de Windows : **−50 dBm = 100 %**, **−100 dBm = 0 %**. La couleur suit le signal : vert quand il est bon, puis jaune, orange et rouge quand il faiblit.
-- **Actualiser** relance une recherche. **Suivre** la répète toutes les 8 secondes. Le résultat reste affiché si on change d’onglet.
-- Si Windows masque les adresses MAC des autres bornes, il faut activer la localisation et autoriser les applications de bureau. L’adresse de la borne connectée reste affichée quand Windows la donne.
+UniFi, ce n’est pas le SSH du switch. C’est le contrôleur : son adresse, un identifiant, et le nom du site (`default` le plus souvent).
 
-### Signal
+**Suivre** relit toutes les 5 secondes. Un port qui passe down puis up, ou dont la dernière coupure change, apparaît dans la liste. Une micro-coupure que le switch n’a pas comptée ne se voit pas.
 
-L’onglet **Signal**, à côté de Scan Wi-Fi, suit le réseau auquel le poste est connecté. L’intervalle se choisit : **250 ms**, **500 ms**, **1 s** ou **2 s**. Le défaut est **500 ms**. Il ne relance pas une recherche des réseaux voisins. Le pourcentage et la couleur utilisent la même échelle que le scan : **−50 dBm = 100 %**, **−100 dBm = 0 %**, du vert vers le rouge. La courbe garde les trois dernières minutes. **Pause** fige la lecture.
+## Wi-Fi
 
-### Scan disque
+**Scan Wi-Fi** interroge la carte du poste. Sur un Windows sans Wi-Fi, un serveur par exemple, le programme démarre quand même : l’onglet dit simplement qu’aucune carte n’est prête.
 
-L’onglet **Scan disque** dessine le contenu d’un lecteur. On choisit le disque, puis **Analyser**. Les grands dossiers prennent plus de place, et leur contenu apparaît à l’intérieur. Le nom du dossier est écrit dans une bande en haut de son cadre. Un double-clic entre dans un dossier. Le fil au-dessus de la carte permet de revenir en arrière.
+La borne à laquelle le PC est connecté est en premier : nom, adresse MAC, signal en dBm et en %, débits de réception et d’émission. Ensuite, les réseaux visibles. Un même nom peut revenir plusieurs fois, une ligne par borne, avec son canal et s’il est chiffré.
 
-Le clic droit sur un bloc propose : zoom avant, zoom arrière, vue entière, ouvrir, supprimer, choisir un disque, réanalyser, afficher l’espace libre, propriétés. La suppression demande une confirmation et n’accepte pas le lecteur entier. Les raccourcis et les jonctions ne sont pas suivis, pour ne pas compter deux fois le même dossier.
+Le pourcentage reprend l’échelle de Windows : −50 dBm vaut 100 %, −100 dBm vaut 0 %. La couleur va du vert au rouge. **Actualiser** relance une recherche. **Suivre** la répète toutes les 8 secondes.
 
-### Chemin
+Si Windows masque les adresses MAC des autres bornes, il faut activer la localisation et autoriser les applications de bureau. L’adresse de la borne connectée reste affichée quand Windows la donne.
 
-- `tracert` (Windows) ou `traceroute` / `tracepath` (ailleurs) cartographie jusqu’à **12 sauts**.
-- Le tableau liste chaque routeur : adresse, latence du sondage et perte si le saut n’a pas répondu.
-- Le suivi continu interroge les **destinations**. Le traceroute décrit le chemin ; il n’envoie pas un ping permanent à chaque saut.
+**Signal**, à côté, suit seulement le réseau auquel le poste est connecté. Il ne rescane pas les voisins. L’intervalle se choisit entre 250 ms et 2 s, 500 ms par défaut. La courbe garde les trois dernières minutes. **Pause** fige la lecture.
 
-### Comparer les pertes
+## Scan disque
 
-- On choisit les cibles à superposer.
-- Les mesures sont alignées sur le même intervalle.
-- Un épisode est classé :
-  - **Isolée** — une seule cible perd pendant que les autres répondent. Ça oriente vers un port, un câble ou cet équipement.
-  - **Simultanée** — toutes les cibles mesurées à cet instant perdent ensemble. Ça oriente vers un tronçon commun (box, lien WAN, switch amont).
-  - **Partielle** — plusieurs cibles, mais pas toutes. Le groupe touché partage peut-être un même équipement.
-- Des couloirs superposés montrent, cible par cible, les réponses et les pertes sur la même échelle de temps.
+On choisit un lecteur, puis **Analyser**. Les gros dossiers prennent plus de place, et ce qu’ils contiennent apparaît dedans. Le nom du dossier est écrit dans une bande en haut de son cadre. Un double-clic entre dedans, le fil au-dessus sert à remonter.
 
-### Export
+Le clic droit propose le zoom, la vue entière, ouvrir, supprimer, changer de disque, réanalyser, l’espace libre, les propriétés. La suppression demande une confirmation et refuse le lecteur entier. Les raccourcis et les jonctions ne sont pas suivis, pour ne pas compter deux fois le même dossier.
 
-- **HTML**, **CSV** et **PDF**, depuis les sondes ou le rapport de comparaison.
-- Le programme Windows ouvre une fenêtre pour choisir où enregistrer le fichier. Annuler ne crée rien.
-- **CSV** : une ligne par instant, avec la latence et le marqueur `PERTE` de chaque cible, plus la portée (aucune, isolée, partielle, simultanée).
-- **HTML** : le même historique, les lignes de perte en évidence, et le résumé des épisodes. L’export reprend le thème clair ou foncé actif.
-- **PDF** : le même rapport, en pages, avec les pertes en rouge. Chaque période sans perte tient en une ligne. Seules les pertes sont détaillées. Au-delà de 8 cibles, les suivantes sont regroupées dans la colonne des cibles en perte. L’historique ligne à ligne complet reste le CSV.
+## Export
 
-### Thèmes
+Depuis les sondes ou la comparaison : HTML, CSV, PDF. Le programme Windows demande où enregistrer le fichier. Annuler ne crée rien.
 
-- **Foncé** et **Clair**. Le choix est mémorisé.
-- Le bleu et le rouge gardent le même sens dans les deux thèmes.
+Le CSV a une ligne par instant, avec la latence et le marqueur `PERTE` de chaque cible, et la portée : aucune, isolée, partielle ou simultanée. Le HTML reprend l’historique et le résumé, dans le thème en cours. Le PDF détaille les pertes en rouge. Une période sans perte tient en une seule ligne. Au-delà de 8 cibles, les suivantes sont regroupées. L’historique complet, ligne à ligne, reste le CSV.
 
-## Programme Windows et version web
+## Programme Windows et page web
 
-| | Programme Windows | Version web |
-| --- | --- | --- |
-| D’où partent les mesures | Du PC | Du serveur qui héberge la page |
-| ICMP et chemin | API ICMP de Windows. `ping` et `tracert` servent de repli | Uniquement si ces commandes existent sur le serveur |
-| Adresses privées | Oui, le LAN du PC | Non, si l’application est hébergée |
+Le programme mesure depuis le PC. Le réseau local est visible, y compris les adresses privées. La page web mesure depuis le serveur qui l’héberge : les adresses du réseau du visiteur n’y sont pas. ICMP et traceroute n’y marchent que si le serveur a les commandes.
 
 ## Reconstruire
 
@@ -133,137 +93,97 @@ npm install
 npm run desktop:win
 ```
 
-La commande se lance sur Windows. Elle produit l’installateur dans `src-tauri/target/release/bundle/nsis/`, et le programme seul dans `src-tauri/target/release/`. Le même build est aussi lancé par GitHub Actions, fichier `.github/workflows/windows.yml`. Il publie l’installateur, l’exe portable, et l’archive avec le moteur Chromium.
+À lancer sur Windows. L’installateur sort dans `src-tauri/target/release/bundle/nsis/`, le programme seul dans `src-tauri/target/release/`. Le même build tourne dans GitHub Actions, fichier `.github/workflows/windows.yml`, et publie les trois fichiers.
 
 ---
 
 # English
 
-Latency and packet-loss monitoring for several targets at once. The Windows program measures from the PC, using `ping` and `tracert`.
+Pingouille measures latency and packet loss from a Windows PC, against several addresses at once. It shows whether a link is dropping, and whether several targets fail together or only one of them does.
 
-## Download
+The interface is in French. There are two themes, light and dark. A reply is blue, a loss is red. The version number sits next to the theme buttons. On startup the program checks for a newer release. **Mettre à jour** downloads the installer and opens it. If GitHub does not answer, **Vérifier** tries again.
 
-The three files are on the [releases page](https://github.com/emmanuelbrossier/ping-tool/releases). The program draws its window with a browser engine. Windows 10 and Windows 11 already have it. A server often does not, and it cannot always be installed. That is why there are three files, for the same program.
+## Which file to take
 
-### Installer — `Pingouille-setup-<version>.exe`
+The three files are on the [releases page](https://github.com/emmanuelbrossier/ping-tool/releases). Same program. What changes is the engine that draws the window.
 
-Use this on a PC or a server that already has the Windows browser, and where a program can be installed.
+Windows 10 and Windows 11 already have that engine. Windows Server often does not, and you cannot always install it.
 
-Run the file. It asks for a language, French or English, then puts the program in the Start menu. Nothing to unzip. The program interface stays in French. The version number sits to the right of the theme buttons. On startup the program compares it with the latest published release. If a newer one exists, **Mettre à jour** downloads the installer and opens it. If GitHub does not answer, **Vérifier** runs the check again.
+**Installer**, `Pingouille-setup-<version>.exe`. For a machine where software can be installed, and where the Windows engine is already present. The wizard asks for a language, French or English, then puts the program in the Start menu. Nothing to unzip. That language is only for the installer. The program itself stays in French.
 
-### Portable — `Pingouille-portable-<version>.exe`
+**Portable**, `Pingouille-portable-<version>.exe`. Same requirement for the engine. One file, nothing installed, handy on a USB stick. Do not rename it. The word `portable` in the name is what tells it to keep its settings beside it, in a `donnees` folder created on first launch. **Mettre à jour** still opens the installer, not a new portable exe.
 
-Same requirement: the Windows browser must already be there. The difference is that nothing is installed. One file, useful on a USB stick or in a copied folder.
+**Portable with the engine**, `Pingouille-chromium-<version>.zip`. For when the Windows engine is missing. The archive is about 420 MB and installs nothing on the system. Unzip the whole folder, run `Pingouille-chromium.exe`, and leave `webview` next to it: that is the engine. Do not rename the exe either. Settings go in `donnees`, as with the other portable build.
 
-Do not rename it. The word `portable` in the name tells it to keep its settings beside it, in the `donnees` folder, created on first launch. **Mettre à jour** still opens the installer, not a new portable exe.
+## Probes (Sondes)
 
-### Portable with the engine — `Pingouille-chromium-<version>.zip`
+This is the main screen. Add an IPv4 address or a name (`192.168.1.1`, `1.1.1.1`, `google.com`), up to 100 targets. Four shortcuts are offered: Cloudflare, Google DNS, Google, GitHub. A target can be paused or removed without stopping the others.
 
-Use this when the Windows browser is missing and cannot be installed, for example on Windows Server. The archive carries the Chromium engine. It is about 420 MB. Nothing is installed on the system.
+The interval runs from 10 ms to 60 s. The default is 100 ms. Below that, some equipment starts ignoring the requests, and the loss figure rises even though the link is fine.
 
-Unzip the whole folder. Run `Pingouille-chromium.exe`. The `webview` folder must stay beside it: that is the engine. Do not rename the exe either. Settings go in `donnees`, as with the other portable build.
+The visible window is 1 hour, 2 hours, or any length from 1 minute to 24 hours. For each target, over that window: current latency, minimum, average, maximum, jitter, and loss percentage. The chart shows the curve and the losses. A blue band marks the area under 100 ms, an amber band the area between 100 and 200 ms, when the scale allows it.
 
-## What it does
+On Windows the probe is ICMP. If that does not get through, the program tries a TCP connection on port 443, then on port 80.
 
-Pingouille probes every target on a fixed interval, then shows latency, loss, and the network path. Blue means a reply. Red means a loss.
+**Favoris** keeps addresses in folders. Clicking an address adds it to the probes.
 
-### Targets
+**Détail** follows one target. **Comparer** overlays several, lined up on the same interval. Each gap is classed as:
 
-- Up to **100 targets** at once. The limit is set in the UI (1 to 100).
-- IPv4 address or hostname (`1.1.1.1`, `192.168.1.1`, `google.com`).
-- Shortcuts: Cloudflare, Google DNS, Google, GitHub.
-- Each target can be paused, resumed, or removed without stopping the others.
-- The list, samples, and capacity are stored locally in the browser or the app.
+- isolated: one target drops, the others reply. Often a cable, a port, or that device;
+- partial: several, but not all of them. They may share one stretch of the network;
+- simultaneous: all of them drop at once. More likely the gateway, the WAN link, or the upstream switch.
 
-### Probes
+Traceroute (`tracert`) describes the path, up to 12 hops. It does not keep pinging every router. Continuous probing is for the destinations.
 
-- Interval: **50 ms**, **100 ms**, **250 ms**, **500 ms**, **1 s**, **2 s**, **5 s**, or a custom value from **10 ms** to **60 s**. Below 100 ms, some equipment may limit replies.
-- On Windows, ICMP `ping` is used when it is available. Otherwise the probe falls back to a TCP connection on port 443, then port 80.
-- Visible window: **1 h**, **2 h**, or a **custom** duration from 1 minute to 24 hours.
-- Per target, over the chosen window: current latency, minimum, average, maximum, jitter, and loss percentage.
-- Timeline chart: a latency line and loss bars. A blue band marks the area under 100 ms when the scale allows it, and an amber band covers 100–200 ms.
-- Favorites: collapsible folders by place or client, with a name for each address.
+## Network scan (Scan réseau)
 
-### Network scan
+One pass over a range, not a chart. The PC’s network cards are listed, and nothing is checked at first. **Ce poste** takes only the subnet the machine is actually using, for example `192.168.1.1-254`. VPN, Bluetooth and `169.254` addresses are not added on their own. Other cards can be checked, or a range typed by hand.
 
-The **Scan réseau** tab looks for devices on a range. The **Probes** tab then pings the ones you choose to follow. The scan is a single pass: it does not draw the timeline.
+A machine that answers shows its address, name, hardware address, manufacturer, response time, and open services: web (80, 8080), secure web (443, 8443), remote desktop (3389), SSH (22), file share (445), screen (5900). If the hardware address is hidden, the manufacturer column says “Adresse locale”.
 
-- The PC’s network cards are listed (Ethernet, Wi-Fi, and the others). Nothing is checked at first.
-- **This PC** (`Ce poste`) scans only the subnet the machine is actually using, for example `192.168.1.1-254`. VPN, Bluetooth and `169.254` addresses are not included on their own.
-- Other cards can be checked, or a range typed by hand (`192.168.1.1-254`), then **Analyser**.
-- Each device that answers shows its address, name, hardware address, manufacturer, response time, and open services among: web (80, 8080), secure web (443, 8443), remote desktop (3389), SSH (22), file share (445), screen (5900). If the machine hides its hardware address, the manufacturer column says “Adresse locale”.
-- **Sonde**, on a row, adds that address to the probes and starts the continuous ping: latency, loss and the chart. The row and the button then highlight, and the label becomes **Suivie**.
-- Several rows can be checked, then **Suivre dans Sondes**. The addresses are sent together to the Probes tab, up to the 100-target limit. **Voir les sondes** opens that tab.
-- When a service answered, the row can also open it: site, remote desktop, file share or SSH. Each kind has its own color, in the service column and on the button. **SSH** only opens a command prompt, without using the PC’s user name. **Bureau à distance** opens the connection window with the address already filled in, without starting the session.
-- The table stays if you switch to probes and come back. The **last 12 scans** are kept in **Historique**. An older scan can still start pings, or open the services that had answered. **Oublier** removes the selected entry.
+**Sonde** sends the address to the probes tab and starts the ping. Several rows go together with **Suivre dans Sondes**, up to the limit of 100 targets.
 
-### Switches
+When a service answered, it can be opened. SSH opens a command prompt, without using the name of the user signed in on the PC. Remote desktop opens the connection window with the address already filled in, and does not start the session.
 
-The **Switchs** tab reads a switch’s ports, and only reads them. No configuration is sent: only `show` commands that were chosen in advance. The password is not saved.
+The table stays if you change tabs. The last 12 scans are kept under **Historique**. **Oublier** removes one.
 
-- **Cisco**: SSH. Ports, up or down, VLAN, speed, errors, and the last link flap when the switch reports it.
-- **Managed Netgear**: the same reading, for models with a real SSH. Small “smart” Netgear switches, without SSH, use another choice: **Netgear smart**.
-- **Netgear smart**: no SSH, and no community to create. It uses the password already set on the switch’s web page. Pingouille opens the session, reads the ports, and sends no change.
-- **UniFi**: not the switch’s SSH, the site controller. Controller address, user, and the site name (`default` most of the time).
-- **Suivre** reads again every 5 seconds. A port that goes down then up, or whose last flap changes, shows up in the changes. A micro-outage the switch did not count stays invisible.
-- Aruba and MikroTik are not read yet.
+## Switches (Switchs)
 
-### Wi-Fi scan
+Read only. The password is not saved, and nothing is written to the device.
 
-The **Scan Wi-Fi** tab asks the computer’s wireless card. On a Windows without Wi-Fi, such as a server, the program still starts: these tabs simply say that no card is ready.
+Cisco, and Netgear switches that have a real SSH, are read with `show` commands chosen in advance: ports, up or down, VLAN, speed, errors, and the last flap when the switch reports it. For a Netgear without SSH, choose **Netgear smart**. That is the password of its web page, not a community to create. The session is only used to read. VLAN and errors are sometimes empty, when the page does not provide them.
 
-- The access point the PC is connected to is shown first: network name, the access point’s MAC address, signal in dBm and percent, and receive and transmit rates.
-- The table lists visible networks. The same name can appear more than once, one row per access point, with its MAC address, channel, and whether it is encrypted.
-- The percentage uses the Windows scale: **−50 dBm = 100%**, **−100 dBm = 0%**. The color follows the signal: green when it is strong, then yellow, orange and red as it weakens.
-- **Actualiser** scans again. **Suivre** repeats that every 8 seconds. The result stays on screen if you change tabs.
-- If Windows hides the MAC addresses of the other access points, turn location on and allow desktop apps. The connected access point’s address is still shown when Windows provides it.
+UniFi is not the switch’s SSH. It is the controller: its address, a user, and the site name (`default` most of the time).
 
-### Signal
+**Suivre** reads again every 5 seconds. A port that goes down then up, or whose last flap changes, shows up in the list. A micro-outage the switch did not count stays invisible.
 
-The **Signal** tab, next to Scan Wi-Fi, follows the network the PC is connected to. The interval is a choice: **250 ms**, **500 ms**, **1 s**, or **2 s**. The default is **500 ms**. It does not scan the nearby networks again. The percentage and the color use the same scale as the scan: **−50 dBm = 100%**, **−100 dBm = 0%**, from green to red. The curve keeps the last three minutes. **Pause** freezes the reading.
+## Wi-Fi
 
-### Disk scan
+**Scan Wi-Fi** asks the computer’s wireless card. On a Windows without Wi-Fi, a server for example, the program still starts: the tab simply says that no card is ready.
 
-The **Scan disque** tab draws what is on a drive. Pick the disk, then **Analyser**. Large folders take more room, and their contents are drawn inside them. The folder name sits in a band at the top of its frame. A double-click opens a folder. The trail above the map steps back.
+The access point the PC is connected to comes first: name, MAC address, signal in dBm and percent, receive and transmit rates. Then the visible networks. The same name can appear more than once, one row per access point, with its channel and whether it is encrypted.
 
-Right-click a block for: zoom in, zoom out, full view, open, delete, choose a disk, rescan, show free space, properties. Delete asks for confirmation and refuses the drive itself. Shortcuts and junctions are not followed, so a folder is not counted twice.
+The percentage uses the Windows scale: −50 dBm is 100%, −100 dBm is 0%. The color runs from green to red. **Actualiser** scans again. **Suivre** repeats that every 8 seconds.
 
-### Path
+If Windows hides the MAC addresses of the other access points, turn location on and allow desktop apps. The connected access point’s address is still shown when Windows provides it.
 
-- `tracert` (Windows) or `traceroute` / `tracepath` (elsewhere) maps up to **12 hops**.
-- The table lists each router: address, probe latency, and loss when the hop did not answer.
-- Continuous probing hits the **destinations**. Traceroute describes the path; it does not keep pinging every hop.
+**Signal**, next to it, follows only the network the PC is connected to. It does not scan the neighbours again. The interval is a choice between 250 ms and 2 s, 500 ms by default. The curve keeps the last three minutes. **Pause** freezes the reading.
 
-### Comparing loss
+## Disk (Scan disque)
 
-- Pick which targets to overlay.
-- Samples are aligned on the same interval.
-- An episode is classified as:
-  - **Isolated** — one target drops while the others reply. That points to a port, a cable, or that device.
-  - **Simultaneous** — every target measured at that moment drops together. That points to a shared segment (gateway, WAN link, upstream switch).
-  - **Partial** — several targets, but not all of them. The affected group may share one device.
-- Overlay lanes show replies and losses for each target on the same time scale.
+Pick a drive, then **Analyser**. Large folders take more room, and what they contain is drawn inside them. The folder name sits in a band at the top of its frame. A double-click opens a folder. The trail above the map steps back.
 
-### Export
+Right-click for zoom, the full view, open, delete, another disk, rescan, free space, or properties. Delete asks for confirmation and refuses the drive itself. Shortcuts and junctions are not followed, so a folder is not counted twice.
 
-- **HTML**, **CSV** and **PDF**, from the probes page or the comparison report.
-- The Windows program opens a dialog to choose where the file is saved. Cancelling writes nothing.
-- **CSV**: one row per instant, with latency and a `PERTE` flag for each target, plus the scope (none, isolated, partial, simultaneous).
-- **HTML**: the same history, loss rows highlighted, and the episode summary. The file follows the active light or dark theme.
-- **PDF**: the same report, paged, with losses in red. Each period without loss is one line. Only the losses are detailed. Past 8 targets, the others are grouped in the loss column. The full line-by-line history remains the CSV.
+## Export
 
-### Themes
+From the probes or the comparison: HTML, CSV, PDF. The Windows program asks where to save the file. Cancelling writes nothing.
 
-- **Dark** and **Light**. The choice is remembered.
-- Blue and red keep the same meaning in both themes.
+The CSV has one row per instant, with the latency and a `PERTE` flag for each target, and the scope: none, isolated, partial, or simultaneous. The HTML repeats the history and the summary, in the theme that is on. The PDF spells out the losses in red. A stretch without loss is a single line. Past 8 targets, the rest are grouped. The full line-by-line history remains the CSV.
 
-## Windows program and web app
+## Windows program and web page
 
-| | Windows program | Web app |
-| --- | --- | --- |
-| Where probes run | On the PC | On the server hosting the page |
-| ICMP and path | The Windows ICMP API. `ping` and `tracert` are the fallback | Only if those commands exist on the server |
-| Private addresses | Yes, the PC’s LAN | No, when the app is hosted |
+The program measures from the PC. The local network is visible, including private addresses. The web page measures from the server that hosts it: addresses on the visitor’s network are not. ICMP and traceroute only work there if the server has the commands.
 
 ## Rebuild
 
@@ -272,4 +192,4 @@ npm install
 npm run desktop:win
 ```
 
-Run it on Windows. The installer is written to `src-tauri/target/release/bundle/nsis/`, and the program alone to `src-tauri/target/release/`. The same build also runs in GitHub Actions, from `.github/workflows/windows.yml`. It publishes the installer, the portable exe, and the archive that carries the Chromium engine.
+Run it on Windows. The installer is written to `src-tauri/target/release/bundle/nsis/`, and the program alone to `src-tauri/target/release/`. The same build runs in GitHub Actions, from `.github/workflows/windows.yml`, and publishes the three files.
