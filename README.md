@@ -103,13 +103,19 @@ npm run desktop:win
 
 ## Licence
 
-On peut copier Pingouille, le modifier et le partager. S’en servir pour dépanner, y compris au travail, ne pose pas de problème.
+Pingouille © 2026 Emmanuel Brossier.
 
-Le vendre, ou l’inclure dans un produit payant, non. Un fork suit la même règle.
+Licence : [Attribution – Utilisation non commerciale 4.0 International](https://creativecommons.org/licenses/by-nc/4.0/deed.fr) (CC BY-NC 4.0). Le texte qui fait foi est le [code juridique](https://creativecommons.org/licenses/by-nc/4.0/legalcode.fr).
 
-Un fork doit citer Emmanuel Brossier, et garder le lien vers ce dépôt : [emmanuelbrossier/ping-tool](https://github.com/emmanuelbrossier/ping-tool).
+L’article 2(a)(1) n’autorise la copie, la modification et le partage que pour une utilisation non commerciale. L’article 1.i la définit : une utilisation qui n’a pas principalement pour but ou pour objectif d’obtenir un avantage commercial ou une compensation financière.
 
-L’écran SSH reprend une idée de TermDock, par Laurent. Son projet reste le sien. La règle ci-dessus est celle de Pingouille.
+L’article 3(a)(1) impose de garder cette citation, y compris dans un fork :
+
+> Pingouille © 2026 Emmanuel Brossier. Licence CC BY-NC 4.0, https://creativecommons.org/licenses/by-nc/4.0/legalcode.fr. Dépôt : https://github.com/emmanuelbrossier/ping-tool. Œuvre fournie telle quelle, sans garantie, article 5.
+
+Un fork indique aussi qu’il a modifié le programme, comme le demande le même article.
+
+L’écran SSH reprend une idée de [TermDock](https://github.com/LabLaurent/TermDock), par Laurent, publié sous la [licence MIT](https://opensource.org/license/mit). Ce code n’est pas repris ici. La licence de Pingouille reste la CC BY-NC 4.0.
 
 ---
 
@@ -218,10 +224,16 @@ Run it on Windows. The installer is written to `src-tauri/target/release/bundle/
 
 ## Licence
 
-Pingouille can be copied, changed, and shared. Using it to troubleshoot, including at work, is fine.
+Pingouille © 2026 Emmanuel Brossier.
 
-Selling it, or folding it into a paid product, is not. A fork follows the same rule.
+License: [Attribution-NonCommercial 4.0 International](https://creativecommons.org/licenses/by-nc/4.0/deed.en) (CC BY-NC 4.0). The binding text is the [legal code](https://creativecommons.org/licenses/by-nc/4.0/legalcode).
 
-A fork must credit Emmanuel Brossier, and keep the link to this repository: [emmanuelbrossier/ping-tool](https://github.com/emmanuelbrossier/ping-tool).
+Section 2(a)(1) allows copying, changing, and sharing for NonCommercial purposes only. Section 1(i) defines that as use not primarily intended for or directed towards commercial advantage or monetary compensation.
 
-The SSH screen takes an idea from TermDock, by Laurent. His project stays his. The rule above is Pingouille’s.
+Section 3(a)(1) requires this notice to be kept, including in a fork:
+
+> Pingouille © 2026 Emmanuel Brossier. Licensed under CC BY-NC 4.0, https://creativecommons.org/licenses/by-nc/4.0/legalcode. Repository: https://github.com/emmanuelbrossier/ping-tool. Offered as-is, without warranty, Section 5.
+
+A fork also states that it modified the program, as that same section requires.
+
+The SSH screen takes an idea from [TermDock](https://github.com/LabLaurent/TermDock), by Laurent, published under the [MIT license](https://opensource.org/license/mit). That code is not included here. Pingouille’s license remains CC BY-NC 4.0.

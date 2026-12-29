@@ -1,0 +1,29 @@
+Pingouille
+Copyright (c) 2026 Emmanuel Brossier
+
+This program is licensed under the Creative Commons Attribution-NonCommercial
+4.0 International Public License (CC BY-NC 4.0).
+
+The binding text is the legal code:
+https://creativecommons.org/licenses/by-nc/4.0/legalcode
+Code juridique en français :
+https://creativecommons.org/licenses/by-nc/4.0/legalcode.fr
+
+Section 2(a)(1) / article 2(a)(1) : copying, modifying and sharing are allowed
+for NonCommercial purposes only.
+Section 1(i) / article 1.i : NonCommercial means not primarily intended for or
+directed towards commercial advantage or monetary compensation.
+Section 3(a)(1) / article 3(a)(1) : a copy or a fork must keep the notice below,
+state that the program was modified, and link to this license.
+Section 5 / article 5 : the program is offered as-is, without warranty.
+
+Notice to keep:
+
+Pingouille © 2026 Emmanuel Brossier.
+Licence CC BY-NC 4.0, https://creativecommons.org/licenses/by-nc/4.0/legalcode
+Dépôt : https://github.com/emmanuelbrossier/ping-tool
+Œuvre fournie telle quelle, sans garantie, article 5.
+
+The SSH screen credits an idea from TermDock, by Laurent
+(https://github.com/LabLaurent/TermDock), which is published under the MIT
+license (https://opensource.org/license/mit). That code is not included here.
