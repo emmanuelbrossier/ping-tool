@@ -2,7 +2,9 @@
 
 Pingouille mesure la latence et les pertes depuis un PC Windows, vers plusieurs adresses en même temps. On voit si un lien décroche, et si plusieurs cibles tombent ensemble ou une seule.
 
-L’interface est en français. Deux thèmes, clair et foncé. Une réponse est en bleu, une perte en rouge. Le numéro de version est à côté des thèmes. Au lancement, le programme regarde s’il existe une version plus récente. **Mettre à jour** télécharge l’installateur et l’ouvre. Si GitHub ne répond pas, **Vérifier** relance le contrôle.
+L’interface est en français. Deux thèmes, clair et foncé. Une réponse est en bleu, une perte en rouge. Le numéro de version est à côté des thèmes. Le menu **Outils**, juste avant, ouvre des fenêtres de Windows : moniteur de ressources, historique de fiabilité, programmes installés, connexions réseau. Pingouille ne les affiche pas, il les lance.
+
+Au lancement, le programme regarde s’il existe une version plus récente. **Mettre à jour** télécharge l’installateur et l’ouvre. Si GitHub ne répond pas, **Vérifier** relance le contrôle.
 
 ## Quel fichier prendre
 
@@ -101,7 +103,9 @@ npm run desktop:win
 
 Pingouille measures latency and packet loss from a Windows PC, against several addresses at once. It shows whether a link is dropping, and whether several targets fail together or only one of them does.
 
-The interface is in French. There are two themes, light and dark. A reply is blue, a loss is red. The version number sits next to the theme buttons. On startup the program checks for a newer release. **Mettre à jour** downloads the installer and opens it. If GitHub does not answer, **Vérifier** tries again.
+The interface is in French. There are two themes, light and dark. A reply is blue, a loss is red. The version number sits next to the theme buttons. The **Outils** menu, just before them, opens Windows windows: Resource Monitor, Reliability Monitor, installed programs, and network connections. Pingouille does not draw them, it launches them.
+
+On startup the program checks for a newer release. **Mettre à jour** downloads the installer and opens it. If GitHub does not answer, **Vérifier** tries again.
 
 ## Which file to take
 

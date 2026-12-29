@@ -16,6 +16,7 @@ export type ProbeClient = {
   scan: (range: string) => Promise<ScanReport>;
   localRanges: () => Promise<LocalRange[]>;
   openHost: (ip: string, kind: string, port?: number) => Promise<void>;
+  openTool: (id: string) => Promise<void>;
   checkUpdate: () => Promise<UpdateStatus>;
   installUpdate: () => Promise<void>;
   wifiScan: () => Promise<WifiReport>;
@@ -53,6 +54,9 @@ export function useProbes(): ProbeClient {
           return;
         }
         throw new Error("Cet outil s’ouvre depuis le programme Windows.");
+      },
+      openTool: async () => {
+        throw new Error("Ces outils s’ouvrent depuis le programme Windows.");
       },
       checkUpdate: async () => ({ current: APP_VERSION, latest: null, available: false }),
       installUpdate: async () => {

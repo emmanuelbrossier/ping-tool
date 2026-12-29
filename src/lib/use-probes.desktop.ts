@@ -11,6 +11,7 @@ export function useProbes(): ProbeClient {
       scan: (range) => invoke<ScanReport>("scan", { range }),
       localRanges: () => invoke<LocalRange[]>("local_ranges"),
       openHost: (ip, kind, port) => invoke("open_host", { ip, kind, port: port ?? null }),
+      openTool: (id) => invoke("open_tool", { id }),
       checkUpdate: () => invoke<UpdateStatus>("check_update"),
       installUpdate: () => invoke("install_update"),
       wifiScan: () => invoke<WifiReport>("wifi_scan"),

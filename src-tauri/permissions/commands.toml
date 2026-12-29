@@ -19,6 +19,11 @@ description = "Ouvre un outil vers un équipement."
 commands.allow = ["open_host"]
 
 [[permission]]
+identifier = "allow-open-tool"
+description = "Ouvre un outil Windows déjà prévu."
+commands.allow = ["open_tool"]
+
+[[permission]]
 identifier = "allow-local-ranges"
 description = "Lit les plages du poste."
 commands.allow = ["local_ranges"]

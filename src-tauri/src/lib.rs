@@ -137,6 +137,30 @@ fn open_host(ip: String, kind: String, port: Option<u16>) -> Result<(), String> 
         .map_err(|_| "Impossible d'ouvrir l'outil.".to_string())
 }
 
+#[tauri::command]
+fn open_tool(id: String) -> Result<(), String> {
+    let (program, args): (&str, &[&str]) = match id.as_str() {
+        "resmon" => ("resmon.exe", &[]),
+        "perfmon-rel" => ("perfmon.exe", &["/rel"]),
+        "appwiz" => ("control.exe", &["appwiz.cpl"]),
+        "ncpa" => ("control.exe", &["ncpa.cpl"]),
+        _ => return Err("Outil inconnu.".into()),
+    };
+    #[cfg(windows)]
+    {
+        return std::process::Command::new(program)
+            .args(args)
+            .spawn()
+            .map(|_| ())
+            .map_err(|_| "Impossible d'ouvrir l'outil.".to_string());
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = (program, args);
+        Err("Ces outils s'ouvrent depuis le programme Windows.".into())
+    }
+}
+
 fn open_rdp(ip: &str) -> Result<(), String> {
     let path = std::env::temp_dir().join(format!("pingouille-{ip}.rdp"));
     let body = format!("full address:s:{ip}\r\nprompt for credentials:i:1\r\n");
@@ -307,6 +331,7 @@ pub fn run() {
             disk_open,
             disk_properties,
             open_host,
+            open_tool,
             local_ranges,
             save_export,
             check_update,

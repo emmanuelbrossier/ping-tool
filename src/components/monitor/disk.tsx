@@ -13,7 +13,14 @@ const FILLS = [
   ["#3a6eae", "#2a8a9a", "#36866c", "#4a72b0", "#2e6494"],
 ];
 
-export function DiskPanel({ active }: { active: boolean }) {
+const FILLS_LIGHT = [
+  ["#c5d9f6", "#b7e4ee", "#c6ead8", "#d4dcf6", "#d5e6f8"],
+  ["#b3cef2", "#a6dce8", "#b6e2cc", "#c7d2f3", "#c6def4"],
+  ["#9ec2ee", "#93d2e2", "#a4d9bf", "#b8c6ee", "#b5d4f0"],
+  ["#8ab4e8", "#80c6d8", "#92d0b2", "#a8b8e8", "#a4c8ea"],
+];
+
+export function DiskPanel({ active, light }: { active: boolean; light: boolean }) {
   const { diskVolumes, diskScan, diskDelete, diskOpen, diskProperties } = useProbes();
   const [volumes, setVolumes] = useState<Volume[]>([]);
   const [letter, setLetter] = useState("");
@@ -192,12 +199,12 @@ export function DiskPanel({ active }: { active: boolean }) {
                 top: block.y + 1,
                 width: Math.max(0, block.w - 2),
                 height: Math.max(0, block.h - 2),
-                background: fill(block.node, block.depth),
-                outline: activeBlock ? "2px solid #5aa7ff" : "1px solid rgba(8,14,24,0.35)",
+                background: fill(block.node, block.depth, light),
+                outline: activeBlock ? "2px solid #5aa7ff" : light ? "1px solid rgba(21,32,51,0.14)" : "1px solid rgba(8,14,24,0.35)",
                 borderRadius: block.depth === 0 ? 6 : 3,
               }}
             >
-              {caption(block)}
+              {caption(block, light)}
             </button>
           );
         })}
@@ -406,34 +413,38 @@ function captionHeight(block: { w: number; h: number; node: DiskNode }): number 
   return block.w > 140 && block.h > 56 ? 18 : 15;
 }
 
-function caption(block: Block) {
+function caption(block: Block, light: boolean) {
   const height = captionHeight(block);
+  const ink = light ? "text-[#152033]" : "text-white";
+  const inkSoft = light ? "text-[#152033]/70" : "text-white/75";
+  const band = light ? "rgba(255,255,255,0.72)" : "rgba(5, 10, 18, 0.62)";
   if (height > 0) {
     return (
-      <span className="absolute inset-x-0 top-0 flex items-center gap-1 px-1.5 text-[11px] font-semibold leading-none text-white" style={{ height, background: "rgba(5, 10, 18, 0.62)" }}>
+      <span className={`absolute inset-x-0 top-0 flex items-center gap-1 px-1.5 text-[11px] font-semibold leading-none ${ink}`} style={{ height, background: band }}>
         <span className="truncate">{block.node.name}</span>
-        {block.w > 120 ? <span className="shrink-0 text-[10px] font-normal text-white/70">{formatBytes(block.node.bytes)}</span> : null}
+        {block.w > 120 ? <span className={`shrink-0 text-[10px] font-normal ${inkSoft}`}>{formatBytes(block.node.bytes)}</span> : null}
       </span>
     );
   }
   if (block.w > 72 && block.h > 34) {
     return (
-      <span className="flex h-full flex-col justify-center px-1.5 text-[11px] font-semibold leading-tight text-white">
+      <span className={`flex h-full flex-col justify-center px-1.5 text-[11px] font-semibold leading-tight ${ink}`}>
         <span className="truncate">{block.node.name}</span>
-        <span className="truncate text-[10px] font-normal text-white/75">{formatBytes(block.node.bytes)}</span>
+        <span className={`truncate text-[10px] font-normal ${inkSoft}`}>{formatBytes(block.node.bytes)}</span>
       </span>
     );
   }
   if (block.w > 40 && block.h > 16) {
-    return <span className="block truncate px-1 pt-0.5 text-[10px] font-medium leading-tight text-white">{block.node.name}</span>;
+    return <span className={`block truncate px-1 pt-0.5 text-[10px] font-medium leading-tight ${ink}`}>{block.node.name}</span>;
   }
   return null;
 }
 
-function fill(node: DiskNode, depth: number): string {
-  if (node.kind === "free") return "rgba(143,160,184,0.16)";
-  if (node.kind === "other") return "rgba(143,160,184,0.28)";
-  const row = FILLS[depth % FILLS.length];
+function fill(node: DiskNode, depth: number, light: boolean): string {
+  if (node.kind === "free") return light ? "rgba(93,112,144,0.10)" : "rgba(143,160,184,0.16)";
+  if (node.kind === "other") return light ? "rgba(93,112,144,0.20)" : "rgba(143,160,184,0.28)";
+  const palette = light ? FILLS_LIGHT : FILLS;
+  const row = palette[depth % palette.length];
   let hash = 0;
   for (let index = 0; index < node.name.length; index += 1) hash = (hash + node.name.charCodeAt(index) * (index + 1)) % row.length;
   return row[hash];

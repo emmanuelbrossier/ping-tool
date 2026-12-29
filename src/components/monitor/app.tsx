@@ -241,7 +241,7 @@ export function MonitorApp() {
 
   return (
     <div className="flex h-screen flex-col overflow-hidden">
-      <header className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-line px-4 py-3">
+      <header className="relative z-20 flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-line px-4 py-3">
         <div className="flex items-center gap-3">
           <div className="flex items-center gap-2">
             <svg className="size-5 shrink-0" viewBox="0 0 64 64" aria-hidden="true">
@@ -277,6 +277,7 @@ export function MonitorApp() {
           <span className={`size-1.5 rounded-full ${anyRunning ? "bg-signal" : "bg-muted"}`} />
           {import.meta.env.VITE_DESKTOP === "1" ? "Mesures depuis ce poste" : "Mesures depuis le serveur"}
         </p>
+          <ToolsMenu />
           <div className="flex rounded-lg border border-line p-0.5" role="group" aria-label="Thème">
             <button type="button" onClick={() => setTheme("dark")} className={segment(theme === "dark")}>
               Foncé
@@ -302,7 +303,7 @@ export function MonitorApp() {
         <SignalPanel active={page === "signal"} />
       </div>
       <div className={page === "disk" ? "flex min-h-0 flex-1 flex-col" : "hidden"}>
-        <DiskPanel active={page === "disk"} />
+        <DiskPanel active={page === "disk"} light={theme === "light"} />
       </div>
       {page === "sondes" ? (
         <>
@@ -1019,6 +1020,74 @@ function VersionMark() {
         </button>
       ) : null}
       {note ? <p className="text-xs text-loss">{note}</p> : null}
+    </div>
+  );
+}
+
+function ToolsMenu() {
+  const { openTool } = useProbes();
+  const [open, setOpen] = useState(false);
+  const [note, setNote] = useState<string | null>(null);
+  const root = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    function onPointer(event: PointerEvent) {
+      if (!root.current?.contains(event.target as Node)) setOpen(false);
+    }
+    function onKey(event: KeyboardEvent) {
+      if (event.key === "Escape") setOpen(false);
+    }
+    window.addEventListener("pointerdown", onPointer);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("pointerdown", onPointer);
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+
+  if (import.meta.env.VITE_DESKTOP !== "1") return null;
+
+  const items = [
+    { id: "resmon", label: "Moniteur de ressources" },
+    { id: "perfmon-rel", label: "Historique de fiabilité" },
+    { id: "appwiz", label: "Programmes et fonctionnalités" },
+    { id: "ncpa", label: "Connexions réseau" },
+  ];
+
+  return (
+    <div ref={root} className="relative">
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-haspopup="menu"
+        onClick={() => setOpen((current) => !current)}
+        className="h-7 rounded-lg border border-line bg-surface px-2.5 text-xs text-fg"
+      >
+        Outils
+      </button>
+      {open ? (
+        <div className="absolute right-0 z-30 mt-1 w-64 rounded-xl border border-line bg-surface py-1 text-sm shadow-xl" role="menu">
+          {items.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              role="menuitem"
+              className="block w-full px-3 py-2 text-left hover:bg-bg"
+              onClick={() => {
+                setNote(null);
+                void openTool(item.id).then(
+                  () => setOpen(false),
+                  (caught) => setNote(caught instanceof Error && caught.message ? caught.message : "Impossible d'ouvrir l'outil."),
+                );
+              }}
+            >
+              {item.label}
+            </button>
+          ))}
+          {note ? <p className="px-3 py-2 text-xs text-loss">{note}</p> : null}
+        </div>
+      ) : null}
     </div>
   );
 }
