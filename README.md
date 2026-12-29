@@ -103,19 +103,15 @@ npm run desktop:win
 
 ## Licence
 
-Pingouille © 2026 Emmanuel Brossier.
+Pingouille © 2026 Emmanuel Brossier. Le texte qui fait foi est le fichier [LICENSE](https://github.com/emmanuelbrossier/ping-tool/blob/main/LICENSE) du dépôt.
 
-Licence : [Attribution – Utilisation non commerciale 4.0 International](https://creativecommons.org/licenses/by-nc/4.0/deed.fr) (CC BY-NC 4.0). Le texte qui fait foi est le [code juridique](https://creativecommons.org/licenses/by-nc/4.0/legalcode.fr).
+On peut copier le programme, le modifier, le partager, et s’en servir, y compris dans un cadre commercial. On ne le vend pas. On ne vend pas non plus une copie, une version modifiée, ni un droit d’usage payant. Un fork suit la même règle.
 
-L’article 2(a)(1) n’autorise la copie, la modification et le partage que pour une utilisation non commerciale. L’article 1.i la définit : une utilisation qui n’a pas principalement pour but ou pour objectif d’obtenir un avantage commercial ou une compensation financière.
+Un fork garde cette citation, et indique qu’il a modifié le programme :
 
-L’article 3(a)(1) impose de garder cette citation, y compris dans un fork :
+> Pingouille © 2026 Emmanuel Brossier. Pas de vente du programme. Dépôt : https://github.com/emmanuelbrossier/ping-tool. Fourni tel quel, sans garantie.
 
-> Pingouille © 2026 Emmanuel Brossier. Licence CC BY-NC 4.0, https://creativecommons.org/licenses/by-nc/4.0/legalcode.fr. Dépôt : https://github.com/emmanuelbrossier/ping-tool. Œuvre fournie telle quelle, sans garantie, article 5.
-
-Un fork indique aussi qu’il a modifié le programme, comme le demande le même article.
-
-L’écran SSH reprend une idée de [TermDock](https://github.com/LabLaurent/TermDock), par Laurent, publié sous la [licence MIT](https://opensource.org/license/mit). Ce code n’est pas repris ici. La licence de Pingouille reste la CC BY-NC 4.0.
+L’écran SSH reprend une idée de [TermDock](https://github.com/LabLaurent/TermDock), par Laurent, publié sous la [licence MIT](https://opensource.org/license/mit). Ce code n’est pas repris ici. La licence de Pingouille reste celle du fichier LICENSE.
 
 ---
 
@@ -224,16 +220,12 @@ Run it on Windows. The installer is written to `src-tauri/target/release/bundle/
 
 ## Licence
 
-Pingouille © 2026 Emmanuel Brossier.
+Pingouille © 2026 Emmanuel Brossier. The binding text is the [LICENSE](https://github.com/emmanuelbrossier/ping-tool/blob/main/LICENSE) file in the repository.
 
-License: [Attribution-NonCommercial 4.0 International](https://creativecommons.org/licenses/by-nc/4.0/deed.en) (CC BY-NC 4.0). The binding text is the [legal code](https://creativecommons.org/licenses/by-nc/4.0/legalcode).
+The program may be copied, changed, shared, and used, including for commercial work. It may not be sold. A copy, a modified version, or a paid right to use it may not be sold either. A fork follows the same rule.
 
-Section 2(a)(1) allows copying, changing, and sharing for NonCommercial purposes only. Section 1(i) defines that as use not primarily intended for or directed towards commercial advantage or monetary compensation.
+A fork keeps this notice, and states that it modified the program:
 
-Section 3(a)(1) requires this notice to be kept, including in a fork:
+> Pingouille © 2026 Emmanuel Brossier. The program is not for sale. Repository: https://github.com/emmanuelbrossier/ping-tool. Offered as-is, without warranty.
 
-> Pingouille © 2026 Emmanuel Brossier. Licensed under CC BY-NC 4.0, https://creativecommons.org/licenses/by-nc/4.0/legalcode. Repository: https://github.com/emmanuelbrossier/ping-tool. Offered as-is, without warranty, Section 5.
-
-A fork also states that it modified the program, as that same section requires.
-
-The SSH screen takes an idea from [TermDock](https://github.com/LabLaurent/TermDock), by Laurent, published under the [MIT license](https://opensource.org/license/mit). That code is not included here. Pingouille’s license remains CC BY-NC 4.0.
+The SSH screen takes an idea from [TermDock](https://github.com/LabLaurent/TermDock), by Laurent, published under the [MIT license](https://opensource.org/license/mit). That code is not included here. Pingouille’s license remains the one in the LICENSE file.
