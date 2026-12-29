@@ -101,6 +101,16 @@ npm run desktop:win
 
 À lancer sur Windows. L’installateur sort dans `src-tauri/target/release/bundle/nsis/`, le programme seul dans `src-tauri/target/release/`. Le même build tourne dans GitHub Actions, fichier `.github/workflows/windows.yml`, et publie les trois fichiers.
 
+## Licence
+
+On peut copier Pingouille, le modifier et le partager. S’en servir pour dépanner, y compris au travail, ne pose pas de problème.
+
+Le vendre, ou l’inclure dans un produit payant, non. Un fork suit la même règle.
+
+Un fork doit citer Emmanuel Brossier, et garder le lien vers ce dépôt : [emmanuelbrossier/ping-tool](https://github.com/emmanuelbrossier/ping-tool).
+
+L’écran SSH reprend une idée de TermDock, par Laurent. Son projet reste le sien. La règle ci-dessus est celle de Pingouille.
+
 ---
 
 # English
@@ -205,3 +215,13 @@ npm run desktop:win
 ```
 
 Run it on Windows. The installer is written to `src-tauri/target/release/bundle/nsis/`, and the program alone to `src-tauri/target/release/`. The same build runs in GitHub Actions, from `.github/workflows/windows.yml`, and publishes the three files.
+
+## Licence
+
+Pingouille can be copied, changed, and shared. Using it to troubleshoot, including at work, is fine.
+
+Selling it, or folding it into a paid product, is not. A fork follows the same rule.
+
+A fork must credit Emmanuel Brossier, and keep the link to this repository: [emmanuelbrossier/ping-tool](https://github.com/emmanuelbrossier/ping-tool).
+
+The SSH screen takes an idea from TermDock, by Laurent. His project stays his. The rule above is Pingouille’s.
