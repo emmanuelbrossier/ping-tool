@@ -103,15 +103,13 @@ npm run desktop:win
 
 ## Licence
 
-Pingouille © 2026 Emmanuel Brossier. Le texte qui fait foi est le fichier [LICENSE](https://github.com/emmanuelbrossier/ping-tool/blob/main/LICENSE) du dépôt.
+Pingouille © 2026 Emmanuel Brossier est sous la [licence MIT](https://opensource.org/license/mit), avec la [Commons Clause v1.0](https://commonsclause.com/). Le texte qui fait foi est le fichier [LICENSE](https://github.com/emmanuelbrossier/ping-tool/blob/main/LICENSE).
 
-On peut copier le programme, le modifier, le partager, et s’en servir, y compris dans un cadre commercial. On ne le vend pas. On ne vend pas non plus une copie, une version modifiée, ni un droit d’usage payant. Un fork suit la même règle.
+La MIT permet de copier, modifier, partager et utiliser le programme, y compris dans un cadre commercial. La Commons Clause retire le droit de le vendre. Le mot « Sell », dans cette clause, vise le fait de fournir à des tiers, contre de l’argent ou une autre contrepartie, un produit ou un service dont la valeur vient entièrement ou pour l’essentiel de Pingouille. Vendre le programme, une version modifiée, un hébergement payant, ou un support payant du programme, est donc exclu. S’en servir au travail, sans le vendre, reste permis.
 
-Un fork garde cette citation, et indique qu’il a modifié le programme :
+La MIT et la Commons Clause demandent de garder l’avis de copyright et ces deux textes dans toute copie. Un fork cite donc Emmanuel Brossier.
 
-> Pingouille © 2026 Emmanuel Brossier. Pas de vente du programme. Dépôt : https://github.com/emmanuelbrossier/ping-tool. Fourni tel quel, sans garantie.
-
-L’écran SSH reprend une idée de [TermDock](https://github.com/LabLaurent/TermDock), par Laurent, publié sous la [licence MIT](https://opensource.org/license/mit). Ce code n’est pas repris ici. La licence de Pingouille reste celle du fichier LICENSE.
+L’écran SSH reprend une idée de [TermDock](https://github.com/LabLaurent/TermDock), par Laurent, publié sous la [licence MIT](https://opensource.org/license/mit), sans Commons Clause. Ce code n’est pas repris ici.
 
 ---
 
@@ -220,12 +218,10 @@ Run it on Windows. The installer is written to `src-tauri/target/release/bundle/
 
 ## Licence
 
-Pingouille © 2026 Emmanuel Brossier. The binding text is the [LICENSE](https://github.com/emmanuelbrossier/ping-tool/blob/main/LICENSE) file in the repository.
+Pingouille © 2026 Emmanuel Brossier is under the [MIT license](https://opensource.org/license/mit), with the [Commons Clause v1.0](https://commonsclause.com/). The binding text is the [LICENSE](https://github.com/emmanuelbrossier/ping-tool/blob/main/LICENSE) file.
 
-The program may be copied, changed, shared, and used, including for commercial work. It may not be sold. A copy, a modified version, or a paid right to use it may not be sold either. A fork follows the same rule.
+MIT allows copying, changing, sharing, and using the program, including for commercial work. The Commons Clause removes the right to sell it. “Sell”, in that clause, means providing to third parties, for a fee or other consideration, a product or service whose value derives, entirely or substantially, from Pingouille. Selling the program, a modified version, paid hosting, or paid support of the program is therefore excluded. Using it at work, without selling it, remains allowed.
 
-A fork keeps this notice, and states that it modified the program:
+MIT and the Commons Clause require the copyright notice and both texts to stay with every copy. A fork therefore credits Emmanuel Brossier.
 
-> Pingouille © 2026 Emmanuel Brossier. The program is not for sale. Repository: https://github.com/emmanuelbrossier/ping-tool. Offered as-is, without warranty.
-
-The SSH screen takes an idea from [TermDock](https://github.com/LabLaurent/TermDock), by Laurent, published under the [MIT license](https://opensource.org/license/mit). That code is not included here. Pingouille’s license remains the one in the LICENSE file.
+The SSH screen takes an idea from [TermDock](https://github.com/LabLaurent/TermDock), by Laurent, published under the [MIT license](https://opensource.org/license/mit), without the Commons Clause. That code is not included here.
