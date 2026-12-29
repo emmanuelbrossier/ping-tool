@@ -2,9 +2,11 @@ mod disk;
 mod netgear_web;
 mod scan;
 mod switch;
+mod term;
 mod wifi;
 
 pub use disk::{delete_path, open_path, properties_path, scan_disk, volumes, DiskNode, DiskProgress, DiskReport, Volume};
+pub use term::{spawn_term, TermEntry, TermHandle, TermNote, TermOrder};
 
 pub use scan::{local_ranges, scan_range, LocalRange, ScanHost, ScanReport, ScanService};
 pub use switch::{read_switch, SwitchPort, SwitchReport};

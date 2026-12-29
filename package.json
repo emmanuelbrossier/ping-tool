@@ -1,6 +1,6 @@
 {
   "name": "tracegrid",
-  "version": "1.5.2",
+  "version": "1.6.0",
   "description": "Surveillance de latence et de pertes sur Windows et dans le navigateur.",
   "author": "Manu",
   "private": true,
@@ -57,6 +57,8 @@
     "@tanstack/router-plugin": "^1.168.0",
     "@tauri-apps/api": "^2.13.0",
     "@vitejs/plugin-react": "^5.2.0",
+    "@xterm/addon-fit": "^0.11.0",
+    "@xterm/xterm": "^6.0.0",
     "better-auth": "~1.6.30",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",

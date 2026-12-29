@@ -60,6 +60,10 @@ UniFi, ce n’est pas le SSH du switch. C’est le contrôleur : son adresse, un
 
 **Suivre** relit toutes les 5 secondes. Un port qui passe down puis up, ou dont la dernière coupure change, apparaît dans la liste. Une micro-coupure que le switch n’a pas comptée ne se voit pas.
 
+## SSH
+
+L’onglet **SSH** ouvre un terminal et, à côté, les fichiers du serveur. Le mot de passe n’est pas enregistré. La première connexion montre la clé du serveur : elle n’est gardée que si on la reconnaît. L’idée vient de [TermDock](https://github.com/LabLaurent/TermDock), par Laurent. Le code, lui, est celui de Pingouille.
+
 ## Wi-Fi
 
 **Scan Wi-Fi** interroge la carte du poste. Sur un Windows sans Wi-Fi, un serveur par exemple, le programme démarre quand même : l’onglet dit simplement qu’aucune carte n’est prête.
@@ -160,6 +164,10 @@ Cisco, and Netgear switches that have a real SSH, are read with `show` commands 
 UniFi is not the switch’s SSH. It is the controller: its address, a user, and the site name (`default` most of the time).
 
 **Suivre** reads again every 5 seconds. A port that goes down then up, or whose last flap changes, shows up in the list. A micro-outage the switch did not count stays invisible.
+
+## SSH
+
+The **SSH** tab opens a terminal and, beside it, the server’s files. The password is not saved. The first connection shows the server key, and keeps it only if you accept it. The idea comes from [TermDock](https://github.com/LabLaurent/TermDock), by Laurent. The code is Pingouille’s.
 
 ## Wi-Fi
 

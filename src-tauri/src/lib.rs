@@ -1,3 +1,4 @@
+mod term;
 mod update;
 
 #[tauri::command]
@@ -62,6 +63,61 @@ fn disk_open(path: String) -> Result<(), String> {
 #[tauri::command]
 fn disk_properties(path: String) -> Result<(), String> {
     pingouille_probe::properties_path(path)
+}
+
+#[tauri::command]
+fn term_open(app: tauri::AppHandle, host: String, port: Option<u16>, user: String, password: String) -> Result<u64, String> {
+    term::open(app, host, port.unwrap_or(22), user, password)
+}
+
+#[tauri::command]
+fn term_trust(id: u64, accept: bool) -> Result<(), String> {
+    term::trust(id, accept)
+}
+
+#[tauri::command]
+fn term_write(id: u64, data: Vec<u8>) -> Result<(), String> {
+    term::write(id, data)
+}
+
+#[tauri::command]
+fn term_resize(id: u64, cols: u32, rows: u32) -> Result<(), String> {
+    term::resize(id, cols, rows)
+}
+
+#[tauri::command]
+fn term_close(id: u64) -> Result<(), String> {
+    term::close(id)
+}
+
+#[tauri::command]
+fn term_list(id: u64, path: String) -> Result<Vec<pingouille_probe::TermEntry>, String> {
+    term::list(id, path)
+}
+
+#[tauri::command]
+fn term_mkdir(id: u64, path: String) -> Result<(), String> {
+    term::mkdir(id, path)
+}
+
+#[tauri::command]
+fn term_remove(id: u64, path: String, dir: bool) -> Result<(), String> {
+    term::remove(id, path, dir)
+}
+
+#[tauri::command]
+fn term_rename(id: u64, from: String, to: String) -> Result<(), String> {
+    term::rename(id, from, to)
+}
+
+#[tauri::command]
+fn term_download(app: tauri::AppHandle, id: u64, remote: String) -> Result<(), String> {
+    term::download(&app, id, remote)
+}
+
+#[tauri::command]
+fn term_upload(app: tauri::AppHandle, id: u64, directory: String) -> Result<(), String> {
+    term::upload(&app, id, directory)
 }
 
 #[tauri::command]
@@ -306,6 +362,17 @@ pub fn run() {
             wifi_scan,
             wifi_live,
             switch_read,
+            term_open,
+            term_trust,
+            term_write,
+            term_resize,
+            term_close,
+            term_list,
+            term_mkdir,
+            term_remove,
+            term_rename,
+            term_download,
+            term_upload,
             disk_volumes,
             disk_scan,
             disk_delete,

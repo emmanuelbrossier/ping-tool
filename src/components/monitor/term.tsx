@@ -1,0 +1,389 @@
+import { useEffect, useRef, useState } from "react";
+import { Terminal } from "@xterm/xterm";
+import { FitAddon } from "@xterm/addon-fit";
+import "@xterm/xterm/css/xterm.css";
+import { listen } from "@tauri-apps/api/event";
+import type { TermFile } from "@/lib/use-probes";
+import { useProbes } from "@/lib/use-probes";
+
+type Phase = "form" | "connecting" | "open";
+type TermEvent = {
+  id: number;
+  kind: "hostKey" | "data" | "ready" | "failed" | "closed";
+  fingerprint?: string;
+  data?: string;
+  home?: string;
+  sftp?: boolean;
+  message?: string;
+};
+
+export function TermPanel({ active, light }: { active: boolean; light: boolean }) {
+  const probes = useProbes();
+  const [host, setHost] = useState("");
+  const [port, setPort] = useState("22");
+  const [user, setUser] = useState("");
+  const [password, setPassword] = useState("");
+  const [phase, setPhase] = useState<Phase>("form");
+  const [session, setSession] = useState<number | null>(null);
+  const [fingerprint, setFingerprint] = useState<string | null>(null);
+  const [home, setHome] = useState("");
+  const [directory, setDirectory] = useState("");
+  const [files, setFiles] = useState<TermFile[]>([]);
+  const [sftp, setSftp] = useState(true);
+  const [selected, setSelected] = useState<TermFile | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const screen = useRef<HTMLDivElement>(null);
+  const term = useRef<Terminal | null>(null);
+  const fit = useRef<FitAddon | null>(null);
+  const sessionRef = useRef<number | null>(null);
+  const pending = useRef(false);
+  const queue = useRef<Uint8Array[]>([]);
+  const lightRef = useRef(light);
+  lightRef.current = light;
+
+  useEffect(() => {
+    if (phase !== "open") return;
+    const screenNode = screen.current;
+    if (!screenNode) return;
+    const terminal = new Terminal({
+      cursorBlink: true,
+      fontFamily: '"IBM Plex Mono", ui-monospace, monospace',
+      fontSize: 13,
+      theme: palette(lightRef.current),
+    });
+    const addon = new FitAddon();
+    terminal.loadAddon(addon);
+    terminal.open(screenNode);
+    term.current = terminal;
+    fit.current = addon;
+    addon.fit();
+    for (const chunk of queue.current) terminal.write(chunk);
+    queue.current = [];
+    const data = terminal.onData((text) => {
+      const id = sessionRef.current;
+      if (id == null) return;
+      const bytes = Array.from(new TextEncoder().encode(text));
+      void probes.termWrite(id, bytes);
+    });
+    const resize = terminal.onResize(({ cols, rows }) => {
+      const id = sessionRef.current;
+      if (id != null) void probes.termResize(id, cols, rows);
+    });
+    return () => {
+      data.dispose();
+      resize.dispose();
+      terminal.dispose();
+      term.current = null;
+    };
+  }, [phase, probes]);
+
+  useEffect(() => {
+    term.current?.options && (term.current.options.theme = palette(light));
+  }, [light]);
+
+  useEffect(() => {
+    if (!active) return;
+    const frame = window.requestAnimationFrame(() => fit.current?.fit());
+    return () => window.cancelAnimationFrame(frame);
+  }, [active, phase]);
+
+  useEffect(() => {
+    if (import.meta.env.VITE_DESKTOP !== "1") return;
+    let unlisten: (() => void) | undefined;
+    let gone = false;
+    void listen<TermEvent>("term", (event) => {
+      const payload = event.payload;
+      if (sessionRef.current == null && pending.current) sessionRef.current = payload.id;
+      if (payload.id !== sessionRef.current) return;
+      if (payload.kind === "data" && payload.data) {
+        const bytes = bytesOf(payload.data);
+        if (term.current) term.current.write(bytes);
+        else queue.current.push(bytes);
+      }
+      if (payload.kind === "hostKey") setFingerprint(payload.fingerprint ?? "");
+      if (payload.kind === "ready") {
+        setPhase("open");
+        setHome(payload.home ?? "");
+        setDirectory(payload.home ?? "");
+        setSftp(payload.sftp !== false);
+        setPassword("");
+        fit.current?.fit();
+        if (payload.sftp !== false && payload.home) void load(payload.id, payload.home);
+      }
+      if (payload.kind === "failed" || payload.kind === "closed") {
+        setPhase("form");
+        setSession(null);
+        sessionRef.current = null;
+        pending.current = false;
+        setFingerprint(null);
+        setFiles([]);
+        term.current?.reset();
+        if (payload.kind === "failed") setError(payload.message ?? "Connexion impossible.");
+      }
+    }).then((stop) => {
+      if (gone) stop();
+      else unlisten = stop;
+    });
+    return () => {
+      gone = true;
+      unlisten?.();
+    };
+  }, []);
+
+  async function load(id: number, path: string) {
+    try {
+      const found = await probes.termList(id, path);
+      setDirectory(path);
+      setFiles(found);
+      setSelected(null);
+      setError(null);
+    } catch (caught) {
+      setError(messageOf(caught));
+    }
+  }
+
+  async function connect() {
+    setError(null);
+    setPhase("connecting");
+    pending.current = true;
+    try {
+      const id = await probes.termOpen(host.trim(), Number(port) || 22, user.trim(), password);
+      sessionRef.current = id;
+      pending.current = false;
+      setSession(id);
+    } catch (caught) {
+      pending.current = false;
+      setPhase("form");
+      setError(messageOf(caught));
+    }
+  }
+
+  async function disconnect() {
+    if (session != null) await probes.termClose(session).catch(() => undefined);
+    sessionRef.current = null;
+    pending.current = false;
+    setSession(null);
+    setPhase("form");
+    setFiles([]);
+    term.current?.reset();
+  }
+
+  async function makeFolder() {
+    const name = await named("Nom du dossier", "");
+    if (!name || session == null) return;
+    try {
+      await probes.termMkdir(session, join(directory, name));
+      await load(session, directory);
+    } catch (caught) {
+      setError(messageOf(caught));
+    }
+  }
+
+  async function renameSelected() {
+    if (!selected || session == null) return;
+    const name = await named("Nouveau nom", selected.name);
+    if (!name) return;
+    try {
+      await probes.termRename(session, selected.path, join(directory, name));
+      await load(session, directory);
+    } catch (caught) {
+      setError(messageOf(caught));
+    }
+  }
+
+  function trust(accept: boolean) {
+    const id = sessionRef.current;
+    if (id != null) void probes.termTrust(id, accept);
+    setFingerprint(null);
+  }
+
+  const input = "h-9 rounded-lg border border-line bg-bg px-2 text-sm text-fg";
+
+  return (
+    <section className="relative flex min-h-0 flex-1 flex-col">
+      <div className="flex flex-wrap items-end gap-2 border-b border-line px-4 py-3">
+        <div className="min-w-0 flex-1">
+          <p className="text-[11px] tracking-widest text-muted">SSH</p>
+          <p className="mt-1 text-sm text-muted">
+            Terminal et fichiers, dans la même fenêtre. Le mot de passe n’est pas enregistré. D’après{" "}
+            <span className="text-fg">TermDock</span> de Laurent,{" "}
+            <span className="font-mono text-xs">github.com/LabLaurent/TermDock</span>.
+          </p>
+        </div>
+        {phase === "open" ? (
+          <button type="button" onClick={() => void disconnect()} className="h-9 rounded-lg border border-line px-3 text-sm">
+            Fermer
+          </button>
+        ) : null}
+      </div>
+      {phase !== "open" ? (
+        <form
+          className="mx-auto flex w-full max-w-3xl flex-col gap-3 p-4"
+          onSubmit={(event) => {
+            event.preventDefault();
+            void connect();
+          }}
+        >
+          <div className="grid gap-3 sm:grid-cols-[1fr_6rem_1fr]">
+            <label className="flex flex-col gap-1 text-xs text-muted">
+              Adresse
+              <input value={host} onChange={(event) => setHost(event.target.value)} className={input} autoCapitalize="off" autoCorrect="off" spellCheck={false} />
+            </label>
+            <label className="flex flex-col gap-1 text-xs text-muted">
+              Port
+              <input value={port} onChange={(event) => setPort(event.target.value)} className={input} inputMode="numeric" />
+            </label>
+            <label className="flex flex-col gap-1 text-xs text-muted">
+              Identifiant
+              <input value={user} onChange={(event) => setUser(event.target.value)} className={input} autoCapitalize="off" autoCorrect="off" spellCheck={false} />
+            </label>
+          </div>
+          <label className="flex flex-col gap-1 text-xs text-muted">
+            Mot de passe
+            <input type="password" value={password} onChange={(event) => setPassword(event.target.value)} className={input} />
+          </label>
+          <button type="submit" disabled={phase === "connecting"} className="h-9 self-start rounded-lg bg-signal px-4 text-sm font-semibold text-bg">
+            {phase === "connecting" ? "Connexion…" : "Ouvrir"}
+          </button>
+          {error ? <p className="text-sm text-loss">{error}</p> : null}
+          {import.meta.env.VITE_DESKTOP !== "1" ? <p className="text-sm text-muted">Le terminal s’ouvre depuis le programme Windows.</p> : null}
+        </form>
+      ) : (
+        <div className="flex min-h-0 flex-1">
+          <div ref={screen} className="min-h-0 min-w-0 flex-1 overflow-hidden px-2 py-2" />
+          <aside className="flex w-80 shrink-0 flex-col border-l border-line">
+            <div className="flex items-center gap-2 border-b border-line px-3 py-2">
+              <p className="min-w-0 flex-1 truncate font-mono text-xs text-muted" title={directory}>
+                {directory || home}
+              </p>
+              <button type="button" className="text-xs text-signal" onClick={() => session != null && void load(session, parentOf(directory))}>
+                Parent
+              </button>
+            </div>
+            {sftp ? (
+              <div className="min-h-0 flex-1 overflow-y-auto">
+                {files.map((file) => (
+                  <button
+                    key={file.path}
+                    type="button"
+                    onClick={() => setSelected(file)}
+                    onDoubleClick={() => {
+                      if (file.dir && session != null) void load(session, file.path);
+                    }}
+                    className={`flex w-full items-center gap-2 px-3 py-1.5 text-left text-sm ${selected?.path === file.path ? "bg-signal-dim text-signal" : "hover:bg-surface"}`}
+                  >
+                    <span className="min-w-0 flex-1 truncate">{file.dir ? `${file.name}/` : file.name}</span>
+                    <span className="shrink-0 text-xs text-muted">{file.dir ? "" : formatBytes(file.size)}</span>
+                  </button>
+                ))}
+              </div>
+            ) : (
+              <p className="p-3 text-sm text-muted">Ce serveur ne propose pas le transfert de fichiers.</p>
+            )}
+            {sftp && session != null ? (
+              <div className="flex flex-wrap gap-1 border-t border-line p-2">
+                <Tiny onClick={() => void makeFolder()}>Dossier</Tiny>
+                <Tiny onClick={() => void probes.termUpload(session, directory).then(() => load(session, directory)).catch((caught) => setError(messageOf(caught)))}>
+                  Envoyer
+                </Tiny>
+                <Tiny
+                  disabled={!selected || selected.dir}
+                  onClick={() => selected && void probes.termDownload(session, selected.path).catch((caught) => setError(messageOf(caught)))}
+                >
+                  Télécharger
+                </Tiny>
+                <Tiny disabled={!selected} onClick={() => void renameSelected()}>
+                  Renommer
+                </Tiny>
+                <Tiny
+                  disabled={!selected}
+                  onClick={() => {
+                    if (!selected || !window.confirm(`Supprimer ${selected.name} ?`)) return;
+                    void probes.termRemove(session, selected.path, selected.dir).then(() => load(session, directory)).catch((caught) => setError(messageOf(caught)));
+                  }}
+                >
+                  Supprimer
+                </Tiny>
+              </div>
+            ) : null}
+            {error ? <p className="px-3 pb-2 text-xs text-loss">{error}</p> : null}
+          </aside>
+        </div>
+      )}
+      {fingerprint ? (
+        <div className="absolute inset-0 z-40 flex items-center justify-center bg-bg/80 p-4">
+          <div className="max-w-lg rounded-xl border border-line bg-surface p-4">
+            <p className="text-sm font-semibold">Clé du serveur</p>
+            <p className="mt-2 text-sm text-muted">Première connexion vers {host}. La clé n’est enregistrée que si tu la reconnais.</p>
+            <p className="mt-3 break-all font-mono text-xs">{fingerprint}</p>
+            <div className="mt-4 flex gap-2">
+              <button type="button" className="h-9 rounded-lg bg-signal px-3 text-sm font-semibold text-bg" onClick={() => trust(true)}>
+                Faire confiance
+              </button>
+              <button type="button" className="h-9 rounded-lg border border-line px-3 text-sm" onClick={() => trust(false)}>
+                Refuser
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
+    </section>
+  );
+}
+
+function Tiny({ children, onClick, disabled }: { children: string; onClick: () => void; disabled?: boolean }) {
+  return (
+    <button type="button" disabled={disabled} onClick={onClick} className="rounded-md border border-line px-2 py-1 text-xs disabled:opacity-40">
+      {children}
+    </button>
+  );
+}
+
+function named(title: string, current: string): Promise<string | null> {
+  const value = window.prompt(title, current);
+  const trimmed = value?.trim();
+  return Promise.resolve(trimmed ? trimmed : null);
+}
+
+function parentOf(path: string): string {
+  if (!path || path === "/") return "/";
+  const trimmed = path.replace(/\/+$/, "");
+  const index = trimmed.lastIndexOf("/");
+  if (index <= 0) return "/";
+  return trimmed.slice(0, index);
+}
+
+function join(directory: string, name: string): string {
+  if (!directory || directory === "/") return `/${name}`;
+  return `${directory.replace(/\/+$/, "")}/${name}`;
+}
+
+function formatBytes(value: number): string {
+  const units = ["o", "Ko", "Mo", "Go"];
+  let size = value;
+  let index = 0;
+  while (size >= 1024 && index < units.length - 1) {
+    size /= 1024;
+    index += 1;
+  }
+  return `${size.toLocaleString("fr-FR", { maximumFractionDigits: index === 0 ? 0 : 1 })} ${units[index]}`;
+}
+
+function messageOf(caught: unknown): string {
+  if (typeof caught === "string" && caught) return caught;
+  if (caught instanceof Error && caught.message) return caught.message;
+  return "Action impossible.";
+}
+
+function bytesOf(value: string): Uint8Array {
+  const binary = atob(value);
+  const bytes = new Uint8Array(binary.length);
+  for (let index = 0; index < binary.length; index += 1) bytes[index] = binary.charCodeAt(index);
+  return bytes;
+}
+
+function palette(light: boolean) {
+  return light
+    ? { background: "#f4f7fb", foreground: "#152033", cursor: "#1a66d8", selectionBackground: "#d5e1ef" }
+    : { background: "#060b16", foreground: "#e7eef8", cursor: "#5aa7ff", selectionBackground: "#163056" };
+}

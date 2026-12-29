@@ -44,6 +44,11 @@ description = "Lit les ports d'un switch, sans rien modifier."
 commands.allow = ["switch_read"]
 
 [[permission]]
+identifier = "allow-term"
+description = "Ouvre un terminal SSH et transfère des fichiers."
+commands.allow = ["term_open", "term_trust", "term_write", "term_resize", "term_close", "term_list", "term_mkdir", "term_remove", "term_rename", "term_download", "term_upload"]
+
+[[permission]]
 identifier = "allow-disk"
 description = "Analyse un disque et agit sur un dossier."
 commands.allow = ["disk_volumes", "disk_scan", "disk_delete", "disk_open", "disk_properties"]

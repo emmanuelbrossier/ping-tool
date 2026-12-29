@@ -13,6 +13,7 @@ import { DiscoverPanel } from "./discover";
 import { DiskPanel } from "./disk";
 import { SignalPanel } from "./signal";
 import { SwitchPanel } from "./switches";
+import { TermPanel } from "./term";
 import { WifiPanel } from "./wifi";
 
 const INTERVALS: { label: string; value: number; hint?: string; warn?: boolean }[] = [
@@ -75,7 +76,7 @@ export function MonitorApp() {
   const [formError, setFormError] = useState<string | null>(null);
   const [customUnit, setCustomUnit] = useState<"min" | "h">("min");
   const [view, setView] = useState<"detail" | "compare">("detail");
-  const [page, setPage] = useState<"sondes" | "discover" | "switches" | "wifi" | "signal" | "disk">("sondes");
+  const [page, setPage] = useState<"sondes" | "discover" | "switches" | "wifi" | "signal" | "disk" | "term">("sondes");
   const [exportError, setExportError] = useState<string | null>(null);
   const [retracing, setRetracing] = useState(false);
   const discovering = useRef(0);
@@ -261,6 +262,9 @@ export function MonitorApp() {
             <button type="button" role="tab" aria-selected={page === "switches"} onClick={() => setPage("switches")} className={toolTab(page === "switches")}>
               Switchs
             </button>
+            <button type="button" role="tab" aria-selected={page === "term"} onClick={() => setPage("term")} className={toolTab(page === "term")}>
+              SSH
+            </button>
             <button type="button" role="tab" aria-selected={page === "wifi"} onClick={() => setPage("wifi")} className={toolTab(page === "wifi")}>
               Scan Wi-Fi
             </button>
@@ -301,6 +305,9 @@ export function MonitorApp() {
       </div>
       <div className={page === "signal" ? "flex min-h-0 flex-1 flex-col" : "hidden"}>
         <SignalPanel active={page === "signal"} />
+      </div>
+      <div className={page === "term" ? "flex min-h-0 flex-1 flex-col" : "hidden"}>
+        <TermPanel active={page === "term"} light={theme === "light"} />
       </div>
       <div className={page === "disk" ? "flex min-h-0 flex-1 flex-col" : "hidden"}>
         <DiskPanel active={page === "disk"} light={theme === "light"} />
