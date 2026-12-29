@@ -10,6 +10,61 @@ pub use scan::{local_ranges, scan_range, LocalRange, ScanHost, ScanReport, ScanS
 pub use switch::{read_switch, SwitchPort, SwitchReport};
 pub use wifi::{wifi_live, wifi_scan, LiveLink, LiveReport, WifiAdapter, WifiLink, WifiNetwork, WifiReport};
 
+pub fn tool_target(id: &str) -> Option<(&'static str, &'static str)> {
+    match id {
+        "resmon" => Some(("resmon.exe", "")),
+        "perfmon-rel" => Some(("perfmon.exe", "/rel")),
+        "appwiz" => Some(("appwiz.cpl", "")),
+        "ncpa" => Some(("ncpa.cpl", "")),
+        _ => None,
+    }
+}
+
+pub fn open_system_tool(id: &str) -> Result<(), String> {
+    let Some((file, params)) = tool_target(id) else {
+        return Err("Outil inconnu.".into());
+    };
+    #[cfg(windows)]
+    {
+        return shell_open(file, params);
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = (file, params);
+        Err("Ces outils s'ouvrent depuis le programme Windows.".into())
+    }
+}
+
+#[cfg(windows)]
+fn shell_open(file: &str, params: &str) -> Result<(), String> {
+    use windows::Win32::UI::Shell::ShellExecuteW;
+    use windows::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;
+    use windows::core::PCWSTR;
+    let verb = wide("open");
+    let file = wide(file);
+    let params = wide(params);
+    let result = unsafe {
+        ShellExecuteW(
+            None,
+            PCWSTR(verb.as_ptr()),
+            PCWSTR(file.as_ptr()),
+            if params.len() > 1 { PCWSTR(params.as_ptr()) } else { PCWSTR::null() },
+            PCWSTR::null(),
+            SW_SHOWNORMAL,
+        )
+    };
+    if (result.0 as isize) <= 32 {
+        Err("Impossible d'ouvrir l'outil.".into())
+    } else {
+        Ok(())
+    }
+}
+
+#[cfg(windows)]
+fn wide(value: &str) -> Vec<u16> {
+    value.encode_utf16().chain(std::iter::once(0)).collect()
+}
+
 use std::net::ToSocketAddrs;
 use std::process::{Command, Stdio};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
@@ -509,6 +564,15 @@ fn now_ms() -> u64 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_known_windows_tools() {
+        assert_eq!(tool_target("perfmon-rel"), Some(("perfmon.exe", "/rel")));
+        assert_eq!(tool_target("resmon"), Some(("resmon.exe", "")));
+        assert_eq!(tool_target("appwiz"), Some(("appwiz.cpl", "")));
+        assert_eq!(tool_target("ncpa"), Some(("ncpa.cpl", "")));
+        assert!(tool_target("cmd").is_none());
+    }
 
     #[test]
     fn reads_english_and_french_ping() {

@@ -1062,9 +1062,12 @@ function ToolsMenu() {
         aria-expanded={open}
         aria-haspopup="menu"
         onClick={() => setOpen((current) => !current)}
-        className="h-7 rounded-lg border border-line bg-surface px-2.5 text-xs text-fg"
+        className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-signal/40 bg-signal-dim px-3 text-sm font-semibold text-signal"
       >
         Outils
+        <svg className="size-3.5" viewBox="0 0 16 16" aria-hidden="true">
+          <path d="M4 6.5 8 10.5 12 6.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
       </button>
       {open ? (
         <div className="absolute right-0 z-30 mt-1 w-64 rounded-xl border border-line bg-surface py-1 text-sm shadow-xl" role="menu">

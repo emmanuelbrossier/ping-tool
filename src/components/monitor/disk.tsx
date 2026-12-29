@@ -14,10 +14,10 @@ const FILLS = [
 ];
 
 const FILLS_LIGHT = [
-  ["#c5d9f6", "#b7e4ee", "#c6ead8", "#d4dcf6", "#d5e6f8"],
-  ["#b3cef2", "#a6dce8", "#b6e2cc", "#c7d2f3", "#c6def4"],
-  ["#9ec2ee", "#93d2e2", "#a4d9bf", "#b8c6ee", "#b5d4f0"],
-  ["#8ab4e8", "#80c6d8", "#92d0b2", "#a8b8e8", "#a4c8ea"],
+  ["#1a4f96", "#0c6670", "#166644", "#2e3f84", "#215ea8"],
+  ["#215aab", "#127480", "#1c7550", "#3a4d96", "#286bb6"],
+  ["#2868b8", "#1a8490", "#24845c", "#465aa6", "#3078c2"],
+  ["#2f74c2", "#22929e", "#2c9268", "#5268b4", "#3884cc"],
 ];
 
 export function DiskPanel({ active, light }: { active: boolean; light: boolean }) {
@@ -200,7 +200,7 @@ export function DiskPanel({ active, light }: { active: boolean; light: boolean }
                 width: Math.max(0, block.w - 2),
                 height: Math.max(0, block.h - 2),
                 background: fill(block.node, block.depth, light),
-                outline: activeBlock ? "2px solid #5aa7ff" : light ? "1px solid rgba(21,32,51,0.14)" : "1px solid rgba(8,14,24,0.35)",
+                outline: activeBlock ? (light ? "2px solid #152033" : "2px solid #5aa7ff") : light ? "1px solid rgba(255,255,255,0.55)" : "1px solid rgba(8,14,24,0.35)",
                 borderRadius: block.depth === 0 ? 6 : 3,
               }}
             >
@@ -415,9 +415,10 @@ function captionHeight(block: { w: number; h: number; node: DiskNode }): number 
 
 function caption(block: Block, light: boolean) {
   const height = captionHeight(block);
-  const ink = light ? "text-[#152033]" : "text-white";
-  const inkSoft = light ? "text-[#152033]/70" : "text-white/75";
-  const band = light ? "rgba(255,255,255,0.72)" : "rgba(5, 10, 18, 0.62)";
+  const pale = light && (block.node.kind === "free" || block.node.kind === "other");
+  const ink = pale ? "text-[#152033]" : "text-white";
+  const inkSoft = pale ? "text-[#152033]/70" : "text-white/80";
+  const band = pale ? "rgba(255,255,255,0.78)" : light ? "rgba(8,16,32,0.34)" : "rgba(5, 10, 18, 0.62)";
   if (height > 0) {
     return (
       <span className={`absolute inset-x-0 top-0 flex items-center gap-1 px-1.5 text-[11px] font-semibold leading-none ${ink}`} style={{ height, background: band }}>
