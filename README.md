@@ -46,7 +46,7 @@ Une machine qui répond affiche son adresse, son nom, son adresse matérielle, s
 
 **Sonde** envoie l’adresse dans l’onglet Sondes et lance le ping. Plusieurs lignes partent ensemble avec **Suivre dans Sondes**, dans la limite des 100 cibles.
 
-Quand un service a répondu, on peut l’ouvrir. SSH ouvre une invite de commandes, sans reprendre le nom de l’utilisateur du poste. Le bureau à distance ouvre la fenêtre de connexion avec l’adresse déjà remplie, sans lancer la session.
+Quand un service a répondu, on peut l’ouvrir. SSH ouvre l’onglet du même nom, avec l’adresse et le port déjà remplis, sans reprendre le nom de l’utilisateur du poste. Le bureau à distance ouvre la fenêtre de connexion avec l’adresse déjà remplie, sans lancer la session.
 
 Le tableau reste affiché si on change d’onglet. Les 12 derniers scans sont dans **Historique**. **Oublier** en retire un.
 
@@ -62,7 +62,7 @@ UniFi, ce n’est pas le SSH du switch. C’est le contrôleur : son adresse, un
 
 ## SSH
 
-L’onglet **SSH** ouvre un terminal et, à côté, les fichiers du serveur. Le mot de passe n’est pas enregistré. La première connexion montre la clé du serveur : elle n’est gardée que si on la reconnaît. L’idée vient de [TermDock](https://github.com/LabLaurent/TermDock), par Laurent. Le code, lui, est celui de Pingouille.
+L’onglet **SSH** ouvre un terminal et, à côté, les fichiers du serveur. Le bord de cette liste se tire pour l’élargir. **Ajouter un fichier** envoie un fichier du poste dans le dossier affiché. Le mot de passe n’est pas enregistré. La première connexion montre la clé du serveur : elle n’est gardée que si on la reconnaît. L’idée vient de [TermDock](https://github.com/LabLaurent/TermDock), par Laurent. Le code, lui, est celui de Pingouille.
 
 ## Wi-Fi
 
@@ -151,7 +151,7 @@ A machine that answers shows its address, name, hardware address, manufacturer, 
 
 **Sonde** sends the address to the probes tab and starts the ping. Several rows go together with **Suivre dans Sondes**, up to the limit of 100 targets.
 
-When a service answered, it can be opened. SSH opens a command prompt, without using the name of the user signed in on the PC. Remote desktop opens the connection window with the address already filled in, and does not start the session.
+When a service answered, it can be opened. SSH opens the SSH tab, with the address and port already filled in, without using the name of the user signed in on the PC. Remote desktop opens the connection window with the address already filled in, and does not start the session.
 
 The table stays if you change tabs. The last 12 scans are kept under **Historique**. **Oublier** removes one.
 
@@ -167,7 +167,7 @@ UniFi is not the switch’s SSH. It is the controller: its address, a user, and 
 
 ## SSH
 
-The **SSH** tab opens a terminal and, beside it, the server’s files. The password is not saved. The first connection shows the server key, and keeps it only if you accept it. The idea comes from [TermDock](https://github.com/LabLaurent/TermDock), by Laurent. The code is Pingouille’s.
+The **SSH** tab opens a terminal and, beside it, the server’s files. Drag the edge of that list to make it wider. **Ajouter un fichier** sends a file from this PC into the folder on screen. The password is not saved. The first connection shows the server key, and keeps it only if you accept it. The idea comes from [TermDock](https://github.com/LabLaurent/TermDock), by Laurent. The code is Pingouille’s.
 
 ## Wi-Fi
 

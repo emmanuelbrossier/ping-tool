@@ -7,6 +7,7 @@ import type { TermFile } from "@/lib/use-probes";
 import { useProbes } from "@/lib/use-probes";
 
 type Phase = "form" | "connecting" | "open";
+type SshTarget = { host: string; port: number; token: number };
 type TermEvent = {
   id: number;
   kind: "hostKey" | "data" | "ready" | "failed" | "closed";
@@ -17,7 +18,7 @@ type TermEvent = {
   message?: string;
 };
 
-export function TermPanel({ active, light }: { active: boolean; light: boolean }) {
+export function TermPanel({ active, light, target }: { active: boolean; light: boolean; target?: SshTarget | null }) {
   const probes = useProbes();
   const [host, setHost] = useState("");
   const [port, setPort] = useState("22");
@@ -32,15 +33,44 @@ export function TermPanel({ active, light }: { active: boolean; light: boolean }
   const [sftp, setSftp] = useState(true);
   const [selected, setSelected] = useState<TermFile | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [filesWidth, setFilesWidth] = useState(readFilesWidth);
   const screen = useRef<HTMLDivElement>(null);
   const term = useRef<Terminal | null>(null);
   const fit = useRef<FitAddon | null>(null);
   const sessionRef = useRef<number | null>(null);
   const pending = useRef(false);
   const queue = useRef<Uint8Array[]>([]);
+  const seenTarget = useRef(0);
+  const presetEpoch = useRef(0);
+  const hostRef = useRef(host);
+  const portRef = useRef(port);
   const lightRef = useRef(light);
+  hostRef.current = host;
+  portRef.current = port;
   lightRef.current = light;
 
+  useEffect(() => {
+    if (!target || target.token === seenTarget.current) return;
+    seenTarget.current = target.token;
+    const nextPort = String(target.port || 22);
+    const same = hostRef.current === target.host && portRef.current === nextPort;
+    if (!same) {
+      presetEpoch.current += 1;
+      const id = sessionRef.current;
+      sessionRef.current = null;
+      pending.current = false;
+      if (id != null) void probes.termClose(id).catch(() => undefined);
+      setSession(null);
+      setPhase("form");
+      setFiles([]);
+      setFingerprint(null);
+      setPassword("");
+      term.current?.reset();
+    }
+    setHost(target.host);
+    setPort(nextPort);
+    setError(null);
+  }, [target, probes]);
   useEffect(() => {
     if (phase !== "open") return;
     const screenNode = screen.current;
@@ -82,10 +112,10 @@ export function TermPanel({ active, light }: { active: boolean; light: boolean }
   }, [light]);
 
   useEffect(() => {
-    if (!active) return;
+    if (!active || phase !== "open") return;
     const frame = window.requestAnimationFrame(() => fit.current?.fit());
     return () => window.cancelAnimationFrame(frame);
-  }, [active, phase]);
+  }, [active, phase, filesWidth]);
 
   useEffect(() => {
     if (import.meta.env.VITE_DESKTOP !== "1") return;
@@ -146,13 +176,19 @@ export function TermPanel({ active, light }: { active: boolean; light: boolean }
     setError(null);
     setPhase("connecting");
     pending.current = true;
+    const epoch = presetEpoch.current;
     try {
       const id = await probes.termOpen(host.trim(), Number(port) || 22, user.trim(), password);
+      if (epoch !== presetEpoch.current) {
+        await probes.termClose(id).catch(() => undefined);
+        return;
+      }
       sessionRef.current = id;
       pending.current = false;
       setSession(id);
     } catch (caught) {
       pending.current = false;
+      if (epoch !== presetEpoch.current) return;
       setPhase("form");
       setError(messageOf(caught));
     }
@@ -185,6 +221,17 @@ export function TermPanel({ active, light }: { active: boolean; light: boolean }
     if (!name) return;
     try {
       await probes.termRename(session, selected.path, join(directory, name));
+      await load(session, directory);
+    } catch (caught) {
+      setError(messageOf(caught));
+    }
+  }
+
+  async function uploadFile() {
+    if (session == null) return;
+    setError(null);
+    try {
+      await probes.termUpload(session, directory);
       await load(session, directory);
     } catch (caught) {
       setError(messageOf(caught));
@@ -251,7 +298,44 @@ export function TermPanel({ active, light }: { active: boolean; light: boolean }
       ) : (
         <div className="flex min-h-0 flex-1">
           <div ref={screen} className="min-h-0 min-w-0 flex-1 overflow-hidden px-2 py-2" />
-          <aside className="flex w-80 shrink-0 flex-col border-l border-line">
+          <div
+            role="separator"
+            aria-orientation="vertical"
+            aria-label="Largeur des fichiers"
+            tabIndex={0}
+            onPointerDown={(event) => {
+              const handle = event.currentTarget;
+              const startX = event.clientX;
+              const startW = filesWidth;
+              handle.setPointerCapture(event.pointerId);
+              const move = (next: PointerEvent) => setFilesWidth(clampWidth(startW + startX - next.clientX));
+              const stop = () => {
+                handle.removeEventListener("pointermove", move);
+                handle.removeEventListener("pointerup", stop);
+                setFilesWidth((width) => {
+                  window.localStorage.setItem(FILES_WIDTH_KEY, String(width));
+                  return width;
+                });
+              };
+              handle.addEventListener("pointermove", move);
+              handle.addEventListener("pointerup", stop);
+            }}
+            onKeyDown={(event) => {
+              if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+              event.preventDefault();
+              setFilesWidth((width) => {
+                const next = clampWidth(width + (event.key === "ArrowLeft" ? 24 : -24));
+                window.localStorage.setItem(FILES_WIDTH_KEY, String(next));
+                return next;
+              });
+            }}
+            onDoubleClick={() => {
+              setFilesWidth(320);
+              window.localStorage.setItem(FILES_WIDTH_KEY, "320");
+            }}
+            className="w-1.5 shrink-0 cursor-col-resize bg-line/80 hover:bg-signal"
+          />
+          <aside className="flex shrink-0 flex-col border-l border-line" style={{ width: filesWidth }}>
             <div className="flex items-center gap-2 border-b border-line px-3 py-2">
               <p className="min-w-0 flex-1 truncate font-mono text-xs text-muted" title={directory}>
                 {directory || home}
@@ -283,9 +367,9 @@ export function TermPanel({ active, light }: { active: boolean; light: boolean }
             {sftp && session != null ? (
               <div className="flex flex-wrap gap-1 border-t border-line p-2">
                 <Tiny onClick={() => void makeFolder()}>Dossier</Tiny>
-                <Tiny onClick={() => void probes.termUpload(session, directory).then(() => load(session, directory)).catch((caught) => setError(messageOf(caught)))}>
-                  Envoyer
-                </Tiny>
+                <button type="button" onClick={() => void uploadFile()} className="rounded-md bg-signal px-2 py-1 text-xs font-semibold text-bg">
+                  Ajouter un fichier
+                </button>
                 <Tiny
                   disabled={!selected || selected.dir}
                   onClick={() => selected && void probes.termDownload(session, selected.path).catch((caught) => setError(messageOf(caught)))}
@@ -329,6 +413,18 @@ export function TermPanel({ active, light }: { active: boolean; light: boolean }
       ) : null}
     </section>
   );
+}
+
+const FILES_WIDTH_KEY = "pingouille.ssh.files";
+
+function readFilesWidth(): number {
+  if (typeof window === "undefined") return 320;
+  const saved = Number(window.localStorage.getItem(FILES_WIDTH_KEY));
+  return clampWidth(Number.isFinite(saved) && saved > 0 ? saved : 320);
+}
+
+function clampWidth(width: number): number {
+  return Math.min(960, Math.max(220, Math.round(width)));
 }
 
 function Tiny({ children, onClick, disabled }: { children: string; onClick: () => void; disabled?: boolean }) {

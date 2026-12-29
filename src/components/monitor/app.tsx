@@ -77,6 +77,7 @@ export function MonitorApp() {
   const [customUnit, setCustomUnit] = useState<"min" | "h">("min");
   const [view, setView] = useState<"detail" | "compare">("detail");
   const [page, setPage] = useState<"sondes" | "discover" | "switches" | "wifi" | "signal" | "disk" | "term">("sondes");
+  const [sshTarget, setSshTarget] = useState<{ host: string; port: number; token: number } | null>(null);
   const [exportError, setExportError] = useState<string | null>(null);
   const [retracing, setRetracing] = useState(false);
   const discovering = useRef(0);
@@ -295,7 +296,15 @@ export function MonitorApp() {
       </header>
 
       <div className={page === "discover" ? "flex min-h-0 flex-1 flex-col" : "hidden"}>
-        <DiscoverPanel onAdd={submit} onAddMany={addMany} onOpenProbes={() => setPage("sondes")} />
+        <DiscoverPanel
+          onAdd={submit}
+          onAddMany={addMany}
+          onOpenProbes={() => setPage("sondes")}
+          onOpenSsh={(host, port) => {
+            setSshTarget({ host, port, token: Date.now() });
+            setPage("term");
+          }}
+        />
       </div>
       <div className={page === "switches" ? "flex min-h-0 flex-1 flex-col" : "hidden"}>
         <SwitchPanel active={page === "switches"} />
@@ -307,7 +316,7 @@ export function MonitorApp() {
         <SignalPanel active={page === "signal"} />
       </div>
       <div className={page === "term" ? "flex min-h-0 flex-1 flex-col" : "hidden"}>
-        <TermPanel active={page === "term"} light={theme === "light"} />
+        <TermPanel active={page === "term"} light={theme === "light"} target={sshTarget} />
       </div>
       <div className={page === "disk" ? "flex min-h-0 flex-1 flex-col" : "hidden"}>
         <DiskPanel active={page === "disk"} light={theme === "light"} />

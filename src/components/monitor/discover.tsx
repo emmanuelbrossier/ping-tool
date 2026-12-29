@@ -36,10 +36,12 @@ export function DiscoverPanel({
   onAdd,
   onAddMany,
   onOpenProbes,
+  onOpenSsh,
 }: {
   onAdd: (ip: string) => string | null;
   onAddMany: (ips: string[]) => string;
   onOpenProbes: () => void;
+  onOpenSsh: (ip: string, port: number) => void;
 }) {
   const { scan, openHost, localRanges } = useProbes();
   const followedKey = useMonitor((state) => state.targets.map((target) => target.host).join("\n"));
@@ -389,7 +391,13 @@ export function DiscoverPanel({
                         <button
                           key={`${service.kind}-${service.port}`}
                           type="button"
-                          onClick={() => void openHost(host.ip, service.kind, service.port).catch(() => setError("Impossible d’ouvrir l’outil."))}
+                          onClick={() => {
+                            if (service.kind === "ssh") {
+                              onOpenSsh(host.ip, service.port);
+                              return;
+                            }
+                            void openHost(host.ip, service.kind, service.port).catch(() => setError("Impossible d’ouvrir l’outil."));
+                          }}
                           className={toolButton(service.kind)}
                         >
                           {ACTIONS[service.kind] ?? service.label}
