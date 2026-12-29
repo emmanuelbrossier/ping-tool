@@ -14,8 +14,8 @@ pub fn tool_target(id: &str) -> Option<(&'static str, &'static str)> {
     match id {
         "resmon" => Some(("resmon.exe", "")),
         "perfmon-rel" => Some(("perfmon.exe", "/rel")),
-        "appwiz" => Some(("appwiz.cpl", "")),
-        "ncpa" => Some(("ncpa.cpl", "")),
+        "appwiz" => Some(("control.exe", "/name Microsoft.ProgramsAndFeatures")),
+        "ncpa" => Some(("control.exe", "netconnections")),
         _ => None,
     }
 }
@@ -40,8 +40,10 @@ fn shell_open(file: &str, params: &str) -> Result<(), String> {
     use windows::Win32::UI::Shell::ShellExecuteW;
     use windows::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;
     use windows::core::PCWSTR;
+    let root = std::env::var("SystemRoot").unwrap_or_else(|_| r"C:\Windows".to_string());
+    let full = std::path::Path::new(root.trim_end_matches(['\\', '/'])).join("System32").join(file);
     let verb = wide("open");
-    let file = wide(file);
+    let file = wide(&full.to_string_lossy());
     let params = wide(params);
     let result = unsafe {
         ShellExecuteW(
@@ -569,8 +571,8 @@ mod tests {
     fn only_known_windows_tools() {
         assert_eq!(tool_target("perfmon-rel"), Some(("perfmon.exe", "/rel")));
         assert_eq!(tool_target("resmon"), Some(("resmon.exe", "")));
-        assert_eq!(tool_target("appwiz"), Some(("appwiz.cpl", "")));
-        assert_eq!(tool_target("ncpa"), Some(("ncpa.cpl", "")));
+        assert_eq!(tool_target("appwiz"), Some(("control.exe", "/name Microsoft.ProgramsAndFeatures")));
+        assert_eq!(tool_target("ncpa"), Some(("control.exe", "netconnections")));
         assert!(tool_target("cmd").is_none());
     }
 
