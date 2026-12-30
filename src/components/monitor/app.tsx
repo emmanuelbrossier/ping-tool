@@ -1112,12 +1112,12 @@ function VersionMark() {
             </button>
             <p className="mt-3 text-xs leading-5 text-muted">
               {t(
-                "Licence MIT et Commons Clause. On peut copier, modifier et utiliser Pingouille, y compris au travail. On ne peut pas le vendre. Un fork cite Emmanuel Brossier.",
-                "MIT license and the Commons Clause. Pingouille can be copied, changed and used, including at work. It cannot be sold. A fork credits Emmanuel Brossier.",
+                "Licence MIT, avec la Commons Clause. La copie, la modification et l’usage sont permis, y compris dans un cadre professionnel. La vente du programme ne l’est pas. Toute copie mentionne Emmanuel Brossier.",
+                "MIT licence, with the Commons Clause. Copying, modification and use are allowed, including for professional work. Selling the program is not. Every copy credits Emmanuel Brossier.",
               )}
             </p>
             <button type="button" onClick={() => void openPage("license")} className="mt-1 block text-left text-xs text-signal hover:underline">
-              {t("Texte de la licence", "Licence text")}
+              {t("Lire la licence", "Read the licence")}
             </button>
             {pageNote ? <p className="mt-2 text-xs text-loss">{msg(pageNote)}</p> : null}
           </div>
