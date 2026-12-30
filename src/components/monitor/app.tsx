@@ -253,15 +253,12 @@ export function MonitorApp() {
             </svg>
             <p className="text-sm font-semibold tracking-tight">Pingouille</p>
           </div>
-          <div className="flex rounded-xl border border-line bg-surface p-1" role="tablist" aria-label="Outils">
+          <div className="flex items-center rounded-xl border border-line bg-surface p-1" role="tablist" aria-label="Outils">
             <button type="button" role="tab" aria-selected={page === "sondes"} onClick={() => setPage("sondes")} className={toolTab(page === "sondes")}>
               Sondes
             </button>
             <button type="button" role="tab" aria-selected={page === "discover"} onClick={() => setPage("discover")} className={toolTab(page === "discover")}>
               Scan réseau
-            </button>
-            <button type="button" role="tab" aria-selected={page === "switches"} onClick={() => setPage("switches")} className={toolTab(page === "switches")}>
-              Switchs
             </button>
             <button type="button" role="tab" aria-selected={page === "term"} onClick={() => setPage("term")} className={toolTab(page === "term")}>
               SSH
@@ -270,11 +267,15 @@ export function MonitorApp() {
               Scan Wi-Fi
             </button>
             <button type="button" role="tab" aria-selected={page === "signal"} onClick={() => setPage("signal")} className={toolTab(page === "signal")}>
-              Signal
+              Signal Wi-Fi
+            </button>
+            <button type="button" role="tab" aria-selected={page === "switches"} onClick={() => setPage("switches")} className={toolTab(page === "switches")}>
+              Switchs
             </button>
             <button type="button" role="tab" aria-selected={page === "disk"} onClick={() => setPage("disk")} className={toolTab(page === "disk")}>
               Scan disque
             </button>
+            <ToolsMenu />
           </div>
         </div>
         <div className="ml-auto flex flex-wrap items-center gap-2">
@@ -282,7 +283,6 @@ export function MonitorApp() {
           <span className={`size-1.5 rounded-full ${anyRunning ? "bg-signal" : "bg-muted"}`} />
           {import.meta.env.VITE_DESKTOP === "1" ? "Mesures depuis ce poste" : "Mesures depuis le serveur"}
         </p>
-          <ToolsMenu />
           <div className="flex rounded-lg border border-line p-0.5" role="group" aria-label="Thème">
             <button type="button" onClick={() => setTheme("dark")} className={segment(theme === "dark")}>
               Foncé
@@ -1078,7 +1078,7 @@ function ToolsMenu() {
         aria-expanded={open}
         aria-haspopup="menu"
         onClick={() => setOpen((current) => !current)}
-        className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-signal/40 bg-signal-dim px-3 text-sm font-semibold text-signal"
+        className="ml-1 inline-flex h-9 items-center gap-1.5 rounded-lg px-3 text-sm font-semibold text-signal"
       >
         Outils
         <svg className="size-3.5" viewBox="0 0 16 16" aria-hidden="true">
@@ -1086,7 +1086,7 @@ function ToolsMenu() {
         </svg>
       </button>
       {open ? (
-        <div className="absolute right-0 z-30 mt-1 w-64 rounded-xl border border-line bg-surface py-1 text-sm shadow-xl" role="menu">
+        <div className="absolute left-0 z-30 mt-1 w-64 rounded-xl border border-line bg-surface py-1 text-sm shadow-xl" role="menu">
           {items.map((item) => (
             <button
               key={item.id}
