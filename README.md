@@ -2,8 +2,6 @@
 
 Pingouille regroupe, sur un PC Windows, des outils pour le réseau, les équipements et le poste. Tout part de la machine qui lance le programme.
 
-L’interface est en français ou en anglais. Le choix **FR / EN** est à droite du thème, clair ou foncé. Une réponse est en bleu, une perte en rouge. Le numéro de version est à droite. Au lancement, le programme regarde s’il existe une version plus récente. **Mettre à jour** télécharge l’installateur et l’ouvre. Si GitHub ne répond pas, **Vérifier** relance le contrôle.
-
 ## Fonctions
 
 La barre se lit dans cet ordre. **Outils** reste le dernier.
@@ -108,6 +106,8 @@ Le clic droit propose le zoom, la vue entière, ouvrir, supprimer, changer de di
 
 Les trois fichiers sont sur la [page des versions](https://github.com/emmanuelbrossier/ping-tool/releases). C’est le même programme. Ce qui change, c’est le moteur qui dessine la fenêtre.
 
+Au lancement, le programme regarde s’il existe une version plus récente. **Mettre à jour** télécharge l’installateur et l’ouvre. Si GitHub ne répond pas, **Vérifier** relance le contrôle.
+
 Windows 10 et Windows 11 ont déjà ce moteur. Un Windows Server, souvent, ne l’a pas, et on n’a pas toujours le droit de l’installer.
 
 **Installateur**, `Pingouille-setup-<version>.exe`. Pour un poste où l’on peut installer un logiciel, et où le moteur de Windows est déjà là. L’assistant demande sa langue, français ou anglais, puis range le programme dans le menu Démarrer. À la fin, trois cases : raccourci sur le bureau, épingler à la barre des tâches, et lancer Pingouille. Rien à décompresser. Cette langue ne concerne que l’installation. Dans le programme, **FR / EN** choisit la langue de l’interface.
@@ -144,8 +144,6 @@ L’écran SSH reprend une idée de [TermDock](https://github.com/LabLaurent/Ter
 # English
 
 Pingouille gathers, on a Windows PC, tools for the network, the devices and the machine. Everything starts from the computer that runs the program.
-
-The interface is in French or English. The **FR / EN** choice sits to the right of the theme, light or dark. A reply is blue, a loss is red. The version number sits on the right. On startup the program checks for a newer release. **Mettre à jour** downloads the installer and opens it. If GitHub does not answer, **Vérifier** tries again.
 
 ## Functions
 
@@ -250,6 +248,8 @@ Right-click for zoom, the full view, open, delete, another disk, rescan, free sp
 ## Which file to take
 
 The three files are on the [releases page](https://github.com/emmanuelbrossier/ping-tool/releases). Same program. What changes is the engine that draws the window.
+
+On startup the program checks for a newer release. **Mettre à jour** downloads the installer and opens it. If GitHub does not answer, **Vérifier** tries again.
 
 Windows 10 and Windows 11 already have that engine. Windows Server often does not, and you cannot always install it.
 
