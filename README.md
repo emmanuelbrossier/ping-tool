@@ -12,7 +12,7 @@ Les trois fichiers sont sur la [page des versions](https://github.com/emmanuelbr
 
 Windows 10 et Windows 11 ont déjà ce moteur. Un Windows Server, souvent, ne l’a pas, et on n’a pas toujours le droit de l’installer.
 
-**Installateur**, `Pingouille-setup-<version>.exe`. Pour un poste où l’on peut installer un logiciel, et où le moteur de Windows est déjà là. L’assistant demande sa langue, français ou anglais, puis range le programme dans le menu Démarrer. Rien à décompresser. Cette langue ne concerne que l’installation : le programme lui-même reste en français.
+**Installateur**, `Pingouille-setup-<version>.exe`. Pour un poste où l’on peut installer un logiciel, et où le moteur de Windows est déjà là. L’assistant demande sa langue, français ou anglais, puis range le programme dans le menu Démarrer. À la fin, trois cases : raccourci sur le bureau, épingler à la barre des tâches, et lancer Pingouille. Rien à décompresser. Cette langue ne concerne que l’installation : le programme lui-même reste en français.
 
 **Portable**, `Pingouille-portable-<version>.exe`. Même condition sur le moteur. Un seul fichier, rien à installer, pratique sur une clé. Ne le renommez pas. C’est le mot `portable` dans le nom qui lui dit de garder ses réglages à côté de lui, dans le dossier `donnees`, créé au premier lancement. **Mettre à jour** ouvre quand même l’installateur, pas un nouvel exe portable.
 
@@ -127,7 +127,7 @@ The three files are on the [releases page](https://github.com/emmanuelbrossier/p
 
 Windows 10 and Windows 11 already have that engine. Windows Server often does not, and you cannot always install it.
 
-**Installer**, `Pingouille-setup-<version>.exe`. For a machine where software can be installed, and where the Windows engine is already present. The wizard asks for a language, French or English, then puts the program in the Start menu. Nothing to unzip. That language is only for the installer. The program itself stays in French.
+**Installer**, `Pingouille-setup-<version>.exe`. For a machine where software can be installed, and where the Windows engine is already present. The wizard asks for a language, French or English, then puts the program in the Start menu. At the end, three checkboxes: a desktop shortcut, pin to the taskbar, and launch Pingouille. Nothing to unzip. That language is only for the installer. The program itself stays in French.
 
 **Portable**, `Pingouille-portable-<version>.exe`. Same requirement for the engine. One file, nothing installed, handy on a USB stick. Do not rename it. The word `portable` in the name is what tells it to keep its settings beside it, in a `donnees` folder created on first launch. **Mettre à jour** still opens the installer, not a new portable exe.
 
