@@ -1065,14 +1065,14 @@ function ToolsMenu() {
   if (import.meta.env.VITE_DESKTOP !== "1") return null;
 
   const items = [
-    { id: "resmon", label: "Moniteur de ressources" },
-    { id: "perfmon-rel", label: "Historique de fiabilité" },
-    { id: "appwiz", label: "Programmes et fonctionnalités" },
-    { id: "ncpa", label: "Connexions réseau" },
-    { id: "lusrmgr", label: "Utilisateurs et groupes locaux" },
-    { id: "msinfo32", label: "Informations système" },
-    { id: "devmgmt", label: "Gestionnaire de périphériques" },
-    { id: "sysdm", label: "Propriétés système" },
+    { id: "resmon", label: "Moniteur de ressources", command: "resmon" },
+    { id: "perfmon-rel", label: "Historique de fiabilité", command: "perfmon /rel" },
+    { id: "appwiz", label: "Programmes et fonctionnalités", command: "appwiz.cpl" },
+    { id: "ncpa", label: "Connexions réseau", command: "ncpa.cpl" },
+    { id: "lusrmgr", label: "Utilisateurs et groupes locaux", command: "lusrmgr.msc" },
+    { id: "msinfo32", label: "Informations système", command: "msinfo32" },
+    { id: "devmgmt", label: "Gestionnaire de périphériques", command: "devmgmt.msc" },
+    { id: "sysdm", label: "Propriétés système", command: "sysdm.cpl" },
   ];
 
   return (
@@ -1090,13 +1090,13 @@ function ToolsMenu() {
         </svg>
       </button>
       {open ? (
-        <div className="absolute left-0 z-30 mt-1 w-72 rounded-xl border border-line bg-surface py-1 text-sm shadow-xl" role="menu">
+        <div className="absolute left-0 z-30 mt-1 w-[28rem] rounded-xl border border-line bg-surface py-1 text-sm shadow-xl" role="menu">
           {items.map((item) => (
             <button
               key={item.id}
               type="button"
               role="menuitem"
-              className="block w-full px-3 py-2 text-left hover:bg-bg"
+              className="flex w-full items-center gap-4 px-3 py-2 text-left hover:bg-bg"
               onClick={() => {
                 setNote(null);
                 void openTool(item.id).then(
@@ -1105,7 +1105,8 @@ function ToolsMenu() {
                 );
               }}
             >
-              {item.label}
+              <span className="min-w-0 flex-1">{item.label}</span>
+              <span className="shrink-0 font-mono text-xs text-muted">({item.command})</span>
             </button>
           ))}
           {note ? <p className="px-3 py-2 text-xs text-loss">{note}</p> : null}
