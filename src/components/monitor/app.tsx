@@ -3,6 +3,7 @@ import { Check, ChevronDown, ChevronRight, Download, Pause, Play, Plus, Radio, T
 import { PROBE_LIMIT } from "@/lib/hosts";
 import { downloadBytes, downloadText, exportNames, timelineCsv, timelineHtml, timelinePdf } from "@/lib/export-report";
 import { lossIncidents, interpret, alignBuckets, type Series } from "@/lib/correlation";
+import { I18nProvider, useI18n } from "@/lib/i18n";
 import { useMonitor, type Target } from "@/lib/monitor-store";
 import { formatMs, formatPct, summarize } from "@/lib/stats";
 import { useProbes } from "@/lib/use-probes";
@@ -16,6 +17,8 @@ import { SwitchPanel } from "./switches";
 import { TermPanel } from "./term";
 import { WifiPanel } from "./wifi";
 
+type Translate = (fr: string, en: string) => string;
+
 const INTERVALS: { label: string; value: number; hint?: string; warn?: boolean }[] = [
   { label: "50 ms", value: 50, warn: true },
   { label: "100 ms", value: 100, hint: "par défaut" },
@@ -28,6 +31,8 @@ const INTERVALS: { label: string; value: number; hint?: string; warn?: boolean }
 
 const RATE_WARNING =
   "Certains équipements limitent les réponses à cette cadence : les pertes affichées peuvent augmenter.";
+const RATE_WARNING_EN =
+  "Some devices limit replies at this rate: the losses shown may increase.";
 
 const WINDOWS = [
   { label: "1 h", value: 60 * 60 * 1000 },
@@ -44,21 +49,31 @@ const PRESETS = [
   { host: "github.com", label: "GitHub" },
 ];
 
-function methodLabel(target: Target): string {
-  if (!target.method) return "en attente";
+function methodLabel(target: Target, t: Translate): string {
+  if (!target.method) return t("en attente", "waiting");
   if (target.method === "icmp") return "ICMP";
   return target.port ? `TCP ${target.port}` : "TCP";
 }
 
-function ageCaption(target: Target): string {
+function ageCaption(target: Target, t: Translate): string {
   const last = target.samples.at(-1);
-  if (!last) return "en attente";
+  if (!last) return t("en attente", "waiting");
   const seconds = Math.max(0, (Date.now() - last.t) / 1000);
-  if (seconds < 1) return "à l’instant";
-  return `il y a ${seconds < 10 ? seconds.toFixed(1) : Math.round(seconds)} s`;
+  if (seconds < 1) return t("à l’instant", "just now");
+  const shown = seconds < 10 ? seconds.toFixed(1) : Math.round(seconds);
+  return t(`il y a ${shown} s`, `${shown} s ago`);
 }
 
 export function MonitorApp() {
+  return (
+    <I18nProvider>
+      <MonitorView />
+    </I18nProvider>
+  );
+}
+
+function MonitorView() {
+  const { t, msg, lang, setLang } = useI18n();
   const { probe, discover } = useProbes();
   const targets = useThrottledTargets();
   const selectedId = useMonitor((state) => state.selectedId);
@@ -189,11 +204,13 @@ export function MonitorApp() {
       const error = addTarget(host);
       if (!error) added += 1;
       else if (error.includes("déjà")) skipped += 1;
-      else return error;
+      else return msg(error);
     }
-    if (!added && skipped) return "Ces équipements sont déjà dans Sondes.";
-    const text = `${added} équipement${added > 1 ? "s" : ""} suivi${added > 1 ? "s" : ""} dans Sondes.`;
-    return skipped ? `${text} ${skipped} déjà présent${skipped > 1 ? "s" : ""}.` : text;
+    if (!added && skipped) return t("Ces équipements sont déjà dans Sondes.", "These devices are already in Probes.");
+    const fr = `${added} équipement${added > 1 ? "s" : ""} suivi${added > 1 ? "s" : ""} dans Sondes.`;
+    const en = `${added} device${added > 1 ? "s" : ""} watched in Probes.`;
+    if (!skipped) return t(fr, en);
+    return t(`${fr} ${skipped} déjà présent${skipped > 1 ? "s" : ""}.`, `${en} ${skipped} already there.`);
   }
 
   function setRunning(running: boolean) {
@@ -225,19 +242,19 @@ export function MonitorApp() {
     const light = document.documentElement.dataset.theme === "light";
     try {
       if (kind === "csv") {
-        await downloadText(names.csv, "text/csv;charset=utf-8", timelineCsv(series, focusMs, intervalMs));
+        await downloadText(names.csv, "text/csv;charset=utf-8", timelineCsv(series, focusMs, intervalMs, Date.now(), lang));
       } else if (kind === "pdf") {
-        await downloadBytes(names.pdf, timelinePdf(series, focusMs, intervalMs, incidents, interpret(incidents)));
+        await downloadBytes(names.pdf, timelinePdf(series, focusMs, intervalMs, incidents, interpret(incidents, lang), Date.now(), lang));
       } else {
         await downloadText(
           names.html,
           "text/html;charset=utf-8",
-          timelineHtml(series, focusMs, intervalMs, incidents, interpret(incidents), Date.now(), light),
+          timelineHtml(series, focusMs, intervalMs, incidents, interpret(incidents, lang), Date.now(), light, lang),
         );
       }
       setExportError(null);
     } catch (caught) {
-      setExportError(caught instanceof Error && caught.message ? caught.message : "Export impossible.");
+      setExportError(caught instanceof Error && caught.message ? msg(caught.message) : t("Export impossible.", "Export failed."));
     }
   }
 
@@ -253,27 +270,27 @@ export function MonitorApp() {
             </svg>
             <p className="text-sm font-semibold tracking-tight">Pingouille</p>
           </div>
-          <div className="flex items-center rounded-xl border border-line bg-surface p-1" role="tablist" aria-label="Outils">
+          <div className="flex items-center rounded-xl border border-line bg-surface p-1" role="tablist" aria-label={t("Outils", "Tools")}>
             <button type="button" role="tab" aria-selected={page === "sondes"} onClick={() => setPage("sondes")} className={toolTab(page === "sondes")}>
-              Sondes
+              {t("Sondes", "Probes")}
             </button>
             <button type="button" role="tab" aria-selected={page === "discover"} onClick={() => setPage("discover")} className={toolTab(page === "discover")}>
-              Scan réseau
+              {t("Scan réseau", "Network scan")}
             </button>
             <button type="button" role="tab" aria-selected={page === "term"} onClick={() => setPage("term")} className={toolTab(page === "term")}>
               SSH
             </button>
             <button type="button" role="tab" aria-selected={page === "wifi"} onClick={() => setPage("wifi")} className={toolTab(page === "wifi")}>
-              Scan Wi-Fi
+              {t("Scan Wi-Fi", "Wi-Fi scan")}
             </button>
             <button type="button" role="tab" aria-selected={page === "signal"} onClick={() => setPage("signal")} className={toolTab(page === "signal")}>
-              Signal Wi-Fi
+              {t("Signal Wi-Fi", "Wi-Fi signal")}
             </button>
             <button type="button" role="tab" aria-selected={page === "switches"} onClick={() => setPage("switches")} className={toolTab(page === "switches")}>
-              Switchs
+              {t("Switchs", "Switches")}
             </button>
             <button type="button" role="tab" aria-selected={page === "disk"} onClick={() => setPage("disk")} className={toolTab(page === "disk")}>
-              Scan disque
+              {t("Scan disque", "Disk scan")}
             </button>
             <ToolsMenu />
           </div>
@@ -281,14 +298,22 @@ export function MonitorApp() {
         <div className="ml-auto flex flex-wrap items-center gap-2">
           <p className="inline-flex items-center gap-2 rounded-full border border-line px-2.5 py-1 text-xs text-muted">
           <span className={`size-1.5 rounded-full ${anyRunning ? "bg-signal" : "bg-muted"}`} />
-          {import.meta.env.VITE_DESKTOP === "1" ? "Mesures depuis ce poste" : "Mesures depuis le serveur"}
+          {import.meta.env.VITE_DESKTOP === "1" ? t("Mesures depuis ce poste", "Measurements from this PC") : t("Mesures depuis le serveur", "Measurements from the server")}
         </p>
-          <div className="flex rounded-lg border border-line p-0.5" role="group" aria-label="Thème">
+          <div className="flex rounded-lg border border-line p-0.5" role="group" aria-label={t("Thème", "Theme")}>
             <button type="button" onClick={() => setTheme("dark")} className={segment(theme === "dark")}>
-              Foncé
+              {t("Foncé", "Dark")}
             </button>
             <button type="button" onClick={() => setTheme("light")} className={segment(theme === "light")}>
-              Clair
+              {t("Clair", "Light")}
+            </button>
+          </div>
+          <div className="flex rounded-lg border border-line p-0.5" role="group" aria-label={t("Langue", "Language")}>
+            <button type="button" onClick={() => setLang("fr")} className={segment(lang === "fr")}>
+              FR
+            </button>
+            <button type="button" onClick={() => setLang("en")} className={segment(lang === "en")}>
+              EN
             </button>
           </div>
           <VersionMark />
@@ -332,13 +357,13 @@ export function MonitorApp() {
           }}
         >
           <label className="sr-only" htmlFor="target">
-            Cible
+            {t("Cible", "Target")}
           </label>
           <input
             id="target"
             value={draft}
             onChange={(event) => setDraft(event.target.value)}
-            placeholder="Nom, IPv4 ou IPv6…"
+            placeholder={t("Nom, IPv4 ou IPv6…", "Name, IPv4 or IPv6…")}
             className="h-9 w-full min-w-0 rounded-lg border border-line bg-surface px-3 text-sm text-fg outline-none placeholder:text-muted focus:border-signal sm:w-56"
             autoCapitalize="none"
             autoCorrect="off"
@@ -349,20 +374,20 @@ export function MonitorApp() {
             className="inline-flex h-9 shrink-0 items-center gap-1 rounded-lg bg-signal px-3 text-sm font-medium text-bg"
           >
             <Plus className="size-4" aria-hidden="true" />
-            Ajouter
+            {t("Ajouter", "Add")}
           </button>
         </form>
         <FavoritesMenu onPick={submit} />
-        <div className="flex rounded-lg border border-line p-0.5" role="tablist" aria-label="Vue">
+        <div className="flex rounded-lg border border-line p-0.5" role="tablist" aria-label={t("Vue", "View")}>
           <button type="button" role="tab" aria-selected={view === "detail"} onClick={() => setView("detail")} className={segment(view === "detail")}>
-            Détail
+            {t("Détail", "Detail")}
           </button>
           <button type="button" role="tab" aria-selected={view === "compare"} onClick={() => setView("compare")} className={segment(view === "compare")}>
-            Comparer
+            {t("Comparer", "Compare")}
           </button>
         </div>
         <div className="flex min-w-0 flex-wrap items-center gap-1.5 lg:ml-auto">
-          <span className="px-1 text-xs text-muted">Période</span>
+          <span className="px-1 text-xs text-muted">{t("Période", "Period")}</span>
           <IntervalPicker value={intervalMs} onChange={setIntervalMs} />
           {WINDOWS.map((item) => (
             <button key={item.label} type="button" onClick={() => setFocusMs(item.value)} className={toolbarChip(focusMs === item.value)}>
@@ -376,7 +401,7 @@ export function MonitorApp() {
             }}
             className={toolbarChip(customFocus)}
           >
-            Personnalisée
+            {t("Personnalisée", "Custom")}
           </button>
           {customFocus ? (
             <label className="flex h-8 items-center gap-1 rounded-lg border border-line px-2 text-xs">
@@ -385,13 +410,13 @@ export function MonitorApp() {
                 min={1}
                 max={customUnit === "h" ? 24 : 1440}
                 value={customAmount}
-                aria-label="Durée personnalisée"
+                aria-label={t("Durée personnalisée", "Custom duration")}
                 onChange={(event) => applyCustom(Number(event.target.value), customUnit)}
                 className="w-12 bg-transparent font-mono text-fg outline-none"
               />
               <select
                 value={customUnit}
-                aria-label="Unité de durée"
+                aria-label={t("Unité de durée", "Duration unit")}
                 onChange={(event) => {
                   const unit = event.target.value === "h" ? "h" : "min";
                   setCustomUnit(unit);
@@ -438,7 +463,7 @@ export function MonitorApp() {
             className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-line px-2.5 text-xs disabled:opacity-40"
           >
             {anyRunning ? <Pause className="size-3.5" /> : <Play className="size-3.5" />}
-            {anyRunning ? "Tout suspendre" : "Tout reprendre"}
+            {anyRunning ? t("Tout suspendre", "Pause all") : t("Tout reprendre", "Resume all")}
           </button>
         </div>
       </div>
@@ -456,17 +481,17 @@ export function MonitorApp() {
         ))}
         {import.meta.env.VITE_DESKTOP === "1" ? null : (
           <a href="/telecharger" className="ml-auto text-xs text-muted underline">
-            Programme Windows
+            {t("Programme Windows", "Windows program")}
           </a>
         )}
       </div>
-      {formError ? <p className="px-4 pb-2 text-sm text-loss">{formError}</p> : null}
-      {exportError ? <p className="px-4 pb-2 text-sm text-loss">{exportError}</p> : null}
+      {formError ? <p className="px-4 pb-2 text-sm text-loss">{msg(formError)}</p> : null}
+      {exportError ? <p className="px-4 pb-2 text-sm text-loss">{msg(exportError)}</p> : null}
 
       <div className="grid min-h-0 flex-1 lg:grid-cols-[18rem_minmax(0,1fr)]">
         <aside className="flex max-h-72 flex-col overflow-hidden border-b border-line lg:max-h-none lg:border-r lg:border-b-0">
           <div className="flex shrink-0 items-center justify-between px-3 py-2">
-            <p className="text-[11px] tracking-widest text-muted">CIBLES</p>
+            <p className="text-[11px] tracking-widest text-muted">{t("CIBLES", "TARGETS")}</p>
             <label className="flex items-center gap-1 font-mono text-xs text-muted">
               {targets.length}
               <span>/</span>
@@ -475,14 +500,14 @@ export function MonitorApp() {
                 min={1}
                 max={PROBE_LIMIT}
                 value={capacity}
-                aria-label="Nombre de cibles"
+                aria-label={t("Nombre de cibles", "Number of targets")}
                 onChange={(event) => setCapacity(Number(event.target.value))}
                 className="w-10 bg-transparent text-right text-fg outline-none"
               />
             </label>
           </div>
           {targets.length > capacity ? (
-            <p className="shrink-0 px-3 pb-2 text-xs text-loss">Retirez des cibles ou augmentez le nombre.</p>
+            <p className="shrink-0 px-3 pb-2 text-xs text-loss">{t("Retirez des cibles ou augmentez le nombre.", "Remove targets or raise the limit.")}</p>
           ) : null}
           <ul className="min-h-0 flex-1 space-y-2 overflow-y-auto px-3 pb-3">
             {targets.map((target) => {
@@ -510,14 +535,14 @@ export function MonitorApp() {
                         <span className="truncate text-sm font-semibold">{target.host}</span>
                       </span>
                       <span className={`block pl-4 font-mono text-sm ${down ? "text-loss" : "text-fg"}`}>
-                        {!target.running ? "en pause" : down ? "perte" : visible?.rttMs != null ? `${formatMs(visible.rttMs)} ms` : "en attente"}
+                        {!target.running ? t("en pause", "paused") : down ? t("perte", "loss") : visible?.rttMs != null ? `${formatMs(visible.rttMs)} ms` : t("en attente", "waiting")}
                       </span>
                     </button>
                     <button
                       type="button"
                       onClick={() => toggle(target.id)}
                       className="inline-flex size-7 shrink-0 items-center justify-center rounded-lg border border-line text-muted"
-                      aria-label={target.running ? `Mettre ${target.host} en pause` : `Reprendre ${target.host}`}
+                      aria-label={target.running ? t(`Mettre ${target.host} en pause`, `Pause ${target.host}`) : t(`Reprendre ${target.host}`, `Resume ${target.host}`)}
                     >
                       {target.running ? <Pause className="size-3.5" /> : <Play className="size-3.5" />}
                     </button>
@@ -525,7 +550,7 @@ export function MonitorApp() {
                       type="button"
                       onClick={() => removeTarget(target.id)}
                       className="inline-flex size-7 shrink-0 items-center justify-center rounded-lg border border-line text-muted"
-                      aria-label={`Retirer ${target.host}`}
+                      aria-label={t(`Retirer ${target.host}`, `Remove ${target.host}`)}
                     >
                       <Trash2 className="size-3.5" />
                     </button>
@@ -550,33 +575,33 @@ export function MonitorApp() {
               <div className="grid gap-4 xl:grid-cols-[22rem_minmax(0,1fr)]">
                 <div className="rounded-xl border border-line bg-surface p-5">
                   <div className="min-w-0">
-                    <p className="text-[11px] tracking-widest text-muted">CIBLE</p>
+                    <p className="text-[11px] tracking-widest text-muted">{t("CIBLE", "TARGET")}</p>
                     <h2 className="mt-1 truncate text-2xl font-semibold">{selected.host}</h2>
                     <p className="mt-1 font-mono text-xs text-muted">
-                      {selected.ip ?? "résolution…"} · {methodLabel(selected)}
-                      {selected.running ? "" : " · en pause"}
+                      {selected.ip ?? t("résolution…", "resolving…")} · {methodLabel(selected, t)}
+                      {selected.running ? "" : t(" · en pause", " · paused")}
                     </p>
                   </div>
-                  <p className="mt-6 text-[11px] tracking-widest text-muted">LATENCE ACTUELLE</p>
+                  <p className="mt-6 text-[11px] tracking-widest text-muted">{t("LATENCE ACTUELLE", "CURRENT LATENCY")}</p>
                   <p className={`mt-1 font-mono text-6xl font-semibold tracking-tight ${summary.curLoss ? "text-loss" : ""}`}>
-                    {summary.curLoss ? "perte" : formatMs(summary.cur)}
+                    {summary.curLoss ? t("perte", "loss") : formatMs(summary.cur)}
                     {!summary.curLoss && summary.cur != null ? <span className="ml-2 text-2xl font-normal text-muted">ms</span> : null}
                   </p>
-                  <p className="mt-2 font-mono text-xs text-muted">{ageCaption(selected)}</p>
+                  <p className="mt-2 font-mono text-xs text-muted">{ageCaption(selected, t)}</p>
                   <dl className="mt-6 grid grid-cols-3 gap-x-3 gap-y-4">
-                    <Stat label="Moyenne" value={formatMs(summary.avg)} unit="ms" />
+                    <Stat label={t("Moyenne", "Average")} value={formatMs(summary.avg)} unit="ms" />
                     <Stat label="Min" value={formatMs(summary.min)} unit="ms" />
                     <Stat label="Max" value={formatMs(summary.max)} unit="ms" />
-                    <Stat label="Pertes" value={formatPct(summary.lossPct)} hot={(summary.lossPct ?? 0) > 0} />
-                    <Stat label="Gigue" value={formatMs(summary.jitter)} unit="ms" />
+                    <Stat label={t("Pertes", "Loss")} value={formatPct(summary.lossPct)} hot={(summary.lossPct ?? 0) > 0} />
+                    <Stat label={t("Gigue", "Jitter")} value={formatMs(summary.jitter)} unit="ms" />
                   </dl>
                 </div>
                 <div className="rounded-xl border border-line bg-surface p-4">
                   <div className="mb-2 flex items-center justify-between gap-3">
-                    <h3 className="text-sm font-medium">Chronologie</h3>
+                    <h3 className="text-sm font-medium">{t("Chronologie", "Timeline")}</h3>
                     <p className="flex items-center gap-3 font-mono text-xs text-muted">
-                      <span className="text-signal">réponse</span>
-                      <span className="text-loss">perte</span>
+                      <span className="text-signal">{t("réponse", "reply")}</span>
+                      <span className="text-loss">{t("perte", "loss")}</span>
                     </p>
                   </div>
                   <TimelineChart samples={selected.samples} focusMs={focusMs} />
@@ -585,11 +610,14 @@ export function MonitorApp() {
 
               <div className="rounded-xl border border-line bg-surface p-4">
                 <div className="mb-3 flex flex-wrap items-center gap-2">
-                  <p className="text-[11px] tracking-widest text-muted">CHEMIN</p>
+                  <p className="text-[11px] tracking-widest text-muted">{t("CHEMIN", "PATH")}</p>
                   <span className="font-mono text-xs text-muted">
                     {selected.pathMode === "traceroute"
-                      ? `${selected.hops.length} sauts · rafraîchi toutes les 30 s`
-                      : "destination uniquement"}
+                      ? t(
+                          `${selected.hops.length} sauts · rafraîchi toutes les 30 s`,
+                          `${selected.hops.length} hop${selected.hops.length > 1 ? "s" : ""} · refreshed every 30 s`,
+                        )
+                      : t("destination uniquement", "destination only")}
                   </span>
                   <button
                     type="button"
@@ -597,10 +625,10 @@ export function MonitorApp() {
                     disabled={retracing}
                     className="ml-auto inline-flex h-8 items-center gap-1.5 rounded-lg border border-line px-2.5 text-xs disabled:opacity-40"
                   >
-                    Retracer
+                    {t("Retracer", "Trace again")}
                   </button>
                 </div>
-                {selected.pathError ? <p className="mb-3 text-sm text-warn">{selected.pathError}</p> : null}
+                {selected.pathError ? <p className="mb-3 text-sm text-warn">{msg(selected.pathError)}</p> : null}
                 <HopCards target={selected} summaryLoss={summary.lossPct} summaryCur={summary.cur} />
               </div>
             </div>
@@ -614,6 +642,7 @@ export function MonitorApp() {
 }
 
 function FavoritesMenu({ onPick }: { onPick: (host: string) => void }) {
+  const { t, msg } = useI18n();
   const folders = useMonitor((state) => state.folders);
   const addFolder = useMonitor((state) => state.addFolder);
   const removeFolder = useMonitor((state) => state.removeFolder);
@@ -651,14 +680,14 @@ function FavoritesMenu({ onPick }: { onPick: (host: string) => void }) {
         onClick={() => setOpen((current) => !current)}
         className="inline-flex h-9 items-center gap-2 rounded-lg border border-line bg-surface px-3 text-sm"
       >
-        Favoris
+        {t("Favoris", "Favorites")}
         <ChevronDown className="size-3.5 text-muted" aria-hidden="true" />
       </button>
       {open ? (
         <div className="absolute left-0 z-30 mt-1 w-96 rounded-xl border border-line bg-surface p-3 shadow-lg">
-          <p className="text-xs text-muted">Dossiers repliables. Un clic sur une adresse l’ajoute.</p>
+          <p className="text-xs text-muted">{t("Dossiers repliables. Un clic sur une adresse l’ajoute.", "Collapsible folders. A click on an address adds it.")}</p>
           <div className="mt-2 max-h-96 space-y-2 overflow-y-auto">
-            {folders.length === 0 ? <p className="text-sm text-muted">Aucun dossier.</p> : null}
+            {folders.length === 0 ? <p className="text-sm text-muted">{t("Aucun dossier.", "No folder.")}</p> : null}
             {folders.map((folder) => {
               const draft = hostDrafts[folder.id] ?? { host: "", label: "" };
               return (
@@ -678,7 +707,7 @@ function FavoritesMenu({ onPick }: { onPick: (host: string) => void }) {
                       type="button"
                       onClick={() => removeFolder(folder.id)}
                       className="inline-flex size-7 items-center justify-center rounded-lg text-muted"
-                      aria-label={`Supprimer le dossier ${folder.name}`}
+                      aria-label={t(`Supprimer le dossier ${folder.name}`, `Delete folder ${folder.name}`)}
                     >
                       <Trash2 className="size-3.5" />
                     </button>
@@ -700,7 +729,7 @@ function FavoritesMenu({ onPick }: { onPick: (host: string) => void }) {
                               type="button"
                               onClick={() => removeFavorite(folder.id, item.host)}
                               className="px-1 text-xs text-muted"
-                              aria-label={`Retirer ${item.host} des favoris`}
+                              aria-label={t(`Retirer ${item.host} des favoris`, `Remove ${item.host} from favorites`)}
                             >
                               ×
                             </button>
@@ -721,8 +750,8 @@ function FavoritesMenu({ onPick }: { onPick: (host: string) => void }) {
                           onChange={(event) =>
                             setHostDrafts((current) => ({ ...current, [folder.id]: { ...draft, host: event.target.value } }))
                           }
-                          placeholder="IP ou hôte"
-                          aria-label={`Adresse dans ${folder.name}`}
+                          placeholder={t("IP ou hôte", "IP or host")}
+                          aria-label={t(`Adresse dans ${folder.name}`, `Address in ${folder.name}`)}
                           className="h-8 min-w-0 rounded-lg border border-line bg-bg px-2 text-xs outline-none focus:border-signal"
                         />
                         <input
@@ -730,12 +759,12 @@ function FavoritesMenu({ onPick }: { onPick: (host: string) => void }) {
                           onChange={(event) =>
                             setHostDrafts((current) => ({ ...current, [folder.id]: { ...draft, label: event.target.value } }))
                           }
-                          placeholder="Nom"
-                          aria-label={`Nom dans ${folder.name}`}
+                          placeholder={t("Nom", "Name")}
+                          aria-label={t(`Nom dans ${folder.name}`, `Name in ${folder.name}`)}
                           className="h-8 min-w-0 rounded-lg border border-line bg-bg px-2 text-xs outline-none focus:border-signal"
                         />
                         <button type="submit" className="h-8 rounded-lg border border-line px-2 text-xs">
-                          Ajouter
+                          {t("Ajouter", "Add")}
                         </button>
                       </form>
                     </>
@@ -756,24 +785,24 @@ function FavoritesMenu({ onPick }: { onPick: (host: string) => void }) {
             <input
               value={folderName}
               onChange={(event) => setFolderName(event.target.value)}
-              placeholder="Nouveau dossier, ex. Client Dupont"
-              aria-label="Nom du dossier favori"
+              placeholder={t("Nouveau dossier, ex. Client Dupont", "New folder, e.g. Client Dupont")}
+              aria-label={t("Nom du dossier favori", "Favorite folder name")}
               className="h-8 min-w-0 flex-1 rounded-lg border border-line bg-bg px-2 text-xs outline-none focus:border-signal"
             />
             <button type="submit" className="h-8 rounded-lg bg-signal px-2 text-xs font-medium text-bg">
-              Dossier
+              {t("Dossier", "Folder")}
             </button>
           </form>
-          {error ? <p className="mt-2 text-xs text-loss">{error}</p> : null}
+          {error ? <p className="mt-2 text-xs text-loss">{msg(error)}</p> : null}
         </div>
       ) : null}
     </div>
   );
 }
 
-function formatInterval(ms: number): string {
+function formatInterval(ms: number, locale: string): string {
   if (ms >= 1000 && ms % 1000 === 0) return `${ms / 1000} s`;
-  if (ms > 1000) return `${(ms / 1000).toFixed(1).replace(".", ",")} s`;
+  if (ms > 1000) return `${(ms / 1000).toLocaleString(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 })} s`;
   return `${ms} ms`;
 }
 
@@ -790,6 +819,7 @@ function parseInterval(raw: string): number | null {
 }
 
 function IntervalPicker({ value, onChange }: { value: number; onChange: (ms: number) => void }) {
+  const { t, locale } = useI18n();
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -831,13 +861,13 @@ function IntervalPicker({ value, onChange }: { value: number; onChange: (ms: num
     <div ref={root} className="relative">
       <button
         type="button"
-        aria-label="Intervalle"
+        aria-label={t("Intervalle", "Interval")}
         aria-expanded={open}
         aria-haspopup="listbox"
         onClick={() => setOpen((current) => !current)}
         className="inline-flex h-8 items-center gap-2 rounded-lg border border-line bg-surface px-2.5 text-sm"
       >
-        {formatInterval(value)}
+        {formatInterval(value, locale)}
         <ChevronDown className="size-3.5 text-muted" aria-hidden="true" />
       </button>
       {open ? (
@@ -857,8 +887,8 @@ function IntervalPicker({ value, onChange }: { value: number; onChange: (ms: num
                   {active ? <Check className="size-4 text-signal" aria-hidden="true" /> : <span className="size-4" />}
                   {item.label}
                 </span>
-                {item.hint ? <span className="pl-6 text-xs text-muted">{item.hint}</span> : null}
-                {item.warn ? <span className="pl-6 text-xs text-warn">{RATE_WARNING}</span> : null}
+                {item.hint ? <span className="pl-6 text-xs text-muted">{t("par défaut", "default")}</span> : null}
+                {item.warn ? <span className="pl-6 text-xs text-warn">{t(RATE_WARNING, RATE_WARNING_EN)}</span> : null}
               </button>
             );
           })}
@@ -869,20 +899,20 @@ function IntervalPicker({ value, onChange }: { value: number; onChange: (ms: num
               applyDraft();
             }}
           >
-            <p className="text-xs text-muted">Autre valeur (10 ms à 60 s)</p>
+            <p className="text-xs text-muted">{t("Autre valeur (10 ms à 60 s)", "Other value (10 ms to 60 s)")}</p>
             <input
               value={draft}
               onChange={(event) => {
                 setDraft(event.target.value);
                 setError(null);
               }}
-              placeholder="ex. 50 ms, 1,5 s"
-              aria-label="Intervalle personnalisé"
+              placeholder={t("ex. 50 ms, 1,5 s", "e.g. 50 ms, 1.5 s")}
+              aria-label={t("Intervalle personnalisé", "Custom interval")}
               className="mt-2 h-9 w-full rounded-lg border border-line bg-bg px-3 text-sm outline-none placeholder:text-muted focus:border-signal"
             />
-            {error ? <p className="mt-1 text-xs text-loss">{error}</p> : null}
+            {error ? <p className="mt-1 text-xs text-loss">{t("Entre 10 ms et 60 s.", "Between 10 ms and 60 s.")}</p> : null}
           </form>
-          <p className="px-3 pb-2 text-xs text-warn">Sous 100 ms : {RATE_WARNING}</p>
+          <p className="px-3 pb-2 text-xs text-warn">{t(`Sous 100 ms : ${RATE_WARNING}`, `Below 100 ms: ${RATE_WARNING_EN}`)}</p>
         </div>
       ) : null}
     </div>
@@ -931,11 +961,12 @@ function useThrottledTargets() {
 }
 
 function Empty() {
+  const { t } = useI18n();
   return (
     <div className="flex min-h-56 flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-line px-4 text-center sm:min-h-80">
       <Radio className="size-6 text-signal" aria-hidden="true" />
-      <p className="font-medium">Aucune cible sélectionnée</p>
-      <p className="max-w-sm text-sm text-muted">Ajoutez une adresse pour lancer le suivi de latence et de pertes.</p>
+      <p className="font-medium">{t("Aucune cible sélectionnée", "No target selected")}</p>
+      <p className="max-w-sm text-sm text-muted">{t("Ajoutez une adresse pour lancer le suivi de latence et de pertes.", "Add an address to start tracking latency and loss.")}</p>
     </div>
   );
 }
@@ -947,6 +978,7 @@ function toolbarChip(active: boolean): string {
 }
 
 function VersionMark() {
+  const { t, msg } = useI18n();
   const { checkUpdate, installUpdate } = useProbes();
   const [current, setCurrent] = useState(APP_VERSION);
   const [latest, setLatest] = useState<string | null>(null);
@@ -994,11 +1026,23 @@ function VersionMark() {
     }
   }
 
+  function explain(message: string): string {
+    if (message === "Vérification impossible.") return t("Vérification impossible.", "Could not check for updates.");
+    if (message === "Mise à jour impossible.") return t("Mise à jour impossible.", "Update failed.");
+    return msg(message);
+  }
+
   return (
     <div className="flex items-center gap-2">
       <p
         className="font-mono text-xs text-muted"
-        title={available && latest ? `La version ${latest} est disponible` : latest ? `Version ${current}, à jour` : "Version installée"}
+        title={
+          available && latest
+            ? t(`La version ${latest} est disponible`, `Version ${latest} is available`)
+            : latest
+              ? t(`Version ${current}, à jour`, `Version ${current}, up to date`)
+              : t("Version installée", "Installed version")
+        }
       >
         {current}
       </p>
@@ -1009,7 +1053,7 @@ function VersionMark() {
           onClick={() => void update()}
           className="inline-flex h-7 items-center rounded-lg bg-signal px-2.5 text-xs font-medium text-bg disabled:opacity-60"
         >
-          {busy ? "Téléchargement…" : `Mettre à jour ${latest}`}
+          {busy ? t("Téléchargement…", "Downloading…") : t(`Mettre à jour ${latest}`, `Update to ${latest}`)}
         </button>
       ) : checked && !latest ? (
         <button
@@ -1030,17 +1074,18 @@ function VersionMark() {
               });
           }}
           className="h-7 rounded-lg border border-line px-2 text-xs text-muted"
-          title={reason ?? "La vérification GitHub n'a pas abouti"}
+          title={reason ? explain(reason) : t("La vérification GitHub n'a pas abouti", "The GitHub check did not succeed")}
         >
-          Vérifier
+          {t("Vérifier", "Check")}
         </button>
       ) : null}
-      {note ? <p className="text-xs text-loss">{note}</p> : null}
+      {note ? <p className="text-xs text-loss">{explain(note)}</p> : null}
     </div>
   );
 }
 
 function ToolsMenu() {
+  const { t, msg } = useI18n();
   const { openTool } = useProbes();
   const [open, setOpen] = useState(false);
   const [note, setNote] = useState<string | null>(null);
@@ -1065,14 +1110,14 @@ function ToolsMenu() {
   if (import.meta.env.VITE_DESKTOP !== "1") return null;
 
   const items = [
-    { id: "resmon", label: "Moniteur de ressources", command: "resmon" },
-    { id: "perfmon-rel", label: "Historique de fiabilité", command: "perfmon /rel" },
-    { id: "appwiz", label: "Programmes et fonctionnalités", command: "appwiz.cpl" },
-    { id: "ncpa", label: "Connexions réseau", command: "ncpa.cpl" },
-    { id: "lusrmgr", label: "Utilisateurs et groupes locaux", command: "lusrmgr.msc" },
-    { id: "msinfo32", label: "Informations système", command: "msinfo32" },
-    { id: "devmgmt", label: "Gestionnaire de périphériques", command: "devmgmt.msc" },
-    { id: "sysdm", label: "Propriétés système", command: "sysdm.cpl" },
+    { id: "resmon", label: t("Moniteur de ressources", "Resource Monitor"), command: "resmon" },
+    { id: "perfmon-rel", label: t("Historique de fiabilité", "Reliability Monitor"), command: "perfmon /rel" },
+    { id: "appwiz", label: t("Programmes et fonctionnalités", "Programs and Features"), command: "appwiz.cpl" },
+    { id: "ncpa", label: t("Connexions réseau", "Network Connections"), command: "ncpa.cpl" },
+    { id: "lusrmgr", label: t("Utilisateurs et groupes locaux", "Local Users and Groups"), command: "lusrmgr.msc" },
+    { id: "msinfo32", label: t("Informations système", "System Information"), command: "msinfo32" },
+    { id: "devmgmt", label: t("Gestionnaire de périphériques", "Device Manager"), command: "devmgmt.msc" },
+    { id: "sysdm", label: t("Propriétés système", "System Properties"), command: "sysdm.cpl" },
   ];
 
   return (
@@ -1084,7 +1129,7 @@ function ToolsMenu() {
         onClick={() => setOpen((current) => !current)}
         className="ml-1 inline-flex h-9 items-center gap-1.5 rounded-lg px-3 text-sm font-semibold text-signal"
       >
-        Outils
+        {t("Outils", "Tools")}
         <svg className="size-3.5" viewBox="0 0 16 16" aria-hidden="true">
           <path d="M4 6.5 8 10.5 12 6.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
@@ -1109,7 +1154,7 @@ function ToolsMenu() {
               <span className="shrink-0 font-mono text-xs text-muted">({item.command})</span>
             </button>
           ))}
-          {note ? <p className="px-3 py-2 text-xs text-loss">{note}</p> : null}
+          {note ? <p className="px-3 py-2 text-xs text-loss">{msg(note)}</p> : null}
         </div>
       ) : null}
     </div>
@@ -1158,13 +1203,14 @@ function HopCards({
   summaryLoss: number | null;
   summaryCur: number | null;
 }) {
+  const { t } = useI18n();
   const hops = target.hops.length
     ? target.hops
     : target.ip
       ? [{ hop: 1, ip: target.ip, name: target.host, rttMs: summaryCur, loss: false }]
       : [];
   if (!hops.length) {
-    return <p className="text-sm text-muted">Cartographie en cours…</p>;
+    return <p className="text-sm text-muted">{t("Cartographie en cours…", "Mapping in progress…")}</p>;
   }
   const peak = Math.max(1, ...hops.map((hop) => hop.rttMs ?? 0), summaryCur ?? 0);
   return (
@@ -1178,15 +1224,17 @@ function HopCards({
             key={hop.hop}
             className={`flex w-44 shrink-0 flex-col rounded-xl border bg-bg p-3 ${hop.loss ? "border-loss" : "border-line"}`}
           >
-            <p className="text-[11px] tracking-widest text-muted">SAUT {hop.hop}</p>
+            <p className="text-[11px] tracking-widest text-muted">{t(`SAUT ${hop.hop}`, `HOP ${hop.hop}`)}</p>
             <p className={`mt-2 truncate font-mono text-sm ${hop.loss ? "text-loss" : ""}`}>{hop.ip}</p>
             <p className={`mt-2 text-sm ${hop.loss ? "text-loss" : "text-signal"}`}>
-              {hop.loss ? "ne répond pas" : `${formatMs(rtt)} ms`}
+              {hop.loss ? t("ne répond pas", "no reply") : `${formatMs(rtt)} ms`}
             </p>
             <div className="mt-4 h-1.5 overflow-hidden rounded-full bg-line">
               <span className={`block h-full rounded-full ${hop.loss ? "bg-loss" : "bg-signal"}`} style={{ width: hop.loss ? "100%" : `${width}%` }} />
             </div>
-            {isDest && (summaryLoss ?? 0) > 0 ? <p className="mt-2 font-mono text-[11px] text-loss">{formatPct(summaryLoss)} de pertes</p> : null}
+            {isDest && (summaryLoss ?? 0) > 0 ? (
+              <p className="mt-2 font-mono text-[11px] text-loss">{t(`${formatPct(summaryLoss)} de pertes`, `${formatPct(summaryLoss)} loss`)}</p>
+            ) : null}
           </article>
         );
       })}

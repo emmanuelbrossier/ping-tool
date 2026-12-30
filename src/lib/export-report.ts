@@ -8,6 +8,12 @@ import {
   type Series,
 } from "./correlation";
 
+type Lang = "fr" | "en";
+
+function pick(lang: Lang, fr: string, en: string): string {
+  return lang === "en" ? en : fr;
+}
+
 function stamp(time: number): string {
   const date = new Date(time);
   const pad = (value: number) => String(value).padStart(2, "0");
@@ -33,14 +39,14 @@ function bucketScope(bucket: Bucket): { scope: Scope; losers: string[] } {
   return { scope: "partielle", losers };
 }
 
-export function timelineCsv(series: Series[], focusMs: number, bucketMs: number, now = Date.now()): string {
+export function timelineCsv(series: Series[], focusMs: number, bucketMs: number, now = Date.now(), lang: Lang = "fr"): string {
   const buckets = alignBuckets(series, focusMs, bucketMs, now);
   const hosts = series.map((serie) => serie.host);
   const header = [
-    "horodatage",
-    "portee",
-    "cibles_en_perte",
-    ...hosts.flatMap((host) => [`${host} latence_ms`, `${host} perte`]),
+    pick(lang, "horodatage", "timestamp"),
+    pick(lang, "portee", "scope"),
+    pick(lang, "cibles_en_perte", "targets_in_loss"),
+    ...hosts.flatMap((host) => [`${host} ${pick(lang, "latence_ms", "latency_ms")}`, `${host} ${pick(lang, "perte", "loss")}`]),
   ];
   const lines = [header.map(csvField).join(";")];
   for (const bucket of buckets) {
@@ -51,7 +57,7 @@ export function timelineCsv(series: Series[], focusMs: number, bucketMs: number,
       return [cell.loss || cell.rttMs == null ? "" : String(cell.rttMs), cell.loss ? "PERTE" : ""];
     });
     lines.push(
-      [stamp(bucket.t), scopeLabel(info.scope), info.losers.join(" | "), ...cells].map(csvField).join(";"),
+      [stamp(bucket.t), scopeLabel(info.scope, lang), info.losers.join(" | "), ...cells].map(csvField).join(";"),
     );
   }
   return `\uFEFF${lines.join("\n")}\n`;
@@ -73,11 +79,12 @@ export function timelineHtml(
   summary: string,
   now = Date.now(),
   light = false,
+  lang: Lang = "fr",
 ): string {
   const buckets = alignBuckets(series, focusMs, bucketMs, now);
   const hosts = series.map((serie) => serie.host);
   const head = hosts
-    .map((host) => `<th>${esc(host)} ms</th><th>${esc(host)} perte</th>`)
+    .map((host) => `<th>${esc(host)} ms</th><th>${esc(host)} ${esc(pick(lang, "perte", "loss"))}</th>`)
     .join("");
   const body = buckets
     .map((bucket) => {
@@ -92,23 +99,23 @@ export function timelineHtml(
           return `<td>${latency}</td><td class="${cell.loss ? "loss" : ""}">${flag}</td>`;
         })
         .join("");
-      return `<tr class="${lossRow ? "hit" : ""}"><td>${esc(stamp(bucket.t))}</td><td>${esc(scopeLabel(info.scope))}</td><td>${esc(info.losers.join(", "))}</td>${cells}</tr>`;
+      return `<tr class="${lossRow ? "hit" : ""}"><td>${esc(stamp(bucket.t))}</td><td>${esc(scopeLabel(info.scope, lang))}</td><td>${esc(info.losers.join(", "))}</td>${cells}</tr>`;
     })
     .join("");
   const episodes = incidents.length
     ? incidents
         .map(
           (incident) =>
-            `<li><strong>${esc(scopeLabel(incident.scope))}</strong> · ${esc(stamp(incident.start))} – ${esc(stamp(incident.end))} · ${esc(incident.losers.join(", "))}${incident.healthy.length ? ` · les autres OK : ${esc(incident.healthy.join(", "))}` : ""}</li>`,
+            `<li><strong>${esc(scopeLabel(incident.scope, lang))}</strong> · ${esc(stamp(incident.start))} – ${esc(stamp(incident.end))} · ${esc(incident.losers.join(", "))}${incident.healthy.length ? ` · ${esc(pick(lang, "les autres OK", "the others OK"))} : ${esc(incident.healthy.join(", "))}` : ""}</li>`,
         )
         .join("")
-    : "<li>Aucun épisode de perte.</li>";
+    : `<li>${esc(pick(lang, "Aucun épisode de perte.", "No loss episode."))}</li>`;
 
   return `<!DOCTYPE html>
-<html lang="fr">
+<html lang="${lang}">
 <head>
 <meta charset="utf-8"/>
-<title>Pingouille — chronologie</title>
+<title>${esc(pick(lang, "Pingouille — chronologie", "Pingouille — timeline"))}</title>
 <style>
   body { font-family: IBM Plex Sans, sans-serif; background: ${light ? "#f4f7fb" : "#060b16"}; color: ${light ? "#152033" : "#e7eef8"}; margin: 24px; }
   h1 { font-size: 22px; margin-bottom: 4px; }
@@ -122,15 +129,15 @@ export function timelineHtml(
 </style>
 </head>
 <body>
-<h1>Pingouille — chronologie superposée</h1>
-<p class="muted">Cibles : ${esc(hosts.join(", ") || "aucune")} · exporté le ${esc(stamp(now))}</p>
+<h1>${esc(pick(lang, "Pingouille — chronologie superposée", "Pingouille — overlaid timeline"))}</h1>
+<p class="muted">${esc(pick(lang, "Cibles", "Targets"))} : ${esc(hosts.join(", ") || pick(lang, "aucune", "none"))} · ${esc(pick(lang, "exporté le", "exported"))} ${esc(stamp(now))}</p>
 <p>${esc(summary)}</p>
-<h2>Épisodes</h2>
+<h2>${esc(pick(lang, "Épisodes", "Episodes"))}</h2>
 <ul>${episodes}</ul>
-<h2>Historique</h2>
-<p class="muted">Les lignes en rouge sont des pertes. La colonne Portée dit si elles touchent une cible, plusieurs, ou toutes celles mesurées à cet instant.</p>
+<h2>${esc(pick(lang, "Historique", "History"))}</h2>
+<p class="muted">${esc(pick(lang, "Les lignes en rouge sont des pertes. La colonne Portée dit si elles touchent une cible, plusieurs, ou toutes celles mesurées à cet instant.", "Red rows are losses. The Scope column says whether they hit one target, several, or every target measured at that instant."))}</p>
 <table>
-<thead><tr><th>Horodatage</th><th>Portée</th><th>Cibles en perte</th>${head}</tr></thead>
+<thead><tr><th>${esc(pick(lang, "Horodatage", "Time"))}</th><th>${esc(pick(lang, "Portée", "Scope"))}</th><th>${esc(pick(lang, "Cibles en perte", "Targets in loss"))}</th>${head}</tr></thead>
 <tbody>${body}</tbody>
 </table>
 </body>
@@ -246,36 +253,45 @@ export function timelinePdf(
   incidents: Incident[],
   summary: string,
   now = Date.now(),
+  lang: Lang = "fr",
 ): Uint8Array {
   const buckets = alignBuckets(series, focusMs, bucketMs, now);
   const hosts = series.map((serie) => serie.host);
   const shown = hosts.slice(0, 8);
   const doc = new PdfDoc();
-  doc.heading("Pingouille — chronologie");
-  doc.muted(`Cibles : ${hosts.join(", ") || "aucune"} · exporté le ${stamp(now)}`);
-  for (const line of wrap(summary || "Aucune perte sur la fenêtre affichée.", PAGE_W - MARGIN * 2, 9)) {
+  doc.heading(pick(lang, "Pingouille — chronologie", "Pingouille — timeline"));
+  doc.muted(`${pick(lang, "Cibles", "Targets")} : ${hosts.join(", ") || pick(lang, "aucune", "none")} · ${pick(lang, "exporté le", "exported")} ${stamp(now)}`);
+  for (const line of wrap(summary || pick(lang, "Aucune perte sur la fenêtre affichée.", "No loss in the visible window."), PAGE_W - MARGIN * 2, 9)) {
     doc.line(line, 9, INK);
   }
   doc.gap(6);
-  doc.heading("Épisodes", 12);
-  if (!incidents.length) doc.line("Aucun épisode de perte.", 9, INK);
+  doc.heading(pick(lang, "Épisodes", "Episodes"), 12);
+  if (!incidents.length) doc.line(pick(lang, "Aucun épisode de perte.", "No loss episode."), 9, INK);
   for (const incident of incidents) {
-    const text = `${scopeLabel(incident.scope)} · ${stamp(incident.start)} – ${stamp(incident.end)} · ${incident.losers.join(", ")}${incident.healthy.length ? ` · les autres OK : ${incident.healthy.join(", ")}` : ""}`;
+    const text = `${scopeLabel(incident.scope, lang)} · ${stamp(incident.start)} – ${stamp(incident.end)} · ${incident.losers.join(", ")}${incident.healthy.length ? ` · ${pick(lang, "les autres OK", "the others OK")} : ${incident.healthy.join(", ")}` : ""}`;
     for (const line of wrap(text, PAGE_W - MARGIN * 2, 8)) doc.line(line, 8, INK);
   }
   doc.gap(6);
-  doc.heading("Déroulé", 12);
+  doc.heading(pick(lang, "Déroulé", "Sequence"), 12);
   doc.muted(
     hosts.length > shown.length
-      ? `Une période sans perte tient en une ligne. Seules les pertes sont détaillées, en rouge. ${shown.length} cibles détaillées sur ${hosts.length}. L'historique complet reste dans le CSV.`
-      : "Une période sans perte tient en une ligne. Seules les pertes sont détaillées, en rouge. L'historique complet reste dans le CSV.",
+      ? pick(
+          lang,
+          `Une période sans perte tient en une ligne. Seules les pertes sont détaillées, en rouge. ${shown.length} cibles détaillées sur ${hosts.length}. L'historique complet reste dans le CSV.`,
+          `A stretch without loss is one line. Only losses are detailed, in red. ${shown.length} targets detailed out of ${hosts.length}. The full history stays in the CSV.`,
+        )
+      : pick(
+          lang,
+          "Une période sans perte tient en une ligne. Seules les pertes sont détaillées, en rouge. L'historique complet reste dans le CSV.",
+          "A stretch without loss is one line. Only losses are detailed, in red. The full history stays in the CSV.",
+        ),
   );
   const parts = stretches(buckets);
-  if (!parts.length) doc.line("Aucune mesure sur la fenêtre.", 9, INK);
+  if (!parts.length) doc.line(pick(lang, "Aucune mesure sur la fenêtre.", "No samples in the window."), 9, INK);
   for (const part of parts) {
     if (part.kind === "ok") {
       const when = part.start === part.end ? stamp(part.start) : `${stamp(part.start)} – ${stamp(part.end)}`;
-      doc.line(`${when} · correct · ${countLabel(part.count, "mesure", "mesures")}`, 9, OK);
+      doc.line(`${when} · ${pick(lang, "correct", "clear")} · ${countLabel(part.count, pick(lang, "mesure", "sample"), pick(lang, "mesures", "samples"))}`, 9, OK);
       continue;
     }
     doc.gap(4);
@@ -283,9 +299,9 @@ export function timelinePdf(
     const last = part.buckets[part.buckets.length - 1];
     const losers = [...new Set(part.buckets.flatMap((bucket) => bucketScope(bucket).losers))];
     const when = first.t === last.t ? stamp(first.t) : `${stamp(first.t)} – ${stamp(last.t)}`;
-    doc.line(`${when} · ${countLabel(part.buckets.length, "perte", "pertes")} · ${losers.join(", ")}`, 9, LOSS);
+    doc.line(`${when} · ${countLabel(part.buckets.length, pick(lang, "perte", "loss"), pick(lang, "pertes", "losses"))} · ${losers.join(", ")}`, 9, LOSS);
     doc.table(
-      ["Horodatage", "Portée", "Cibles en perte", ...shown.flatMap((host) => [host, "Perte"])],
+      [pick(lang, "Horodatage", "Time"), pick(lang, "Portée", "Scope"), pick(lang, "Cibles en perte", "Targets in loss"), ...shown.flatMap((host) => [host, pick(lang, "Perte", "Loss")])],
       part.buckets.map((bucket) => {
         const info = bucketScope(bucket);
         const cells = shown.flatMap((host) => {
@@ -295,7 +311,7 @@ export function timelinePdf(
         });
         return {
           loss: true,
-          cells: [stamp(bucket.t), scopeLabel(info.scope), info.losers.join(", "), ...cells],
+          cells: [stamp(bucket.t), scopeLabel(info.scope, lang), info.losers.join(", "), ...cells],
         };
       }),
     );

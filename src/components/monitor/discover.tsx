@@ -4,13 +4,16 @@ import { formatMs } from "@/lib/stats";
 import type { LocalRange, ScanHost, ScanService } from "@/lib/probe-types";
 import { useMonitor } from "@/lib/monitor-store";
 import { useProbes } from "@/lib/use-probes";
+import { useI18n } from "@/lib/i18n";
 
-const ACTIONS: Record<string, string> = {
-  web: "Site",
-  secure: "Site sécurisé",
-  rdp: "Bureau à distance",
-  ssh: "SSH",
-  share: "Partage",
+type Translate = (fr: string, en: string) => string;
+
+const ACTIONS: Record<string, readonly [string, string]> = {
+  web: ["Site", "Site"],
+  secure: ["Site sécurisé", "Secure site"],
+  rdp: ["Bureau à distance", "Remote Desktop"],
+  ssh: ["SSH", "SSH"],
+  share: ["Partage", "Share"],
 };
 
 const SERVICE_TONE: Record<string, string> = {
@@ -44,6 +47,7 @@ export function DiscoverPanel({
   onOpenSsh: (ip: string, port: number) => void;
 }) {
   const { scan, openHost, localRanges } = useProbes();
+  const { t, msg, locale } = useI18n();
   const followedKey = useMonitor((state) => state.targets.map((target) => target.host).join("\n"));
   const followed = new Set(followedKey.split("\n").filter(Boolean));
   const [range, setRange] = useState("192.168.1.1-254");
@@ -127,12 +131,12 @@ export function DiscoverPanel({
     const error = onAdd(ip);
     if (!error) {
       setError(null);
-      setNotice(`${ip} est suivie dans Sondes.`);
+      setNotice(t(`${ip} est suivie dans Sondes.`, `${ip} is now watched in Probes.`));
       return;
     }
     if (error.includes("déjà")) {
       setError(null);
-      setNotice(`${ip} est déjà suivie dans Sondes.`);
+      setNotice(t(`${ip} est déjà suivie dans Sondes.`, `${ip} is already watched in Probes.`));
       return;
     }
     setError(error);
@@ -203,7 +207,7 @@ export function DiscoverPanel({
       >
         {locals.length ? (
           <div>
-            <p className="text-[11px] tracking-widest text-muted">PLAGES DE CE POSTE</p>
+            <p className="text-[11px] tracking-widest text-muted">{t("PLAGES DE CE POSTE", "RANGES ON THIS PC")}</p>
             <div className="mt-2 flex flex-wrap gap-2">
               {locals.map((item) => {
                 const active = !custom && picked.includes(item.range);
@@ -217,31 +221,31 @@ export function DiscoverPanel({
                     <span className="block max-w-64 truncate text-sm font-semibold">{item.name}</span>
                     <span className="block font-mono text-xs text-muted">{item.address}</span>
                     <span className="block font-mono text-xs">{item.range}</span>
-                    {item.preferred ? <span className="block text-xs text-signal">Sous-réseau de ce poste</span> : null}
+                    {item.preferred ? <span className="block text-xs text-signal">{t("Sous-réseau de ce poste", "This PC's subnet")}</span> : null}
                   </button>
                 );
               })}
             </div>
-            <p className="mt-2 text-xs text-muted">Rien n’est coché. Ce poste analyse seulement le réseau utilisé par la machine.</p>
+            <p className="mt-2 text-xs text-muted">{t("Rien n’est coché. Ce poste analyse seulement le réseau utilisé par la machine.", "Nothing is checked. This PC only scans the network the machine is using.")}</p>
           </div>
         ) : (
-          <p className="text-sm text-muted">Aucune plage locale détectée. Indique-la à la main.</p>
+          <p className="text-sm text-muted">{t("Aucune plage locale détectée. Indique-la à la main.", "No local range detected. Enter one manually.")}</p>
         )}
         <div className="flex flex-wrap items-center gap-2">
           {locals.some((item) => item.preferred) ? (
             <button
               type="button"
               disabled={busy}
-              title="Le sous-réseau de ce poste va être analysé."
+              title={t("Le sous-réseau de ce poste va être analysé.", "This PC's subnet will be scanned.")}
               onClick={() => void run(locals.filter((item) => item.preferred).map((item) => item.range))}
               className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-signal px-3 text-sm font-medium text-bg disabled:opacity-50"
             >
               <Router className="size-4" aria-hidden="true" />
-              Ce poste
+              {t("Ce poste", "This PC")}
             </button>
           ) : null}
           <label className="text-xs text-muted" htmlFor="range">
-            Personnalisée
+            {t("Personnalisée", "Custom")}
           </label>
           <input
             id="range"
@@ -260,17 +264,17 @@ export function DiscoverPanel({
             className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-signal px-3 text-sm font-medium text-bg disabled:opacity-50"
           >
             <Monitor className="size-4" aria-hidden="true" />
-            {busy ? "Analyse… une grande plage peut prendre une minute" : "Analyser"}
+            {busy ? t("Analyse… une grande plage peut prendre une minute", "Scanning… a large range can take a minute") : t("Analyser", "Scan")}
           </button>
           {done ? (
             <p className="font-mono text-xs text-muted">
-              {hosts.length} équipement{hosts.length > 1 ? "s" : ""} sur {scanned}
+              {hosts.length > 1 ? t(`${hosts.length} équipements sur ${scanned}`, `${hosts.length} devices out of ${scanned}`) : t(`${hosts.length} équipement sur ${scanned}`, `${hosts.length} device out of ${scanned}`)}
             </p>
           ) : null}
           {history.length ? (
             <div className="ml-auto flex items-center gap-2 rounded-xl border border-line bg-surface px-2 py-1">
               <label className="text-xs text-muted" htmlFor="scan-history">
-                Historique
+                {t("Historique", "History")}
               </label>
               <select
                 id="scan-history"
@@ -280,7 +284,7 @@ export function DiscoverPanel({
               >
                 {history.map((item) => (
                   <option key={item.id} value={item.id}>
-                    {scanCaption(item)}
+                    {scanCaption(item, locale, t)}
                   </option>
                 ))}
               </select>
@@ -289,21 +293,24 @@ export function DiscoverPanel({
                 onClick={() => activeId && forgetScan(activeId)}
                 className="h-8 rounded-lg border border-line px-2 text-xs text-muted"
               >
-                Oublier
+                {t("Oublier", "Forget")}
               </button>
             </div>
           ) : null}
         </div>
       </form>
-      {error ? <p className="text-sm text-loss">{error}</p> : null}
+      {error ? <p className="text-sm text-loss">{shownError(error, t, msg)}</p> : null}
       {done && hosts.length === 0 ? (
-        <p className="text-sm text-muted">Aucun équipement n’a répondu sur cette plage.</p>
+        <p className="text-sm text-muted">{t("Aucun équipement n’a répondu sur cette plage.", "No device answered on this range.")}</p>
       ) : null}
       {hosts.length ? (
         <div className="flex flex-col gap-3">
           <div className="flex flex-wrap items-center gap-3 rounded-xl border border-line bg-surface px-3 py-3">
             <p className="min-w-0 flex-1 text-sm text-muted">
-              Coche les équipements à surveiller. <span className="text-fg">Suivre dans Sondes</span> lance un ping continu, avec le graphique des pertes et de la latence. Le scan ne fait qu’un passage.
+              {t("Coche les équipements à surveiller.", "Check the devices to watch.")}{" "}
+              <span className="text-fg">{t("Suivre dans Sondes", "Watch in Probes")}</span>{" "}
+              {t("lance un ping continu, avec le graphique des pertes et de la latence.", "starts a continuous ping, with the loss and latency graph.")}{" "}
+              {t("Le scan ne fait qu’un passage.", "The scan makes only one pass.")}
             </p>
             <button
               type="button"
@@ -311,14 +318,14 @@ export function DiscoverPanel({
               onClick={() => setNotice(onAddMany(checked))}
               className="inline-flex h-9 shrink-0 items-center rounded-lg bg-signal px-3 text-sm font-medium text-bg disabled:opacity-40"
             >
-              Suivre dans Sondes{checked.length ? ` (${checked.length})` : ""}
+              {checked.length ? t(`Suivre dans Sondes (${checked.length})`, `Watch in Probes (${checked.length})`) : t("Suivre dans Sondes", "Watch in Probes")}
             </button>
           </div>
           {notice ? (
             <p className="flex flex-wrap items-center gap-2 text-sm">
               <span>{notice}</span>
               <button type="button" onClick={onOpenProbes} className="font-medium text-signal">
-                Voir les sondes
+                {t("Voir les sondes", "View probes")}
               </button>
             </p>
           ) : null}
@@ -329,18 +336,18 @@ export function DiscoverPanel({
                 <th className="w-10 px-3 py-2 font-normal">
                   <input
                     type="checkbox"
-                    aria-label="Tout cocher"
+                    aria-label={t("Tout cocher", "Select all")}
                     checked={checked.length === hosts.length}
                     onChange={() => setChecked(checked.length === hosts.length ? [] : hosts.map((host) => host.ip))}
                   />
                 </th>
-                <th className="px-3 py-2 font-normal">Adresse</th>
-                <th className="px-3 py-2 font-normal">Nom</th>
-                <th className="px-3 py-2 font-normal">Matériel</th>
-                <th className="px-3 py-2 font-normal">Constructeur</th>
-                <th className="px-3 py-2 font-normal">Réponse</th>
-                <th className="px-3 py-2 font-normal">Services</th>
-                <th className="px-3 py-2 font-normal">Outils</th>
+                <th className="px-3 py-2 font-normal">{t("Adresse", "Address")}</th>
+                <th className="px-3 py-2 font-normal">{t("Nom", "Name")}</th>
+                <th className="px-3 py-2 font-normal">{t("Matériel", "Hardware")}</th>
+                <th className="px-3 py-2 font-normal">{t("Constructeur", "Manufacturer")}</th>
+                <th className="px-3 py-2 font-normal">{t("Réponse", "Reply")}</th>
+                <th className="px-3 py-2 font-normal">{t("Services", "Services")}</th>
+                <th className="px-3 py-2 font-normal">{t("Outils", "Tools")}</th>
               </tr>
             </thead>
             <tbody>
@@ -351,7 +358,7 @@ export function DiscoverPanel({
                   <td className="px-3 py-2">
                     <input
                       type="checkbox"
-                      aria-label={`Suivre ${host.ip}`}
+                      aria-label={t(`Suivre ${host.ip}`, `Watch ${host.ip}`)}
                       checked={checked.includes(host.ip)}
                       onChange={() =>
                         setChecked((current) =>
@@ -371,7 +378,7 @@ export function DiscoverPanel({
                     <span className="flex flex-wrap gap-1">
                       {host.services.map((service) => (
                         <span key={service.port} className={`rounded-md border px-1.5 py-0.5 text-xs ${serviceTone(service.kind)}`}>
-                          {service.label}
+                          {serviceText(service.label, t)}
                         </span>
                       ))}
                     </span>
@@ -385,7 +392,7 @@ export function DiscoverPanel({
                         className={probeButton(watching)}
                       >
                         {watching ? <Check className="size-3" aria-hidden="true" /> : <Plus className="size-3" aria-hidden="true" />}
-                        {watching ? "Suivie" : "Sonde"}
+                        {watching ? t("Suivie", "Watched") : t("Sonde", "Probe")}
                       </button>
                       {uniqueActions(host.services).map((service) => (
                         <button
@@ -400,7 +407,7 @@ export function DiscoverPanel({
                           }}
                           className={toolButton(service.kind)}
                         >
-                          {ACTIONS[service.kind] ?? service.label}
+                          {actionLabel(service, t)}
                         </button>
                       ))}
                     </span>
@@ -425,6 +432,26 @@ function failure(caught: unknown): string {
     if (typeof message === "string" && message.trim()) return message;
   }
   return "Analyse impossible.";
+}
+
+function shownError(message: string, t: Translate, msg: (message: string) => string): string {
+  if (message === "Analyse impossible.") return t("Analyse impossible.", "Scan failed.");
+  if (message === "Choisis une plage, ou le sous-réseau de ce poste.") return t("Choisis une plage, ou le sous-réseau de ce poste.", "Choose a range, or this PC's subnet.");
+  if (message === "Impossible d’ouvrir l’outil.") return t("Impossible d’ouvrir l’outil.", "Could not open the tool.");
+  return msg(message);
+}
+
+function actionLabel(service: ScanService, t: Translate): string {
+  const action = ACTIONS[service.kind];
+  return action ? t(action[0], action[1]) : service.label;
+}
+
+function serviceText(label: string, t: Translate): string {
+  if (label === "Web sécurisé") return t("Web sécurisé", "Secure web");
+  if (label === "Bureau à distance") return t("Bureau à distance", "Remote Desktop");
+  if (label === "Partage") return t("Partage", "Share");
+  if (label === "Écran") return t("Écran", "Screen");
+  return label;
 }
 
 function uniqueActions(services: ScanService[]): ScanService[] {
@@ -479,13 +506,14 @@ function isHost(value: unknown): value is ScanHost {
   return typeof host.ip === "string" && Array.isArray(host.services);
 }
 
-function scanCaption(item: SavedScan): string {
-  const when = new Date(item.at).toLocaleString("fr-FR", {
+function scanCaption(item: SavedScan, locale: string, t: Translate): string {
+  const when = new Date(item.at).toLocaleString(locale, {
     day: "2-digit",
     month: "2-digit",
     hour: "2-digit",
     minute: "2-digit",
   });
   const count = item.hosts.length;
-  return `${when} · ${item.label} · ${count} équipement${count > 1 ? "s" : ""}`;
+  const devices = count > 1 ? t(`${count} équipements`, `${count} devices`) : t(`${count} équipement`, `${count} device`);
+  return `${when} · ${item.label} · ${devices}`;
 }

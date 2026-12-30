@@ -2,7 +2,7 @@
 
 Pingouille regroupe, sur un PC Windows, des outils pour le réseau, les équipements et le poste. Tout part de la machine qui lance le programme.
 
-L’interface est en français. Deux thèmes, clair et foncé. Une réponse est en bleu, une perte en rouge. Le numéro de version est à droite. Au lancement, le programme regarde s’il existe une version plus récente. **Mettre à jour** télécharge l’installateur et l’ouvre. Si GitHub ne répond pas, **Vérifier** relance le contrôle.
+L’interface est en français ou en anglais. Le choix **FR / EN** est à droite du thème, clair ou foncé. Une réponse est en bleu, une perte en rouge. Le numéro de version est à droite. Au lancement, le programme regarde s’il existe une version plus récente. **Mettre à jour** télécharge l’installateur et l’ouvre. Si GitHub ne répond pas, **Vérifier** relance le contrôle.
 
 ## Fonctions
 
@@ -110,7 +110,7 @@ Les trois fichiers sont sur la [page des versions](https://github.com/emmanuelbr
 
 Windows 10 et Windows 11 ont déjà ce moteur. Un Windows Server, souvent, ne l’a pas, et on n’a pas toujours le droit de l’installer.
 
-**Installateur**, `Pingouille-setup-<version>.exe`. Pour un poste où l’on peut installer un logiciel, et où le moteur de Windows est déjà là. L’assistant demande sa langue, français ou anglais, puis range le programme dans le menu Démarrer. À la fin, trois cases : raccourci sur le bureau, épingler à la barre des tâches, et lancer Pingouille. Rien à décompresser. Cette langue ne concerne que l’installation : le programme lui-même reste en français.
+**Installateur**, `Pingouille-setup-<version>.exe`. Pour un poste où l’on peut installer un logiciel, et où le moteur de Windows est déjà là. L’assistant demande sa langue, français ou anglais, puis range le programme dans le menu Démarrer. À la fin, trois cases : raccourci sur le bureau, épingler à la barre des tâches, et lancer Pingouille. Rien à décompresser. Cette langue ne concerne que l’installation. Dans le programme, **FR / EN** choisit la langue de l’interface.
 
 **Portable**, `Pingouille-portable-<version>.exe`. Même condition sur le moteur. Un seul fichier, rien à installer, pratique sur une clé. Ne le renommez pas. C’est le mot `portable` dans le nom qui lui dit de garder ses réglages à côté de lui, dans le dossier `donnees`, créé au premier lancement. **Mettre à jour** ouvre quand même l’installateur, pas un nouvel exe portable.
 
@@ -145,7 +145,7 @@ L’écran SSH reprend une idée de [TermDock](https://github.com/LabLaurent/Ter
 
 Pingouille gathers, on a Windows PC, tools for the network, the devices and the machine. Everything starts from the computer that runs the program.
 
-The interface is in French. There are two themes, light and dark. A reply is blue, a loss is red. The version number sits on the right. On startup the program checks for a newer release. **Mettre à jour** downloads the installer and opens it. If GitHub does not answer, **Vérifier** tries again.
+The interface is in French or English. The **FR / EN** choice sits to the right of the theme, light or dark. A reply is blue, a loss is red. The version number sits on the right. On startup the program checks for a newer release. **Mettre à jour** downloads the installer and opens it. If GitHub does not answer, **Vérifier** tries again.
 
 ## Functions
 
@@ -253,7 +253,7 @@ The three files are on the [releases page](https://github.com/emmanuelbrossier/p
 
 Windows 10 and Windows 11 already have that engine. Windows Server often does not, and you cannot always install it.
 
-**Installer**, `Pingouille-setup-<version>.exe`. For a machine where software can be installed, and where the Windows engine is already present. The wizard asks for a language, French or English, then puts the program in the Start menu. At the end, three checkboxes: a desktop shortcut, pin to the taskbar, and launch Pingouille. Nothing to unzip. That language is only for the installer. The program itself stays in French.
+**Installer**, `Pingouille-setup-<version>.exe`. For a machine where software can be installed, and where the Windows engine is already present. The wizard asks for a language, French or English, then puts the program in the Start menu. At the end, three checkboxes: a desktop shortcut, pin to the taskbar, and launch Pingouille. Nothing to unzip. That language is only for the installer. Inside the program, **FR / EN** chooses the interface language.
 
 **Portable**, `Pingouille-portable-<version>.exe`. Same requirement for the engine. One file, nothing installed, handy on a USB stick. Do not rename it. The word `portable` in the name is what tells it to keep its settings beside it, in a `donnees` folder created on first launch. **Mettre à jour** still opens the installer, not a new portable exe.
 

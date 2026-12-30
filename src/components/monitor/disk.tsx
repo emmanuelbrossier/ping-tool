@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { HardDrive, RefreshCw } from "lucide-react";
 import type { DiskNode, DiskProgress, DiskReport, Volume } from "@/lib/probe-types";
+import { useI18n } from "@/lib/i18n";
 import { useProbes } from "@/lib/use-probes";
 
 type Block = { node: DiskNode; x: number; y: number; w: number; h: number; depth: number };
 type Menu = { x: number; y: number; node: DiskNode };
+type Phrase = (fr: string, en: string) => string;
 
 const FILLS = [
   ["#173e73", "#1d4e86", "#1a6280", "#1e5648", "#2a4678"],
@@ -21,6 +23,7 @@ const FILLS_LIGHT = [
 ];
 
 export function DiskPanel({ active, light }: { active: boolean; light: boolean }) {
+  const { t, msg, locale } = useI18n();
   const { diskVolumes, diskScan, diskDelete, diskOpen, diskProperties } = useProbes();
   const [volumes, setVolumes] = useState<Volume[]>([]);
   const [letter, setLetter] = useState("");
@@ -110,7 +113,8 @@ export function DiskPanel({ active, light }: { active: boolean; light: boolean }
 
   async function remove(node: DiskNode) {
     if (!node.path) return;
-    const accepted = window.confirm(`Supprimer définitivement\n${node.path}\n\n${formatBytes(node.bytes)} ?`);
+    const size = formatBytes(node.bytes, locale, t);
+    const accepted = window.confirm(t(`Supprimer définitivement\n${node.path}\n\n${size} ?`, `Permanently delete\n${node.path}\n\n${size}?`));
     if (!accepted || !report) return;
     setMenu(null);
     try {
@@ -127,16 +131,16 @@ export function DiskPanel({ active, light }: { active: boolean; light: boolean }
     <section className="flex min-h-0 flex-1 flex-col gap-3 p-4" onClick={() => setMenu(null)}>
       <div className="flex flex-wrap items-end gap-3">
         <label className="flex min-w-56 flex-col gap-1 text-xs text-muted" id="disk-picker">
-          Lecteur
+          {t("Lecteur", "Drive")}
           <select
             value={letter}
             onChange={(event) => setLetter(event.target.value)}
             className="h-9 rounded-lg border border-line bg-surface px-2 text-sm text-fg"
           >
-            {volumes.length === 0 ? <option value="">Aucun lecteur</option> : null}
+            {volumes.length === 0 ? <option value="">{t("Aucun lecteur", "No drive")}</option> : null}
             {volumes.map((volume) => (
               <option key={volume.letter} value={volume.letter}>
-                {volume.letter} · {volume.label} · {formatBytes(volume.free)} libres
+                {volume.letter} · {diskLabel(volume.label, t)} · {t(`${formatBytes(volume.free, locale, t)} libres`, `${formatBytes(volume.free, locale, t)} free`)}
               </option>
             ))}
           </select>
@@ -148,19 +152,32 @@ export function DiskPanel({ active, light }: { active: boolean; light: boolean }
           className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-signal px-3 text-sm font-medium text-bg disabled:opacity-60"
         >
           <RefreshCw className={`size-3.5 ${busy ? "animate-spin" : ""}`} aria-hidden="true" />
-          {busy ? "Analyse…" : "Analyser"}
+          {busy ? t("Analyse…", "Scanning…") : t("Analyser", "Scan")}
         </button>
         {report ? (
           <p className="pb-1 text-xs text-muted">
-            {formatBytes(report.scanned)} analysés · {formatBytes(report.free)} libres · {report.files.toLocaleString("fr-FR")} fichiers
-            {report.denied ? ` · ${report.denied.toLocaleString("fr-FR")} dossiers inaccessibles` : ""}
+            {t(
+              `${formatBytes(report.scanned, locale, t)} analysés · ${formatBytes(report.free, locale, t)} libres · ${report.files.toLocaleString(locale)} fichiers`,
+              `${formatBytes(report.scanned, locale, t)} scanned · ${formatBytes(report.free, locale, t)} free · ${report.files.toLocaleString(locale)} ${report.files === 1 ? "file" : "files"}`,
+            )}
+            {report.denied
+              ? t(
+                  ` · ${report.denied.toLocaleString(locale)} dossiers inaccessibles`,
+                  ` · ${report.denied.toLocaleString(locale)} inaccessible ${report.denied === 1 ? "folder" : "folders"}`,
+                )
+              : ""}
           </p>
         ) : null}
       </div>
-      {error ? <p className="text-sm text-loss">{error}</p> : null}
+      {error ? <p className="text-sm text-loss">{diskError(error, t, msg)}</p> : null}
       {busy ? (
         <p className="truncate text-xs text-muted">
-          {progress ? `${progress.files.toLocaleString("fr-FR")} fichiers · ${progress.path}` : "Lecture du disque…"}
+          {progress
+            ? t(
+                `${progress.files.toLocaleString(locale)} fichiers · ${progress.path}`,
+                `${progress.files.toLocaleString(locale)} ${progress.files === 1 ? "file" : "files"} · ${progress.path}`,
+              )
+            : t("Lecture du disque…", "Reading the disk…")}
         </p>
       ) : null}
       {current ? (
@@ -180,7 +197,7 @@ export function DiskPanel({ active, light }: { active: boolean; light: boolean }
             <button
               key={`${block.node.kind}-${block.node.path || block.node.name}-${block.x}-${block.y}`}
               type="button"
-              title={`${block.node.name} · ${formatBytes(block.node.bytes)}`}
+              title={`${diskLabel(block.node.name, t)} · ${formatBytes(block.node.bytes, locale, t)}`}
               onClick={(event) => {
                 event.stopPropagation();
                 setSelected(block.node.path || null);
@@ -204,25 +221,30 @@ export function DiskPanel({ active, light }: { active: boolean; light: boolean }
                 borderRadius: block.depth === 0 ? 6 : 3,
               }}
             >
-              {caption(block, light)}
+              {caption(block, light, t, locale)}
             </button>
           );
         })}
         {!report && !busy ? (
           <div className="flex h-full flex-col items-center justify-center gap-2 text-muted">
             <HardDrive className="size-6 text-signal" aria-hidden="true" />
-            <p className="text-sm">Choisis un lecteur, puis analyse-le.</p>
+            <p className="text-sm">{t("Choisis un lecteur, puis analyse-le.", "Choose a drive, then scan it.")}</p>
           </div>
         ) : null}
       </div>
       {properties ? (
         <div className="rounded-xl border border-line bg-surface px-4 py-3 text-sm">
-          <p className="font-medium">{properties.name}</p>
-          <p className="mt-1 break-all font-mono text-xs text-muted">{properties.path || "Regroupement de petits éléments"}</p>
+          <p className="font-medium">{diskLabel(properties.name, t)}</p>
+          <p className="mt-1 break-all font-mono text-xs text-muted">{properties.path || t("Regroupement de petits éléments", "Group of small items")}</p>
           <p className="mt-2 text-muted">
-            {formatBytes(properties.bytes)}
-            {report ? ` · ${percent(properties.bytes, Math.max(report.total, report.scanned + report.free))}` : ""}
-            {properties.files ? ` · ${properties.files.toLocaleString("fr-FR")} fichiers` : ""}
+            {formatBytes(properties.bytes, locale, t)}
+            {report ? ` · ${percent(properties.bytes, Math.max(report.total, report.scanned + report.free), locale, t)}` : ""}
+            {properties.files
+              ? t(
+                  ` · ${properties.files.toLocaleString(locale)} fichiers`,
+                  ` · ${properties.files.toLocaleString(locale)} ${properties.files === 1 ? "file" : "files"}`,
+                )
+              : ""}
           </p>
         </div>
       ) : null}
@@ -233,13 +255,13 @@ export function DiskPanel({ active, light }: { active: boolean; light: boolean }
           onClick={(event) => event.stopPropagation()}
         >
           <MenuButton disabled={menu.node.kind !== "dir" || menu.node.children.length === 0} onClick={() => zoomIn(menu.node)}>
-            Zoom avant
+            {t("Zoom avant", "Zoom in")}
           </MenuButton>
           <MenuButton disabled={!report || zoom.length < 2} onClick={zoomOut}>
-            Zoom arrière
+            {t("Zoom arrière", "Zoom out")}
           </MenuButton>
           <MenuButton disabled={!report} onClick={zoomFull}>
-            Vue entière
+            {t("Vue entière", "Full view")}
           </MenuButton>
           <div className="my-1 border-t border-line" />
           <MenuButton
@@ -249,10 +271,10 @@ export function DiskPanel({ active, light }: { active: boolean; light: boolean }
               void diskOpen(menu.node.path).catch((caught) => setError(messageOf(caught)));
             }}
           >
-            Ouvrir
+            {t("Ouvrir", "Open")}
           </MenuButton>
           <MenuButton disabled={!menu.node.path} onClick={() => void remove(menu.node)}>
-            Supprimer
+            {t("Supprimer", "Delete")}
           </MenuButton>
           <div className="my-1 border-t border-line" />
           <MenuButton
@@ -261,10 +283,10 @@ export function DiskPanel({ active, light }: { active: boolean; light: boolean }
               setMenu(null);
             }}
           >
-            Choisir un disque
+            {t("Choisir un disque", "Choose a disk")}
           </MenuButton>
           <MenuButton disabled={busy || !letter} onClick={() => void analyze()}>
-            Réanalyser
+            {t("Réanalyser", "Scan again")}
           </MenuButton>
           <MenuButton
             onClick={() => {
@@ -272,7 +294,7 @@ export function DiskPanel({ active, light }: { active: boolean; light: boolean }
               setMenu(null);
             }}
           >
-            {showFree ? "✓ " : ""}Afficher l'espace libre
+            {`${showFree ? "✓ " : ""}${t("Afficher l'espace libre", "Show free space")}`}
           </MenuButton>
           <MenuButton
             onClick={() => {
@@ -281,7 +303,7 @@ export function DiskPanel({ active, light }: { active: boolean; light: boolean }
               if (menu.node.path) void diskProperties(menu.node.path).catch((caught) => setError(messageOf(caught)));
             }}
           >
-            Propriétés
+            {t("Propriétés", "Properties")}
           </MenuButton>
         </div>
       ) : null}
@@ -413,30 +435,32 @@ function captionHeight(block: { w: number; h: number; node: DiskNode }): number 
   return block.w > 140 && block.h > 56 ? 18 : 15;
 }
 
-function caption(block: Block, light: boolean) {
+function caption(block: Block, light: boolean, t: Phrase, locale: string) {
   const height = captionHeight(block);
   const pale = light && (block.node.kind === "free" || block.node.kind === "other");
   const ink = pale ? "text-[#152033]" : "text-white";
   const inkSoft = pale ? "text-[#152033]/70" : "text-white/80";
   const band = pale ? "rgba(255,255,255,0.78)" : light ? "rgba(8,16,32,0.34)" : "rgba(5, 10, 18, 0.62)";
+  const name = diskLabel(block.node.name, t);
+  const size = formatBytes(block.node.bytes, locale, t);
   if (height > 0) {
     return (
       <span className={`absolute inset-x-0 top-0 flex items-center gap-1 px-1.5 text-[11px] font-semibold leading-none ${ink}`} style={{ height, background: band }}>
-        <span className="truncate">{block.node.name}</span>
-        {block.w > 120 ? <span className={`shrink-0 text-[10px] font-normal ${inkSoft}`}>{formatBytes(block.node.bytes)}</span> : null}
+        <span className="truncate">{name}</span>
+        {block.w > 120 ? <span className={`shrink-0 text-[10px] font-normal ${inkSoft}`}>{size}</span> : null}
       </span>
     );
   }
   if (block.w > 72 && block.h > 34) {
     return (
       <span className={`flex h-full flex-col justify-center px-1.5 text-[11px] font-semibold leading-tight ${ink}`}>
-        <span className="truncate">{block.node.name}</span>
-        <span className={`truncate text-[10px] font-normal ${inkSoft}`}>{formatBytes(block.node.bytes)}</span>
+        <span className="truncate">{name}</span>
+        <span className={`truncate text-[10px] font-normal ${inkSoft}`}>{size}</span>
       </span>
     );
   }
   if (block.w > 40 && block.h > 16) {
-    return <span className={`block truncate px-1 pt-0.5 text-[10px] font-medium leading-tight ${ink}`}>{block.node.name}</span>;
+    return <span className={`block truncate px-1 pt-0.5 text-[10px] font-medium leading-tight ${ink}`}>{name}</span>;
   }
   return null;
 }
@@ -456,13 +480,14 @@ function nameOf(path: string): string {
   return parts[parts.length - 1] ?? path;
 }
 
-function percent(part: number, total: number): string {
-  if (total <= 0) return "0 %";
-  return `${((part / total) * 100).toLocaleString("fr-FR", { maximumFractionDigits: 1 })} %`;
+function percent(part: number, total: number, locale: string, t: Phrase): string {
+  if (total <= 0) return t("0 %", "0%");
+  const text = ((part / total) * 100).toLocaleString(locale, { maximumFractionDigits: 1 });
+  return t(`${text} %`, `${text}%`);
 }
 
-function formatBytes(value: number): string {
-  const units = ["o", "Ko", "Mo", "Go", "To"];
+function formatBytes(value: number, locale: string, t: Phrase): string {
+  const units = [t("o", "B"), t("Ko", "KB"), t("Mo", "MB"), t("Go", "GB"), t("To", "TB")];
   let size = value;
   let index = 0;
   while (size >= 1024 && index < units.length - 1) {
@@ -470,7 +495,24 @@ function formatBytes(value: number): string {
     index += 1;
   }
   const digits = index === 0 || size >= 100 ? 0 : 1;
-  return `${size.toLocaleString("fr-FR", { maximumFractionDigits: digits, minimumFractionDigits: digits })} ${units[index]}`;
+  return `${size.toLocaleString(locale, { maximumFractionDigits: digits, minimumFractionDigits: digits })} ${units[index]}`;
+}
+
+function diskLabel(name: string, t: Phrase): string {
+  if (name === "Espace libre") return t("Espace libre", "Free space");
+  if (name === "Petits fichiers") return t("Petits fichiers", "Small files");
+  if (name === "Autres") return t("Autres", "Other");
+  if (name === "Disque amovible") return t("Disque amovible", "Removable disk");
+  if (name === "Lecteur réseau") return t("Lecteur réseau", "Network drive");
+  if (name === "Disque mémoire") return t("Disque mémoire", "RAM disk");
+  if (name === "Disque local") return t("Disque local", "Local disk");
+  return name;
+}
+
+function diskError(error: string, t: Phrase, msg: (message: string) => string): string {
+  if (error === "Les lecteurs n'ont pas pu être lus.") return t("Les lecteurs n'ont pas pu être lus.", "The drives could not be read.");
+  if (error === "Action impossible.") return t("Action impossible.", "Action failed.");
+  return msg(error);
 }
 
 function messageOf(caught: unknown): string {

@@ -7,6 +7,7 @@ import { listen } from "@tauri-apps/api/event";
 import { useMonitor, type SshFavorite } from "@/lib/monitor-store";
 import type { TermFile } from "@/lib/use-probes";
 import { useProbes } from "@/lib/use-probes";
+import { useI18n, type Lang } from "@/lib/i18n";
 
 type Phase = "form" | "connecting" | "open";
 type SshTarget = { host: string; port: number; token: number };
@@ -22,6 +23,7 @@ type TermEvent = {
 
 export function TermPanel({ active, light, target }: { active: boolean; light: boolean; target?: SshTarget | null }) {
   const probes = useProbes();
+  const { t, msg, locale, lang } = useI18n();
   const [host, setHost] = useState("");
   const [port, setPort] = useState("22");
   const [user, setUser] = useState("");
@@ -47,9 +49,11 @@ export function TermPanel({ active, light, target }: { active: boolean; light: b
   const hostRef = useRef(host);
   const portRef = useRef(port);
   const lightRef = useRef(light);
+  const copy = useRef({ t, msg });
   hostRef.current = host;
   portRef.current = port;
   lightRef.current = light;
+  copy.current = { t, msg };
 
   useEffect(() => {
     if (!target || target.token === seenTarget.current) return;
@@ -150,7 +154,7 @@ export function TermPanel({ active, light, target }: { active: boolean; light: b
         setFingerprint(null);
         setFiles([]);
         term.current?.reset();
-        if (payload.kind === "failed") setError(payload.message ?? "Connexion impossible.");
+        if (payload.kind === "failed") setError(payload.message == null ? copy.current.t("Connexion impossible.", "Connection failed.") : copy.current.msg(payload.message));
       }
     }).then((stop) => {
       if (gone) stop();
@@ -170,7 +174,7 @@ export function TermPanel({ active, light, target }: { active: boolean; light: b
       setSelected(null);
       setError(null);
     } catch (caught) {
-      setError(messageOf(caught));
+      setError(messageOf(caught, copy.current.msg, copy.current.t));
     }
   }
 
@@ -192,7 +196,7 @@ export function TermPanel({ active, light, target }: { active: boolean; light: b
       pending.current = false;
       if (epoch !== presetEpoch.current) return;
       setPhase("form");
-      setError(messageOf(caught));
+      setError(messageOf(caught, msg, t));
     }
   }
 
@@ -207,25 +211,25 @@ export function TermPanel({ active, light, target }: { active: boolean; light: b
   }
 
   async function makeFolder() {
-    const name = await named("Nom du dossier", "");
+    const name = await named(t("Nom du dossier", "Folder name"), "");
     if (!name || session == null) return;
     try {
       await probes.termMkdir(session, join(directory, name));
       await load(session, directory);
     } catch (caught) {
-      setError(messageOf(caught));
+      setError(messageOf(caught, copy.current.msg, copy.current.t));
     }
   }
 
   async function renameSelected() {
     if (!selected || session == null) return;
-    const name = await named("Nouveau nom", selected.name);
+    const name = await named(t("Nouveau nom", "New name"), selected.name);
     if (!name) return;
     try {
       await probes.termRename(session, selected.path, join(directory, name));
       await load(session, directory);
     } catch (caught) {
-      setError(messageOf(caught));
+      setError(messageOf(caught, copy.current.msg, copy.current.t));
     }
   }
 
@@ -236,7 +240,7 @@ export function TermPanel({ active, light, target }: { active: boolean; light: b
       await probes.termUpload(session, directory);
       await load(session, directory);
     } catch (caught) {
-      setError(messageOf(caught));
+      setError(messageOf(caught, copy.current.msg, copy.current.t));
     }
   }
 
@@ -254,14 +258,14 @@ export function TermPanel({ active, light, target }: { active: boolean; light: b
         <div className="min-w-0 flex-1">
           <p className="text-[11px] tracking-widest text-muted">SSH</p>
           <p className="mt-1 text-sm text-muted">
-            Terminal et fichiers, dans la même fenêtre. Le mot de passe n’est pas enregistré. D’après{" "}
-            <span className="text-fg">TermDock</span> de Laurent,{" "}
+            {t("Terminal et fichiers, dans la même fenêtre. Le mot de passe n’est pas enregistré. D’après", "Terminal and files, in the same window. The password is not saved. Based on")}{" "}
+            <span className="text-fg">TermDock</span> {t("de Laurent,", "by Laurent,")}{" "}
             <span className="font-mono text-xs">github.com/LabLaurent/TermDock</span>.
           </p>
         </div>
         {phase === "open" ? (
           <button type="button" onClick={() => void disconnect()} className="h-9 rounded-lg border border-line px-3 text-sm">
-            Fermer
+            {t("Fermer", "Close")}
           </button>
         ) : null}
       </div>
@@ -278,20 +282,20 @@ export function TermPanel({ active, light, target }: { active: boolean; light: b
           >
             <div className="grid gap-3 sm:grid-cols-[1fr_6rem_1fr]">
               <label className="flex flex-col gap-1 text-xs text-muted">
-                Adresse
+                {t("Adresse", "Address")}
                 <input value={host} onChange={(event) => setHost(event.target.value)} className={input} autoCapitalize="off" autoCorrect="off" spellCheck={false} />
               </label>
               <label className="flex flex-col gap-1 text-xs text-muted">
-                Port
+                {t("Port", "Port")}
                 <input value={port} onChange={(event) => setPort(event.target.value)} className={input} inputMode="numeric" />
               </label>
               <label className="flex flex-col gap-1 text-xs text-muted">
-                Identifiant
+                {t("Identifiant", "User")}
                 <input value={user} onChange={(event) => setUser(event.target.value)} className={input} autoCapitalize="off" autoCorrect="off" spellCheck={false} />
               </label>
             </div>
             <label className="flex flex-col gap-1 text-xs text-muted">
-              Mot de passe
+              {t("Mot de passe", "Password")}
               <input type="password" value={password} onChange={(event) => setPassword(event.target.value)} className={input} />
             </label>
           </form>
@@ -305,11 +309,11 @@ export function TermPanel({ active, light, target }: { active: boolean; light: b
               }}
             />
             <button type="submit" form="ssh-connect" disabled={phase === "connecting"} className="h-9 rounded-lg bg-signal px-4 text-sm font-semibold text-bg">
-              {phase === "connecting" ? "Connexion…" : "Ouvrir"}
+              {phase === "connecting" ? t("Connexion…", "Connecting…") : t("Ouvrir", "Open")}
             </button>
           </div>
           {error ? <p className="text-sm text-loss">{error}</p> : null}
-          {import.meta.env.VITE_DESKTOP !== "1" ? <p className="text-sm text-muted">Le terminal s’ouvre depuis le programme Windows.</p> : null}
+          {import.meta.env.VITE_DESKTOP !== "1" ? <p className="text-sm text-muted">{t("Le terminal s’ouvre depuis le programme Windows.", "The terminal opens from the Windows program.")}</p> : null}
         </div>
       ) : (
         <div className="flex min-h-0 flex-1">
@@ -317,7 +321,7 @@ export function TermPanel({ active, light, target }: { active: boolean; light: b
           <div
             role="separator"
             aria-orientation="vertical"
-            aria-label="Largeur des fichiers"
+            aria-label={t("Largeur des fichiers", "File panel width")}
             tabIndex={0}
             onPointerDown={(event) => {
               const handle = event.currentTarget;
@@ -357,7 +361,7 @@ export function TermPanel({ active, light, target }: { active: boolean; light: b
                 {directory || home}
               </p>
               <button type="button" className="text-xs text-signal" onClick={() => session != null && void load(session, parentOf(directory))}>
-                Parent
+                {t("Parent", "Parent")}
               </button>
             </div>
             {sftp ? (
@@ -373,36 +377,36 @@ export function TermPanel({ active, light, target }: { active: boolean; light: b
                     className={`flex w-full items-center gap-2 px-3 py-1.5 text-left text-sm ${selected?.path === file.path ? "bg-signal-dim text-signal" : "hover:bg-surface"}`}
                   >
                     <span className="min-w-0 flex-1 truncate">{file.dir ? `${file.name}/` : file.name}</span>
-                    <span className="shrink-0 text-xs text-muted">{file.dir ? "" : formatBytes(file.size)}</span>
+                    <span className="shrink-0 text-xs text-muted">{file.dir ? "" : formatBytes(file.size, locale, lang)}</span>
                   </button>
                 ))}
               </div>
             ) : (
-              <p className="p-3 text-sm text-muted">Ce serveur ne propose pas le transfert de fichiers.</p>
+              <p className="p-3 text-sm text-muted">{t("Ce serveur ne propose pas le transfert de fichiers.", "This server does not offer file transfer.")}</p>
             )}
             {sftp && session != null ? (
               <div className="flex flex-wrap gap-1 border-t border-line p-2">
-                <Tiny onClick={() => void makeFolder()}>Dossier</Tiny>
+                <Tiny onClick={() => void makeFolder()}>{t("Dossier", "Folder")}</Tiny>
                 <button type="button" onClick={() => void uploadFile()} className="rounded-md bg-signal px-2 py-1 text-xs font-semibold text-bg">
-                  Ajouter un fichier
+                  {t("Ajouter un fichier", "Upload a file")}
                 </button>
                 <Tiny
                   disabled={!selected || selected.dir}
-                  onClick={() => selected && void probes.termDownload(session, selected.path).catch((caught) => setError(messageOf(caught)))}
+                  onClick={() => selected && void probes.termDownload(session, selected.path).catch((caught) => setError(messageOf(caught, msg, t)))}
                 >
-                  Télécharger
+                  {t("Télécharger", "Download")}
                 </Tiny>
                 <Tiny disabled={!selected} onClick={() => void renameSelected()}>
-                  Renommer
+                  {t("Renommer", "Rename")}
                 </Tiny>
                 <Tiny
                   disabled={!selected}
                   onClick={() => {
-                    if (!selected || !window.confirm(`Supprimer ${selected.name} ?`)) return;
-                    void probes.termRemove(session, selected.path, selected.dir).then(() => load(session, directory)).catch((caught) => setError(messageOf(caught)));
+                    if (!selected || !window.confirm(t(`Supprimer ${selected.name} ?`, `Delete ${selected.name}?`))) return;
+                    void probes.termRemove(session, selected.path, selected.dir).then(() => load(session, directory)).catch((caught) => setError(messageOf(caught, msg, t)));
                   }}
                 >
-                  Supprimer
+                  {t("Supprimer", "Delete")}
                 </Tiny>
               </div>
             ) : null}
@@ -413,15 +417,15 @@ export function TermPanel({ active, light, target }: { active: boolean; light: b
       {fingerprint ? (
         <div className="absolute inset-0 z-40 flex items-center justify-center bg-bg/80 p-4">
           <div className="max-w-lg rounded-xl border border-line bg-surface p-4">
-            <p className="text-sm font-semibold">Clé du serveur</p>
-            <p className="mt-2 text-sm text-muted">Première connexion vers {host}. La clé n’est enregistrée que si tu la reconnais.</p>
+            <p className="text-sm font-semibold">{t("Clé du serveur", "Server key")}</p>
+            <p className="mt-2 text-sm text-muted">{t(`Première connexion vers ${host}. La clé n’est enregistrée que si tu la reconnais.`, `First connection to ${host}. The key is saved only if you recognize it.`)}</p>
             <p className="mt-3 break-all font-mono text-xs">{fingerprint}</p>
             <div className="mt-4 flex gap-2">
               <button type="button" className="h-9 rounded-lg bg-signal px-3 text-sm font-semibold text-bg" onClick={() => trust(true)}>
-                Faire confiance
+                {t("Faire confiance", "Trust")}
               </button>
               <button type="button" className="h-9 rounded-lg border border-line px-3 text-sm" onClick={() => trust(false)}>
-                Refuser
+                {t("Refuser", "Refuse")}
               </button>
             </div>
           </div>
@@ -470,15 +474,15 @@ function join(directory: string, name: string): string {
   return `${directory.replace(/\/+$/, "")}/${name}`;
 }
 
-function formatBytes(value: number): string {
-  const units = ["o", "Ko", "Mo", "Go"];
+function formatBytes(value: number, locale: string, lang: Lang): string {
+  const units = lang === "en" ? ["B", "KB", "MB", "GB"] : ["o", "Ko", "Mo", "Go"];
   let size = value;
   let index = 0;
   while (size >= 1024 && index < units.length - 1) {
     size /= 1024;
     index += 1;
   }
-  return `${size.toLocaleString("fr-FR", { maximumFractionDigits: index === 0 ? 0 : 1 })} ${units[index]}`;
+  return `${size.toLocaleString(locale, { maximumFractionDigits: index === 0 ? 0 : 1 })} ${units[index]}`;
 }
 
 function SshFavorites({
@@ -488,6 +492,7 @@ function SshFavorites({
   current: { host: string; port: string; user: string };
   onPick: (entry: SshFavorite) => void;
 }) {
+  const { t, msg } = useI18n();
   const folders = useMonitor((state) => state.sshFolders);
   const addFolder = useMonitor((state) => state.addSshFolder);
   const removeFolder = useMonitor((state) => state.removeSshFolder);
@@ -525,14 +530,14 @@ function SshFavorites({
         onClick={() => setOpen((value) => !value)}
         className="inline-flex h-9 items-center gap-2 rounded-lg border border-line bg-surface px-3 text-sm"
       >
-        Favoris
+        {t("Favoris", "Favorites")}
         <ChevronDown className="size-3.5 text-muted" aria-hidden="true" />
       </button>
       {open ? (
         <div className="absolute left-0 z-30 mt-1 w-[28rem] max-w-[80vw] rounded-xl border border-line bg-surface p-3 shadow-lg">
-          <p className="text-xs text-muted">Dossiers repliables. Un clic remplit la connexion. Le mot de passe n’est pas gardé.</p>
+          <p className="text-xs text-muted">{t("Dossiers repliables. Un clic remplit la connexion. Le mot de passe n’est pas gardé.", "Collapsible folders. A click fills the connection. The password is not kept.")}</p>
           <div className="mt-2 max-h-96 space-y-2 overflow-y-auto">
-            {folders.length === 0 ? <p className="text-sm text-muted">Aucun dossier.</p> : null}
+            {folders.length === 0 ? <p className="text-sm text-muted">{t("Aucun dossier.", "No folders.")}</p> : null}
             {folders.map((folder) => {
               const draft = drafts[folder.id] ?? { host: "", port: "22", user: "", label: "" };
               return (
@@ -552,7 +557,7 @@ function SshFavorites({
                       type="button"
                       onClick={() => removeFolder(folder.id)}
                       className="inline-flex size-7 items-center justify-center rounded-lg text-muted"
-                      aria-label={`Supprimer le dossier ${folder.name}`}
+                      aria-label={t(`Supprimer le dossier ${folder.name}`, `Delete folder ${folder.name}`)}
                     >
                       <Trash2 className="size-3.5" />
                     </button>
@@ -572,14 +577,14 @@ function SshFavorites({
                             >
                               <span className="block truncate text-xs">{item.label || `${item.user}@${item.host}`}</span>
                               <span className="block truncate font-mono text-[11px] text-muted">
-                                {item.label ? `${item.user}@${item.host}:${item.port}` : `port ${item.port}`}
+                                {item.label ? `${item.user}@${item.host}:${item.port}` : `${t("port", "port")} ${item.port}`}
                               </span>
                             </button>
                             <button
                               type="button"
                               onClick={() => removeFavorite(folder.id, item.host, item.port, item.user)}
                               className="px-1 text-xs text-muted"
-                              aria-label={`Retirer ${item.user}@${item.host} des favoris`}
+                              aria-label={t(`Retirer ${item.user}@${item.host} des favoris`, `Remove ${item.user}@${item.host} from favorites`)}
                             >
                               ×
                             </button>
@@ -592,15 +597,15 @@ function SshFavorites({
                           if (event.key !== "Enter") return;
                           event.preventDefault();
                           const message = addFavorite(folder.id, draft.host, draft.port, draft.user, draft.label);
-                          setError(message);
+                          setError(message ? msg(message) : message);
                           if (!message) setDrafts((value) => ({ ...value, [folder.id]: { host: "", port: "22", user: "", label: "" } }));
                         }}
                       >
                         <input
                           value={draft.host}
                           onChange={(event) => setDrafts((value) => ({ ...value, [folder.id]: { ...draft, host: event.target.value } }))}
-                          placeholder="IP ou hôte"
-                          aria-label={`Adresse dans ${folder.name}`}
+                          placeholder={t("IP ou hôte", "IP or host")}
+                          aria-label={t(`Adresse dans ${folder.name}`, `Address in ${folder.name}`)}
                           className="h-8 min-w-0 rounded-lg border border-line bg-bg px-2 text-xs outline-none focus:border-signal"
                         />
                         <input
@@ -608,44 +613,44 @@ function SshFavorites({
                           onChange={(event) => setDrafts((value) => ({ ...value, [folder.id]: { ...draft, port: event.target.value } }))}
                           placeholder="22"
                           inputMode="numeric"
-                          aria-label={`Port dans ${folder.name}`}
+                          aria-label={t(`Port dans ${folder.name}`, `Port in ${folder.name}`)}
                           className="h-8 min-w-0 rounded-lg border border-line bg-bg px-2 text-xs outline-none focus:border-signal"
                         />
                         <input
                           value={draft.user}
                           onChange={(event) => setDrafts((value) => ({ ...value, [folder.id]: { ...draft, user: event.target.value } }))}
-                          placeholder="Identifiant"
-                          aria-label={`Identifiant dans ${folder.name}`}
+                          placeholder={t("Identifiant", "User")}
+                          aria-label={t(`Identifiant dans ${folder.name}`, `User in ${folder.name}`)}
                           className="h-8 min-w-0 rounded-lg border border-line bg-bg px-2 text-xs outline-none focus:border-signal"
                         />
                         <input
                           value={draft.label}
                           onChange={(event) => setDrafts((value) => ({ ...value, [folder.id]: { ...draft, label: event.target.value } }))}
-                          placeholder="Nom"
-                          aria-label={`Nom dans ${folder.name}`}
+                          placeholder={t("Nom", "Name")}
+                          aria-label={t(`Nom dans ${folder.name}`, `Name in ${folder.name}`)}
                           className="col-span-2 h-8 min-w-0 rounded-lg border border-line bg-bg px-2 text-xs outline-none focus:border-signal"
                         />
                         <button
                           type="button"
                           onClick={() => {
                             const message = addFavorite(folder.id, draft.host, draft.port, draft.user, draft.label);
-                            setError(message);
+                            setError(message ? msg(message) : message);
                             if (!message) setDrafts((value) => ({ ...value, [folder.id]: { host: "", port: "22", user: "", label: "" } }));
                           }}
                           className="h-8 rounded-lg border border-line px-2 text-xs"
                         >
-                          Ajouter
+                          {t("Ajouter", "Add")}
                         </button>
                       </div>
                       <button
                         type="button"
                         onClick={() => {
                           const message = addFavorite(folder.id, current.host, current.port, current.user, "");
-                          setError(message);
+                          setError(message ? msg(message) : message);
                         }}
                         className="mt-1 h-8 w-full rounded-lg border border-line px-2 text-xs"
                       >
-                        Retenir la connexion saisie
+                        {t("Retenir la connexion saisie", "Remember the entered connection")}
                       </button>
                     </>
                   )}
@@ -659,27 +664,27 @@ function SshFavorites({
               if (event.key !== "Enter") return;
               event.preventDefault();
               const message = addFolder(folderName);
-              setError(message);
+              setError(message ? msg(message) : message);
               if (!message) setFolderName("");
             }}
           >
             <input
               value={folderName}
               onChange={(event) => setFolderName(event.target.value)}
-              placeholder="Nouveau dossier, ex. Client Dupont"
-              aria-label="Nom du dossier favori"
+              placeholder={t("Nouveau dossier, ex. Client Dupont", "New folder, e.g. Client Dupont")}
+              aria-label={t("Nom du dossier favori", "Favorite folder name")}
               className="h-8 min-w-0 flex-1 rounded-lg border border-line bg-bg px-2 text-xs outline-none focus:border-signal"
             />
             <button
               type="button"
               onClick={() => {
                 const message = addFolder(folderName);
-                setError(message);
+                setError(message ? msg(message) : message);
                 if (!message) setFolderName("");
               }}
               className="h-8 rounded-lg bg-signal px-2 text-xs font-medium text-bg"
             >
-              Dossier
+              {t("Dossier", "Folder")}
             </button>
           </div>
           {error ? <p className="mt-2 text-xs text-loss">{error}</p> : null}
@@ -689,10 +694,10 @@ function SshFavorites({
   );
 }
 
-function messageOf(caught: unknown): string {
-  if (typeof caught === "string" && caught) return caught;
-  if (caught instanceof Error && caught.message) return caught.message;
-  return "Action impossible.";
+function messageOf(caught: unknown, msg: (message: string) => string, t: (fr: string, en: string) => string): string {
+  if (typeof caught === "string" && caught) return msg(caught);
+  if (caught instanceof Error && caught.message) return msg(caught.message);
+  return t("Action impossible.", "Action failed.");
 }
 
 function bytesOf(value: string): Uint8Array {

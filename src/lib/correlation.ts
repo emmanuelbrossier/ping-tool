@@ -132,9 +132,12 @@ export function lossIncidents(buckets: Bucket[], bucketMs: number): Incident[] {
   return incidents;
 }
 
-export function interpret(incidents: Incident[]): string {
+export function interpret(incidents: Incident[], lang: "fr" | "en" = "fr"): string {
+  const en = lang === "en";
   if (!incidents.length) {
-    return "Aucune perte sur les cibles choisies dans cette fenêtre.";
+    return en
+      ? "No loss on the chosen targets in this window."
+      : "Aucune perte sur les cibles choisies dans cette fenêtre.";
   }
   const simultaneous = incidents.filter((incident) => incident.scope === "simultanee").length;
   const isolated = incidents.filter((incident) => incident.scope === "isolee").length;
@@ -142,23 +145,35 @@ export function interpret(incidents: Incident[]): string {
   const parts: string[] = [];
   if (simultaneous) {
     parts.push(
-      `${simultaneous} épisode${simultaneous > 1 ? "s" : ""} simultané${simultaneous > 1 ? "s" : ""} : toutes les cibles mesurées perdent en même temps. Ça pointe vers un tronçon commun (box, WAN, switch amont).`,
+      en
+        ? `${simultaneous} simultaneous episode${simultaneous > 1 ? "s" : ""}: every measured target drops at the same time. That points to a shared stretch (gateway, WAN, upstream switch).`
+        : `${simultaneous} épisode${simultaneous > 1 ? "s" : ""} simultané${simultaneous > 1 ? "s" : ""} : toutes les cibles mesurées perdent en même temps. Ça pointe vers un tronçon commun (box, WAN, switch amont).`,
     );
   }
   if (isolated) {
     parts.push(
-      `${isolated} épisode${isolated > 1 ? "s" : ""} isolé${isolated > 1 ? "s" : ""} : une seule cible perd pendant que les autres répondent. Plutôt un port, un câble ou cet équipement.`,
+      en
+        ? `${isolated} isolated episode${isolated > 1 ? "s" : ""}: one target drops while the others reply. More likely a port, a cable, or that device.`
+        : `${isolated} épisode${isolated > 1 ? "s" : ""} isolé${isolated > 1 ? "s" : ""} : une seule cible perd pendant que les autres répondent. Plutôt un port, un câble ou cet équipement.`,
     );
   }
   if (partial) {
     parts.push(
-      `${partial} épisode${partial > 1 ? "s" : ""} partiel${partial > 1 ? "s" : ""} : plusieurs cibles, mais pas toutes. Le groupe touché partage peut-être un même équipement.`,
+      en
+        ? `${partial} partial episode${partial > 1 ? "s" : ""}: several targets, but not all of them. The affected group may share one device.`
+        : `${partial} épisode${partial > 1 ? "s" : ""} partiel${partial > 1 ? "s" : ""} : plusieurs cibles, mais pas toutes. Le groupe touché partage peut-être un même équipement.`,
     );
   }
   return parts.join(" ");
 }
 
-export function scopeLabel(scope: Scope): string {
+export function scopeLabel(scope: Scope, lang: "fr" | "en" = "fr"): string {
+  if (lang === "en") {
+    if (scope === "simultanee") return "Simultaneous";
+    if (scope === "isolee") return "Isolated";
+    if (scope === "partielle") return "Partial";
+    return "None";
+  }
   if (scope === "simultanee") return "Simultanée";
   if (scope === "isolee") return "Isolée";
   if (scope === "partielle") return "Partielle";

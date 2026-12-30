@@ -10,6 +10,7 @@ import {
   YAxis,
 } from "recharts";
 import { formatMs, type Sample } from "@/lib/stats";
+import { useI18n } from "@/lib/i18n";
 
 const MAX_POINTS = 400;
 
@@ -20,12 +21,13 @@ type Point = {
 };
 
 export function TimelineChart({ samples, focusMs }: { samples: Sample[]; focusMs: number }) {
+  const { t, locale } = useI18n();
   const shown = decimate(samples, focusMs);
   const peak = shown.reduce((max, sample) => Math.max(max, sample.rttMs ?? 0), 0);
   const yMax = Math.max(10, Math.ceil((peak || 1) * 1.4));
   const showBands = yMax >= 80;
   const data: Point[] = shown.map((sample) => ({
-    label: new Date(sample.t).toLocaleTimeString("fr-FR", {
+    label: new Date(sample.t).toLocaleTimeString(locale, {
       hour: "2-digit",
       minute: "2-digit",
       second: "2-digit",
@@ -37,7 +39,7 @@ export function TimelineChart({ samples, focusMs }: { samples: Sample[]; focusMs
   if (data.length < 2) {
     return (
       <div className="flex h-64 items-center justify-center text-sm text-muted">
-        En attente des premiers échantillons…
+        {t("En attente des premiers échantillons…", "Waiting for the first samples…")}
       </div>
     );
   }
@@ -83,8 +85,8 @@ export function TimelineChart({ samples, focusMs }: { samples: Sample[]; focusMs
               fontSize: 12,
             }}
             formatter={(value, name) => {
-              if (name === "lossBar") return ["Perte", "Paquet"];
-              return [`${formatMs(typeof value === "number" ? value : null)} ms`, "Latence"];
+              if (name === "lossBar") return [t("Perte", "Loss"), t("Paquet", "Packet")];
+              return [`${formatMs(typeof value === "number" ? value : null)} ms`, t("Latence", "Latency")];
             }}
             labelFormatter={(label) => String(label)}
           />

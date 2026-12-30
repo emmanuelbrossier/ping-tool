@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Pause, Play, Wifi } from "lucide-react";
 import type { LiveLink } from "@/lib/probe-types";
 import { useProbes } from "@/lib/use-probes";
+import { useI18n } from "@/lib/i18n";
 
 const WINDOW_MS = 3 * 60 * 1000;
 const RATES = [
@@ -15,6 +16,7 @@ type Sample = { at: number; quality: number; rssi: number };
 
 export function SignalPanel({ active }: { active: boolean }) {
   const { wifiLive } = useProbes();
+  const { t, msg } = useI18n();
   const [links, setLinks] = useState<LiveLink[] | null>(null);
   const [history, setHistory] = useState<Record<string, Sample[]>>({});
   const [error, setError] = useState<string | null>(null);
@@ -40,7 +42,7 @@ export function SignalPanel({ active }: { active: boolean }) {
       });
       setError(null);
     } catch (caught) {
-      setError(caught instanceof Error && caught.message ? caught.message : typeof caught === "string" ? caught : "Lecture du signal impossible.");
+      setError(caught instanceof Error && caught.message ? msg(caught.message) : typeof caught === "string" ? msg(caught) : t("Lecture du signal impossible.", "Could not read the signal."));
     } finally {
       flying.current = false;
     }
@@ -61,10 +63,10 @@ export function SignalPanel({ active }: { active: boolean }) {
         <div className="min-w-0 flex-1">
           <p className="text-[11px] tracking-widest text-muted">SIGNAL</p>
           <p className="mt-1 max-w-2xl text-sm text-muted">
-            Réseau auquel ce poste est connecté, relu à l’intervalle choisi. −50 dBm vaut 100 %, −100 dBm vaut 0 %.
+            {t("Réseau auquel ce poste est connecté, relu à l’intervalle choisi. −50 dBm vaut 100 %, −100 dBm vaut 0 %.", "The network this PC is connected to, read again at the chosen interval. −50 dBm is 100%, −100 dBm is 0%.")}
           </p>
         </div>
-        <div className="flex flex-wrap gap-1" role="group" aria-label="Intervalle">
+        <div className="flex flex-wrap gap-1" role="group" aria-label={t("Intervalle", "Interval")}>
           {RATES.map((rate) => (
             <button
               key={rate.value}
@@ -79,18 +81,18 @@ export function SignalPanel({ active }: { active: boolean }) {
         </div>
         <button type="button" onClick={() => setRunning((value) => !value)} className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-line px-3 text-sm">
           {running ? <Pause className="size-3.5" aria-hidden="true" /> : <Play className="size-3.5" aria-hidden="true" />}
-          {running ? "Pause" : "Suivre"}
+          {running ? "Pause" : t("Suivre", "Watch")}
         </button>
       </div>
       {error ? <p className="text-sm text-loss">{error}</p> : null}
-      {links && connected.length === 0 ? <p className="text-sm text-muted">Aucune connexion Wi-Fi.</p> : null}
+      {links && connected.length === 0 ? <p className="text-sm text-muted">{t("Aucune connexion Wi-Fi.", "No Wi-Fi connection.")}</p> : null}
       {connected.map((link) => (
         <LinkCard key={link.name} link={link} samples={history[link.name] ?? []} />
       ))}
       {!links && !error ? (
         <div className="flex flex-1 flex-col items-center justify-center gap-2 text-muted">
           <Wifi className="size-6 text-signal" aria-hidden="true" />
-          <p className="text-sm">Lecture du signal.</p>
+          <p className="text-sm">{t("Lecture du signal.", "Reading the signal.")}</p>
         </div>
       ) : null}
     </section>
@@ -98,8 +100,10 @@ export function SignalPanel({ active }: { active: boolean }) {
 }
 
 function LinkCard({ link, samples }: { link: LiveLink; samples: Sample[] }) {
+  const { t } = useI18n();
   const color = signalColor(link.quality);
-  const place = [link.band, link.channel ? `canal ${link.channel}` : ""].filter(Boolean).join(" · ");
+  const band = link.band === "2,4 GHz" ? t("2,4 GHz", "2.4 GHz") : link.band;
+  const place = [band, link.channel ? t(`canal ${link.channel}`, `channel ${link.channel}`) : ""].filter(Boolean).join(" · ");
   return (
     <article className="rounded-xl border border-line bg-surface p-4">
       <p className="text-xs text-muted">{link.name}</p>
@@ -120,19 +124,20 @@ function LinkCard({ link, samples }: { link: LiveLink; samples: Sample[] }) {
       <Trace samples={samples} color={color} />
       {link.rxMbps != null || link.txMbps != null ? (
         <p className="mt-3 text-sm text-muted">
-          Réception {link.rxMbps ?? "—"} Mbit/s · émission {link.txMbps ?? "—"} Mbit/s
+          {t(`Réception ${link.rxMbps ?? "—"} Mbit/s · émission ${link.txMbps ?? "—"} Mbit/s`, `Receive ${link.rxMbps ?? "—"} Mbit/s · transmit ${link.txMbps ?? "—"} Mbit/s`)}
         </p>
       ) : null}
-      <p className="mt-1 text-xs text-muted">Les trois dernières minutes. Un creux est une baisse de signal.</p>
+      <p className="mt-1 text-xs text-muted">{t("Les trois dernières minutes. Un creux est une baisse de signal.", "The last three minutes. A dip is a drop in signal.")}</p>
     </article>
   );
 }
 
 function Trace({ samples, color }: { samples: Sample[]; color: string }) {
+  const { t } = useI18n();
   const width = 640;
   const height = 120;
   if (samples.length < 2) {
-    return <p className="mt-4 text-sm text-muted">La courbe apparaît après quelques secondes.</p>;
+    return <p className="mt-4 text-sm text-muted">{t("La courbe apparaît après quelques secondes.", "The curve appears after a few seconds.")}</p>;
   }
   const end = samples[samples.length - 1]?.at ?? Date.now();
   const start = end - WINDOW_MS;
@@ -141,7 +146,7 @@ function Trace({ samples, color }: { samples: Sample[]; color: string }) {
   const points = samples.map((sample) => `${xOf(sample.at).toFixed(1)},${yOf(sample.quality).toFixed(1)}`).join(" ");
   const area = `${xOf(samples[0].at).toFixed(1)},${height} ${points} ${xOf(samples[samples.length - 1].at).toFixed(1)},${height}`;
   return (
-    <svg viewBox={`0 0 ${width} ${height}`} className="mt-4 h-32 w-full" role="img" aria-label="Signal des trois dernières minutes">
+    <svg viewBox={`0 0 ${width} ${height}`} className="mt-4 h-32 w-full" role="img" aria-label={t("Signal des trois dernières minutes", "Signal over the last three minutes")}>
       {[25, 50, 75].map((mark) => (
         <line key={mark} x1="0" x2={width} y1={height - (mark / 100) * (height - 8) - 4} y2={height - (mark / 100) * (height - 8) - 4} stroke="var(--tg-line)" strokeDasharray="3 4" />
       ))}
