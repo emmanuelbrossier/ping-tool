@@ -266,31 +266,35 @@ export function TermPanel({ active, light, target }: { active: boolean; light: b
         ) : null}
       </div>
       {phase !== "open" ? (
-        <form
-          className="mx-auto flex w-full max-w-3xl flex-col gap-3 p-4"
-          onSubmit={(event) => {
-            event.preventDefault();
-            void connect();
-          }}
-        >
-          <div className="grid gap-3 sm:grid-cols-[1fr_6rem_1fr]">
+        <div className="mx-auto flex w-full max-w-3xl flex-col gap-3 p-4">
+          <form
+            id="ssh-connect"
+            method="dialog"
+            className="flex flex-col gap-3"
+            onSubmit={(event) => {
+              event.preventDefault();
+              void connect();
+            }}
+          >
+            <div className="grid gap-3 sm:grid-cols-[1fr_6rem_1fr]">
+              <label className="flex flex-col gap-1 text-xs text-muted">
+                Adresse
+                <input value={host} onChange={(event) => setHost(event.target.value)} className={input} autoCapitalize="off" autoCorrect="off" spellCheck={false} />
+              </label>
+              <label className="flex flex-col gap-1 text-xs text-muted">
+                Port
+                <input value={port} onChange={(event) => setPort(event.target.value)} className={input} inputMode="numeric" />
+              </label>
+              <label className="flex flex-col gap-1 text-xs text-muted">
+                Identifiant
+                <input value={user} onChange={(event) => setUser(event.target.value)} className={input} autoCapitalize="off" autoCorrect="off" spellCheck={false} />
+              </label>
+            </div>
             <label className="flex flex-col gap-1 text-xs text-muted">
-              Adresse
-              <input value={host} onChange={(event) => setHost(event.target.value)} className={input} autoCapitalize="off" autoCorrect="off" spellCheck={false} />
+              Mot de passe
+              <input type="password" value={password} onChange={(event) => setPassword(event.target.value)} className={input} />
             </label>
-            <label className="flex flex-col gap-1 text-xs text-muted">
-              Port
-              <input value={port} onChange={(event) => setPort(event.target.value)} className={input} inputMode="numeric" />
-            </label>
-            <label className="flex flex-col gap-1 text-xs text-muted">
-              Identifiant
-              <input value={user} onChange={(event) => setUser(event.target.value)} className={input} autoCapitalize="off" autoCorrect="off" spellCheck={false} />
-            </label>
-          </div>
-          <label className="flex flex-col gap-1 text-xs text-muted">
-            Mot de passe
-            <input type="password" value={password} onChange={(event) => setPassword(event.target.value)} className={input} />
-          </label>
+          </form>
           <div className="flex flex-wrap items-center gap-2">
             <SshFavorites
               current={{ host, port, user }}
@@ -300,13 +304,13 @@ export function TermPanel({ active, light, target }: { active: boolean; light: b
                 setUser(entry.user);
               }}
             />
-            <button type="submit" disabled={phase === "connecting"} className="h-9 rounded-lg bg-signal px-4 text-sm font-semibold text-bg">
+            <button type="submit" form="ssh-connect" disabled={phase === "connecting"} className="h-9 rounded-lg bg-signal px-4 text-sm font-semibold text-bg">
               {phase === "connecting" ? "Connexion…" : "Ouvrir"}
             </button>
           </div>
           {error ? <p className="text-sm text-loss">{error}</p> : null}
           {import.meta.env.VITE_DESKTOP !== "1" ? <p className="text-sm text-muted">Le terminal s’ouvre depuis le programme Windows.</p> : null}
-        </form>
+        </div>
       ) : (
         <div className="flex min-h-0 flex-1">
           <div ref={screen} className="min-h-0 min-w-0 flex-1 overflow-hidden px-2 py-2" />
@@ -582,9 +586,10 @@ function SshFavorites({
                           </li>
                         ))}
                       </ul>
-                      <form
+                      <div
                         className="mt-2 grid grid-cols-[1fr_4.5rem_1fr] gap-1"
-                        onSubmit={(event) => {
+                        onKeyDown={(event) => {
+                          if (event.key !== "Enter") return;
                           event.preventDefault();
                           const message = addFavorite(folder.id, draft.host, draft.port, draft.user, draft.label);
                           setError(message);
@@ -620,10 +625,18 @@ function SshFavorites({
                           aria-label={`Nom dans ${folder.name}`}
                           className="col-span-2 h-8 min-w-0 rounded-lg border border-line bg-bg px-2 text-xs outline-none focus:border-signal"
                         />
-                        <button type="submit" className="h-8 rounded-lg border border-line px-2 text-xs">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const message = addFavorite(folder.id, draft.host, draft.port, draft.user, draft.label);
+                            setError(message);
+                            if (!message) setDrafts((value) => ({ ...value, [folder.id]: { host: "", port: "22", user: "", label: "" } }));
+                          }}
+                          className="h-8 rounded-lg border border-line px-2 text-xs"
+                        >
                           Ajouter
                         </button>
-                      </form>
+                      </div>
                       <button
                         type="button"
                         onClick={() => {
@@ -640,9 +653,10 @@ function SshFavorites({
               );
             })}
           </div>
-          <form
+          <div
             className="mt-3 flex gap-1 border-t border-line pt-3"
-            onSubmit={(event) => {
+            onKeyDown={(event) => {
+              if (event.key !== "Enter") return;
               event.preventDefault();
               const message = addFolder(folderName);
               setError(message);
@@ -656,10 +670,18 @@ function SshFavorites({
               aria-label="Nom du dossier favori"
               className="h-8 min-w-0 flex-1 rounded-lg border border-line bg-bg px-2 text-xs outline-none focus:border-signal"
             />
-            <button type="submit" className="h-8 rounded-lg bg-signal px-2 text-xs font-medium text-bg">
+            <button
+              type="button"
+              onClick={() => {
+                const message = addFolder(folderName);
+                setError(message);
+                if (!message) setFolderName("");
+              }}
+              className="h-8 rounded-lg bg-signal px-2 text-xs font-medium text-bg"
+            >
               Dossier
             </button>
-          </form>
+          </div>
           {error ? <p className="mt-2 text-xs text-loss">{error}</p> : null}
         </div>
       ) : null}
