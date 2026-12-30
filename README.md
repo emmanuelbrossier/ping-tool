@@ -26,6 +26,9 @@ Pingouille regroupe, sur un PC Windows, des outils pour le réseau, les équipem
 - Gestionnaire de périphériques (`devmgmt.msc`)
 - Propriétés système (`sysdm.cpl`)
 
+<img width="1211" height="368" alt="image" src="https://github.com/user-attachments/assets/3c35d371-6c85-4171-a9f3-230ce2b4768c" />
+
+
 ## Sondes
 
 Les sondes suivent la latence et les pertes dans le temps, vers plusieurs adresses à la fois. On voit si un lien décroche, et si plusieurs cibles tombent ensemble ou une seule.
