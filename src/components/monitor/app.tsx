@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Check, ChevronDown, ChevronRight, Download, Pause, Play, Plus, Radio, Trash2 } from "lucide-react";
+import { Check, ChevronDown, ChevronRight, Download, Info, Pause, Play, Plus, Radio, Trash2 } from "lucide-react";
 import { PROBE_LIMIT } from "@/lib/hosts";
 import { downloadBytes, downloadText, exportNames, timelineCsv, timelineHtml, timelinePdf } from "@/lib/export-report";
 import { lossIncidents, interpret, alignBuckets, type Series } from "@/lib/correlation";
@@ -987,6 +987,9 @@ function VersionMark() {
   const [busy, setBusy] = useState(false);
   const [reason, setReason] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
+  const [about, setAbout] = useState(false);
+  const [pageNote, setPageNote] = useState<string | null>(null);
+  const aboutRoot = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     let alive = true;
@@ -1008,6 +1011,41 @@ function VersionMark() {
       alive = false;
     };
   }, [checkUpdate]);
+
+  useEffect(() => {
+    if (!about) return;
+    function onPointer(event: PointerEvent) {
+      if (!aboutRoot.current?.contains(event.target as Node)) setAbout(false);
+    }
+    function onKey(event: KeyboardEvent) {
+      if (event.key === "Escape") setAbout(false);
+    }
+    window.addEventListener("pointerdown", onPointer);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("pointerdown", onPointer);
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [about]);
+
+  async function openPage(page: "readme" | "license") {
+    setPageNote(null);
+    try {
+      if (import.meta.env.VITE_DESKTOP === "1") {
+        const { invoke } = await import("@tauri-apps/api/core");
+        await invoke("open_page", { page });
+        return;
+      }
+      const url =
+        page === "license"
+          ? "https://github.com/emmanuelbrossier/ping-tool/blob/main/LICENSE"
+          : "https://github.com/emmanuelbrossier/ping-tool";
+      window.open(url, "_blank", "noopener");
+    } catch (caught) {
+      const message = caught instanceof Error && caught.message ? caught.message : "Impossible d'ouvrir la page.";
+      setPageNote(message);
+    }
+  }
 
   async function update() {
     setBusy(true);
@@ -1034,18 +1072,57 @@ function VersionMark() {
 
   return (
     <div className="flex items-center gap-2">
-      <p
-        className="font-mono text-xs text-muted"
-        title={
-          available && latest
-            ? t(`La version ${latest} est disponible`, `Version ${latest} is available`)
-            : latest
-              ? t(`Version ${current}, à jour`, `Version ${current}, up to date`)
-              : t("Version installée", "Installed version")
-        }
-      >
-        {current}
-      </p>
+      <div ref={aboutRoot} className="relative">
+        <div className="flex items-center gap-1">
+          <p
+            className="font-mono text-xs text-muted"
+            title={
+              available && latest
+                ? t(`La version ${latest} est disponible`, `Version ${latest} is available`)
+                : latest
+                  ? t(`Version ${current}, à jour`, `Version ${current}, up to date`)
+                  : t("Version installée", "Installed version")
+            }
+          >
+            {current}
+          </p>
+          <button
+            type="button"
+            aria-expanded={about}
+            aria-haspopup="dialog"
+            aria-label={t("À propos", "About")}
+            title={t("À propos", "About")}
+            onClick={() => setAbout((open) => !open)}
+            className="inline-flex size-7 items-center justify-center rounded-lg border border-line text-muted hover:text-fg"
+          >
+            <Info className="size-3.5" aria-hidden="true" />
+          </button>
+        </div>
+        {about ? (
+          <div className="absolute right-0 z-40 mt-2 w-72 rounded-xl border border-line bg-surface p-3 text-sm shadow-xl" role="dialog" aria-label={t("À propos", "About")}>
+            <p className="font-semibold">Pingouille</p>
+            <p className="mt-2 text-muted">
+              {t("Version", "Version")} <span className="font-mono text-fg">{current}</span>
+            </p>
+            <p className="text-muted">
+              {t("Auteur", "Author")} <span className="text-fg">Emmanuel Brossier</span>
+            </p>
+            <button type="button" onClick={() => void openPage("readme")} className="mt-2 block text-left text-signal hover:underline">
+              {t("Lire le README", "Read the README")}
+            </button>
+            <p className="mt-3 text-xs leading-5 text-muted">
+              {t(
+                "Licence MIT et Commons Clause. On peut copier, modifier et utiliser Pingouille, y compris au travail. On ne peut pas le vendre. Un fork cite Emmanuel Brossier.",
+                "MIT license and the Commons Clause. Pingouille can be copied, changed and used, including at work. It cannot be sold. A fork credits Emmanuel Brossier.",
+              )}
+            </p>
+            <button type="button" onClick={() => void openPage("license")} className="mt-1 block text-left text-xs text-signal hover:underline">
+              {t("Texte de la licence", "Licence text")}
+            </button>
+            {pageNote ? <p className="mt-2 text-xs text-loss">{msg(pageNote)}</p> : null}
+          </div>
+        ) : null}
+      </div>
       {available && latest ? (
         <button
           type="button"

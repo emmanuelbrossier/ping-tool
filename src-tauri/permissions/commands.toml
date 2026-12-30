@@ -24,6 +24,11 @@ description = "Ouvre un outil Windows déjà prévu."
 commands.allow = ["open_tool"]
 
 [[permission]]
+identifier = "allow-open-page"
+description = "Ouvre le README ou la licence dans le navigateur."
+commands.allow = ["open_page"]
+
+[[permission]]
 identifier = "allow-local-ranges"
 description = "Lit les plages du poste."
 commands.allow = ["local_ranges"]

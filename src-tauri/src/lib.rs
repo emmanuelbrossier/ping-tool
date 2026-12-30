@@ -198,6 +198,28 @@ fn open_tool(id: String) -> Result<(), String> {
     pingouille_probe::open_system_tool(&id)
 }
 
+#[tauri::command]
+fn open_page(page: String) -> Result<(), String> {
+    let url = match page.as_str() {
+        "readme" => "https://github.com/emmanuelbrossier/ping-tool",
+        "license" => "https://github.com/emmanuelbrossier/ping-tool/blob/main/LICENSE",
+        _ => return Err("Page inconnue.".into()),
+    };
+    #[cfg(windows)]
+    {
+        std::process::Command::new("cmd")
+            .args(["/C", "start", "", url])
+            .spawn()
+            .map_err(|_| "Impossible d'ouvrir la page.".to_string())?;
+        return Ok(());
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = url;
+        Err("Cette page s'ouvre depuis le programme Windows.".into())
+    }
+}
+
 fn open_rdp(ip: &str) -> Result<(), String> {
     let path = std::env::temp_dir().join(format!("pingouille-{ip}.rdp"));
     let body = format!("full address:s:{ip}\r\nprompt for credentials:i:1\r\n");
@@ -380,6 +402,7 @@ pub fn run() {
             disk_properties,
             open_host,
             open_tool,
+            open_page,
             local_ranges,
             save_export,
             check_update,
