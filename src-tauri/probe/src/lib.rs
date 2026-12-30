@@ -18,6 +18,10 @@ pub fn tool_target(id: &str) -> Option<(&'static str, &'static str)> {
         "perfmon-rel" => Some(("perfmon.exe", "/rel")),
         "appwiz" => Some(("control.exe", "/name Microsoft.ProgramsAndFeatures")),
         "ncpa" => Some(("control.exe", "netconnections")),
+        "lusrmgr" => Some(("mmc.exe", "lusrmgr.msc")),
+        "msinfo32" => Some(("msinfo32.exe", "")),
+        "devmgmt" => Some(("mmc.exe", "devmgmt.msc")),
+        "sysdm" => Some(("control.exe", "sysdm.cpl")),
         _ => None,
     }
 }
@@ -575,6 +579,10 @@ mod tests {
         assert_eq!(tool_target("resmon"), Some(("resmon.exe", "")));
         assert_eq!(tool_target("appwiz"), Some(("control.exe", "/name Microsoft.ProgramsAndFeatures")));
         assert_eq!(tool_target("ncpa"), Some(("control.exe", "netconnections")));
+        assert_eq!(tool_target("lusrmgr"), Some(("mmc.exe", "lusrmgr.msc")));
+        assert_eq!(tool_target("msinfo32"), Some(("msinfo32.exe", "")));
+        assert_eq!(tool_target("devmgmt"), Some(("mmc.exe", "devmgmt.msc")));
+        assert_eq!(tool_target("sysdm"), Some(("control.exe", "sysdm.cpl")));
         assert!(tool_target("cmd").is_none());
     }
 

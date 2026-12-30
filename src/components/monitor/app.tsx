@@ -1069,6 +1069,10 @@ function ToolsMenu() {
     { id: "perfmon-rel", label: "Historique de fiabilité" },
     { id: "appwiz", label: "Programmes et fonctionnalités" },
     { id: "ncpa", label: "Connexions réseau" },
+    { id: "lusrmgr", label: "Utilisateurs et groupes locaux" },
+    { id: "msinfo32", label: "Informations système" },
+    { id: "devmgmt", label: "Gestionnaire de périphériques" },
+    { id: "sysdm", label: "Propriétés système" },
   ];
 
   return (
@@ -1086,7 +1090,7 @@ function ToolsMenu() {
         </svg>
       </button>
       {open ? (
-        <div className="absolute left-0 z-30 mt-1 w-64 rounded-xl border border-line bg-surface py-1 text-sm shadow-xl" role="menu">
+        <div className="absolute left-0 z-30 mt-1 w-72 rounded-xl border border-line bg-surface py-1 text-sm shadow-xl" role="menu">
           {items.map((item) => (
             <button
               key={item.id}
