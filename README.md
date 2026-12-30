@@ -4,8 +4,6 @@ Pingouille regroupe, sur un PC Windows, des outils pour le réseau, les équipem
 
 ## Fonctions
 
-La barre se lit dans cet ordre. **Outils** reste le dernier.
-
 - **Sondes.** Latence et pertes vers plusieurs adresses, dans le temps.
 - **Scan réseau.** Un passage sur une plage du poste. Une ligne peut partir en sonde, en SSH ou en bureau à distance.
 - **SSH.** Terminal et fichiers d’une machine. Les favoris gardent l’adresse, le port et l’identifiant.
@@ -13,7 +11,7 @@ La barre se lit dans cet ordre. **Outils** reste le dernier.
 - **Signal Wi-Fi.** La courbe du réseau connecté, sans rescanner les voisins.
 - **Switchs.** Lecture des ports. Rien n’est modifié sur l’équipement.
 - **Scan disque.** Où part l’espace d’un lecteur.
-- **Outils.** Ouvre une fenêtre de Windows. Pingouille ne la redessine pas.
+- **Outils.** Ouvre une fenêtre de Windows.
 
 ## Outils
 
@@ -147,8 +145,6 @@ Pingouille gathers, on a Windows PC, tools for the network, the devices and the 
 
 ## Functions
 
-The bar reads in this order. **Outils** stays last.
-
 - **Sondes.** Latency and loss toward several addresses, over time.
 - **Scan réseau.** One pass over a range on this PC. A row can go to the probes, to SSH, or to Remote Desktop.
 - **SSH.** A terminal and the files of a machine. Favorites keep the address, the port and the user.
@@ -156,7 +152,7 @@ The bar reads in this order. **Outils** stays last.
 - **Signal Wi-Fi.** The curve of the connected network, without scanning the neighbours again.
 - **Switchs.** A reading of the ports. Nothing is changed on the device.
 - **Scan disque.** Where the space on a drive goes.
-- **Outils.** Opens a Windows window. Pingouille does not draw it.
+- **Outils.** Opens a Windows window.
 
 ## Outils
 
