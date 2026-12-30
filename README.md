@@ -53,6 +53,9 @@ Le traceroute (`tracert`) décrit le chemin, jusqu’à 12 sauts. Il n’envoie 
 
 Depuis les sondes ou la comparaison : HTML, CSV, PDF. Le programme Windows demande où enregistrer le fichier. Annuler ne crée rien. Le CSV a une ligne par instant, avec la latence et le marqueur `PERTE` de chaque cible, et la portée : aucune, isolée, partielle ou simultanée. Le HTML reprend l’historique et le résumé, dans le thème en cours. Le PDF détaille les pertes en rouge. Une période sans perte tient en une seule ligne. Au-delà de 8 cibles, les suivantes sont regroupées. L’historique complet, ligne à ligne, reste le CSV.
 
+<img width="1920" height="838" alt="image" src="https://github.com/user-attachments/assets/c8c5c8c4-2495-4024-8677-78457a782c9b" />
+
+
 ## Scan réseau
 
 Un passage sur une plage, pas un graphique. Les cartes du poste sont listées, et rien n’est coché au départ. **Ce poste** ne prend que le sous-réseau réellement utilisé, par exemple `192.168.1.1-254`. Le VPN, le Bluetooth et les adresses `169.254` ne s’ajoutent pas tout seuls. On peut cocher d’autres cartes, ou écrire une plage à la main.
@@ -65,6 +68,9 @@ Quand un service a répondu, on peut l’ouvrir. SSH ouvre l’onglet du même n
 
 Le tableau reste affiché si on change d’onglet. Les 12 derniers scans sont dans **Historique**. **Oublier** en retire un.
 
+<img width="1920" height="1028" alt="image" src="https://github.com/user-attachments/assets/1e3c0db4-952d-4758-8ab1-5f6d778c9250" />
+
+
 ## SSH
 
 L’onglet **SSH** ouvre un terminal et, à côté, les fichiers du serveur. Le bord de cette liste se tire pour l’élargir. **Ajouter un fichier** envoie un fichier du poste dans le dossier affiché. On peut aussi créer un dossier, renommer, télécharger ou supprimer.
@@ -72,6 +78,9 @@ L’onglet **SSH** ouvre un terminal et, à côté, les fichiers du serveur. Le 
 **Favoris** range les connexions dans des dossiers à part, pas ceux des sondes. Un clic remplit l’adresse, le port et l’identifiant. Le mot de passe n’est pas enregistré. La première connexion montre la clé du serveur : elle n’est gardée que si on la reconnaît.
 
 L’idée vient de [TermDock](https://github.com/LabLaurent/TermDock), par Laurent. Le code, lui, est celui de Pingouille.
+
+<img width="1919" height="1032" alt="image" src="https://github.com/user-attachments/assets/820b6c56-fba4-4968-9ecc-e5d94816c334" />
+
 
 ## Scan Wi-Fi
 
@@ -83,9 +92,15 @@ Le pourcentage reprend l’échelle de Windows : −50 dBm vaut 100 %, −100 dB
 
 Si Windows masque les adresses MAC des autres bornes, il faut activer la localisation et autoriser les applications de bureau. L’adresse de la borne connectée reste affichée quand Windows la donne.
 
+<img width="1920" height="1031" alt="image" src="https://github.com/user-attachments/assets/8e428afc-c8e5-46bc-9918-b7fbf25e9dd3" />
+
+
 ## Signal Wi-Fi
 
 **Signal Wi-Fi** suit seulement le réseau auquel le poste est connecté. Il ne rescane pas les voisins. L’intervalle se choisit entre 250 ms et 2 s, 500 ms par défaut. La courbe garde les trois dernières minutes. **Pause** fige la lecture.
+
+<img width="1920" height="565" alt="image" src="https://github.com/user-attachments/assets/8639b790-7f74-44ba-8461-d4f17dce591a" />
+
 
 ## Switchs
 
@@ -102,6 +117,9 @@ UniFi, ce n’est pas le SSH du switch. C’est le contrôleur : son adresse, un
 On choisit un lecteur, puis **Analyser**. Les gros dossiers prennent plus de place, et ce qu’ils contiennent apparaît dedans. Le nom du dossier est écrit dans une bande en haut de son cadre. Un double-clic entre dedans, le fil au-dessus sert à remonter.
 
 Le clic droit propose le zoom, la vue entière, ouvrir, supprimer, changer de disque, réanalyser, l’espace libre, les propriétés. La suppression demande une confirmation et refuse le lecteur entier. Les raccourcis et les jonctions ne sont pas suivis, pour ne pas compter deux fois le même dossier.
+
+<img width="1920" height="1030" alt="image" src="https://github.com/user-attachments/assets/9c5765f0-2397-46ca-a88a-db805a530bed" />
+
 
 ## Quel fichier prendre
 
