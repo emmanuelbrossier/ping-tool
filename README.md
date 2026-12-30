@@ -62,7 +62,7 @@ UniFi, ce n’est pas le SSH du switch. C’est le contrôleur : son adresse, un
 
 ## SSH
 
-L’onglet **SSH** ouvre un terminal et, à côté, les fichiers du serveur. Le bord de cette liste se tire pour l’élargir. **Ajouter un fichier** envoie un fichier du poste dans le dossier affiché. Le mot de passe n’est pas enregistré. La première connexion montre la clé du serveur : elle n’est gardée que si on la reconnaît. L’idée vient de [TermDock](https://github.com/LabLaurent/TermDock), par Laurent. Le code, lui, est celui de Pingouille.
+L’onglet **SSH** ouvre un terminal et, à côté, les fichiers du serveur. Le bord de cette liste se tire pour l’élargir. **Ajouter un fichier** envoie un fichier du poste dans le dossier affiché. **Favoris** range les connexions dans des dossiers, comme pour les sondes : un clic remplit l’adresse, le port et l’identifiant. Le mot de passe n’est pas enregistré. La première connexion montre la clé du serveur : elle n’est gardée que si on la reconnaît. L’idée vient de [TermDock](https://github.com/LabLaurent/TermDock), par Laurent. Le code, lui, est celui de Pingouille.
 
 ## Wi-Fi
 
@@ -177,7 +177,7 @@ UniFi is not the switch’s SSH. It is the controller: its address, a user, and 
 
 ## SSH
 
-The **SSH** tab opens a terminal and, beside it, the server’s files. Drag the edge of that list to make it wider. **Ajouter un fichier** sends a file from this PC into the folder on screen. The password is not saved. The first connection shows the server key, and keeps it only if you accept it. The idea comes from [TermDock](https://github.com/LabLaurent/TermDock), by Laurent. The code is Pingouille’s.
+The **SSH** tab opens a terminal and, beside it, the server’s files. Drag the edge of that list to make it wider. **Ajouter un fichier** sends a file from this PC into the folder on screen. **Favoris** keeps connections in folders, as the probes do: a click fills in the address, the port and the user. The password is not saved. The first connection shows the server key, and keeps it only if you accept it. The idea comes from [TermDock](https://github.com/LabLaurent/TermDock), by Laurent. The code is Pingouille’s.
 
 ## Wi-Fi
 

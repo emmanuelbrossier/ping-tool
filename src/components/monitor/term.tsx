@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from "react";
+import { ChevronDown, ChevronRight, Trash2 } from "lucide-react";
 import { Terminal } from "@xterm/xterm";
 import { FitAddon } from "@xterm/addon-fit";
 import "@xterm/xterm/css/xterm.css";
 import { listen } from "@tauri-apps/api/event";
+import { useMonitor, type SshFavorite } from "@/lib/monitor-store";
 import type { TermFile } from "@/lib/use-probes";
 import { useProbes } from "@/lib/use-probes";
 
@@ -289,9 +291,19 @@ export function TermPanel({ active, light, target }: { active: boolean; light: b
             Mot de passe
             <input type="password" value={password} onChange={(event) => setPassword(event.target.value)} className={input} />
           </label>
-          <button type="submit" disabled={phase === "connecting"} className="h-9 self-start rounded-lg bg-signal px-4 text-sm font-semibold text-bg">
-            {phase === "connecting" ? "Connexion…" : "Ouvrir"}
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <SshFavorites
+              current={{ host, port, user }}
+              onPick={(entry) => {
+                setHost(entry.host);
+                setPort(String(entry.port));
+                setUser(entry.user);
+              }}
+            />
+            <button type="submit" disabled={phase === "connecting"} className="h-9 rounded-lg bg-signal px-4 text-sm font-semibold text-bg">
+              {phase === "connecting" ? "Connexion…" : "Ouvrir"}
+            </button>
+          </div>
           {error ? <p className="text-sm text-loss">{error}</p> : null}
           {import.meta.env.VITE_DESKTOP !== "1" ? <p className="text-sm text-muted">Le terminal s’ouvre depuis le programme Windows.</p> : null}
         </form>
@@ -463,6 +475,196 @@ function formatBytes(value: number): string {
     index += 1;
   }
   return `${size.toLocaleString("fr-FR", { maximumFractionDigits: index === 0 ? 0 : 1 })} ${units[index]}`;
+}
+
+function SshFavorites({
+  current,
+  onPick,
+}: {
+  current: { host: string; port: string; user: string };
+  onPick: (entry: SshFavorite) => void;
+}) {
+  const folders = useMonitor((state) => state.sshFolders);
+  const addFolder = useMonitor((state) => state.addSshFolder);
+  const removeFolder = useMonitor((state) => state.removeSshFolder);
+  const addFavorite = useMonitor((state) => state.addSshFavorite);
+  const removeFavorite = useMonitor((state) => state.removeSshFavorite);
+  const toggleFolder = useMonitor((state) => state.toggleSshFolder);
+  const [open, setOpen] = useState(false);
+  const [folderName, setFolderName] = useState("");
+  const [drafts, setDrafts] = useState<Record<string, { host: string; port: string; user: string; label: string }>>({});
+  const [error, setError] = useState<string | null>(null);
+  const root = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    function onPointer(event: PointerEvent) {
+      if (!root.current?.contains(event.target as Node)) setOpen(false);
+    }
+    function onKey(event: KeyboardEvent) {
+      if (event.key === "Escape") setOpen(false);
+    }
+    window.addEventListener("pointerdown", onPointer);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("pointerdown", onPointer);
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+
+  return (
+    <div ref={root} className="relative">
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-haspopup="dialog"
+        onClick={() => setOpen((value) => !value)}
+        className="inline-flex h-9 items-center gap-2 rounded-lg border border-line bg-surface px-3 text-sm"
+      >
+        Favoris
+        <ChevronDown className="size-3.5 text-muted" aria-hidden="true" />
+      </button>
+      {open ? (
+        <div className="absolute left-0 z-30 mt-1 w-[28rem] max-w-[80vw] rounded-xl border border-line bg-surface p-3 shadow-lg">
+          <p className="text-xs text-muted">Dossiers repliables. Un clic remplit la connexion. Le mot de passe n’est pas gardé.</p>
+          <div className="mt-2 max-h-96 space-y-2 overflow-y-auto">
+            {folders.length === 0 ? <p className="text-sm text-muted">Aucun dossier.</p> : null}
+            {folders.map((folder) => {
+              const draft = drafts[folder.id] ?? { host: "", port: "22", user: "", label: "" };
+              return (
+                <section key={folder.id} className="rounded-lg border border-line p-2">
+                  <div className="flex items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={() => toggleFolder(folder.id)}
+                      className="flex min-w-0 flex-1 items-center gap-1 text-left"
+                      aria-expanded={!folder.collapsed}
+                    >
+                      {folder.collapsed ? <ChevronRight className="size-3.5 shrink-0 text-muted" /> : <ChevronDown className="size-3.5 shrink-0 text-muted" />}
+                      <span className="truncate text-sm font-semibold">{folder.name}</span>
+                      <span className="font-mono text-xs text-muted">{folder.entries.length}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => removeFolder(folder.id)}
+                      className="inline-flex size-7 items-center justify-center rounded-lg text-muted"
+                      aria-label={`Supprimer le dossier ${folder.name}`}
+                    >
+                      <Trash2 className="size-3.5" />
+                    </button>
+                  </div>
+                  {folder.collapsed ? null : (
+                    <>
+                      <ul className="mt-1 space-y-1">
+                        {folder.entries.map((item) => (
+                          <li key={`${item.user}@${item.host}:${item.port}`} className="flex items-center gap-1">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                onPick(item);
+                                setOpen(false);
+                              }}
+                              className="min-w-0 flex-1 rounded-md px-2 py-1 text-left hover:bg-bg"
+                            >
+                              <span className="block truncate text-xs">{item.label || `${item.user}@${item.host}`}</span>
+                              <span className="block truncate font-mono text-[11px] text-muted">
+                                {item.label ? `${item.user}@${item.host}:${item.port}` : `port ${item.port}`}
+                              </span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => removeFavorite(folder.id, item.host, item.port, item.user)}
+                              className="px-1 text-xs text-muted"
+                              aria-label={`Retirer ${item.user}@${item.host} des favoris`}
+                            >
+                              ×
+                            </button>
+                          </li>
+                        ))}
+                      </ul>
+                      <form
+                        className="mt-2 grid grid-cols-[1fr_4.5rem_1fr] gap-1"
+                        onSubmit={(event) => {
+                          event.preventDefault();
+                          const message = addFavorite(folder.id, draft.host, draft.port, draft.user, draft.label);
+                          setError(message);
+                          if (!message) setDrafts((value) => ({ ...value, [folder.id]: { host: "", port: "22", user: "", label: "" } }));
+                        }}
+                      >
+                        <input
+                          value={draft.host}
+                          onChange={(event) => setDrafts((value) => ({ ...value, [folder.id]: { ...draft, host: event.target.value } }))}
+                          placeholder="IP ou hôte"
+                          aria-label={`Adresse dans ${folder.name}`}
+                          className="h-8 min-w-0 rounded-lg border border-line bg-bg px-2 text-xs outline-none focus:border-signal"
+                        />
+                        <input
+                          value={draft.port}
+                          onChange={(event) => setDrafts((value) => ({ ...value, [folder.id]: { ...draft, port: event.target.value } }))}
+                          placeholder="22"
+                          inputMode="numeric"
+                          aria-label={`Port dans ${folder.name}`}
+                          className="h-8 min-w-0 rounded-lg border border-line bg-bg px-2 text-xs outline-none focus:border-signal"
+                        />
+                        <input
+                          value={draft.user}
+                          onChange={(event) => setDrafts((value) => ({ ...value, [folder.id]: { ...draft, user: event.target.value } }))}
+                          placeholder="Identifiant"
+                          aria-label={`Identifiant dans ${folder.name}`}
+                          className="h-8 min-w-0 rounded-lg border border-line bg-bg px-2 text-xs outline-none focus:border-signal"
+                        />
+                        <input
+                          value={draft.label}
+                          onChange={(event) => setDrafts((value) => ({ ...value, [folder.id]: { ...draft, label: event.target.value } }))}
+                          placeholder="Nom"
+                          aria-label={`Nom dans ${folder.name}`}
+                          className="col-span-2 h-8 min-w-0 rounded-lg border border-line bg-bg px-2 text-xs outline-none focus:border-signal"
+                        />
+                        <button type="submit" className="h-8 rounded-lg border border-line px-2 text-xs">
+                          Ajouter
+                        </button>
+                      </form>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const message = addFavorite(folder.id, current.host, current.port, current.user, "");
+                          setError(message);
+                        }}
+                        className="mt-1 h-8 w-full rounded-lg border border-line px-2 text-xs"
+                      >
+                        Retenir la connexion saisie
+                      </button>
+                    </>
+                  )}
+                </section>
+              );
+            })}
+          </div>
+          <form
+            className="mt-3 flex gap-1 border-t border-line pt-3"
+            onSubmit={(event) => {
+              event.preventDefault();
+              const message = addFolder(folderName);
+              setError(message);
+              if (!message) setFolderName("");
+            }}
+          >
+            <input
+              value={folderName}
+              onChange={(event) => setFolderName(event.target.value)}
+              placeholder="Nouveau dossier, ex. Client Dupont"
+              aria-label="Nom du dossier favori"
+              className="h-8 min-w-0 flex-1 rounded-lg border border-line bg-bg px-2 text-xs outline-none focus:border-signal"
+            />
+            <button type="submit" className="h-8 rounded-lg bg-signal px-2 text-xs font-medium text-bg">
+              Dossier
+            </button>
+          </form>
+          {error ? <p className="mt-2 text-xs text-loss">{error}</p> : null}
+        </div>
+      ) : null}
+    </div>
+  );
 }
 
 function messageOf(caught: unknown): string {

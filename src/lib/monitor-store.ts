@@ -28,6 +28,7 @@ type Persisted = {
   focusMs: number;
   capacity: number;
   folders?: FavoriteFolder[];
+  sshFolders?: SshFolder[];
 };
 
 export type FavoriteHost = {
@@ -42,6 +43,20 @@ export type FavoriteFolder = {
   hosts: FavoriteHost[];
 };
 
+export type SshFavorite = {
+  host: string;
+  port: number;
+  user: string;
+  label: string;
+};
+
+export type SshFolder = {
+  id: string;
+  name: string;
+  collapsed: boolean;
+  entries: SshFavorite[];
+};
+
 type MonitorState = {
   targets: Target[];
   selectedId: string | null;
@@ -49,6 +64,7 @@ type MonitorState = {
   focusMs: number;
   capacity: number;
   folders: FavoriteFolder[];
+  sshFolders: SshFolder[];
   hydrated: boolean;
   hydrate: () => void;
   addTarget: (raw: string) => string | null;
@@ -63,6 +79,11 @@ type MonitorState = {
   addFavorite: (folderId: string, raw: string, label: string) => string | null;
   removeFavorite: (folderId: string, host: string) => void;
   toggleFolder: (id: string) => void;
+  addSshFolder: (name: string) => string | null;
+  removeSshFolder: (id: string) => void;
+  addSshFavorite: (folderId: string, rawHost: string, rawPort: string, rawUser: string, label: string) => string | null;
+  removeSshFavorite: (folderId: string, host: string, port: number, user: string) => void;
+  toggleSshFolder: (id: string) => void;
   toggleReport: (id: string) => void;
   setAllReport: (included: boolean) => void;
   applyProbes: (results: ProbeResult[]) => void;
@@ -89,6 +110,37 @@ function sanitizeFolders(value: FavoriteFolder[] | undefined): FavoriteFolder[] 
       .filter((item): item is FavoriteHost => item != null)
       .slice(0, 40);
     return [{ id: folder.id, name, collapsed: folder.collapsed !== false, hosts }];
+  });
+}
+
+function readSshFavorite(item: unknown): SshFavorite | null {
+  if (!item || typeof item !== "object") return null;
+  const record = item as { host?: unknown; port?: unknown; user?: unknown; label?: unknown };
+  let host: string;
+  try {
+    host = normalizeHost(String(record.host ?? ""));
+  } catch {
+    return null;
+  }
+  const port = Number(record.port);
+  if (!Number.isInteger(port) || port < 1 || port > 65535) return null;
+  const user = String(record.user ?? "").trim();
+  if (!user || user.length > 64 || /[\s\u0000-\u001f]/.test(user)) return null;
+  const label = String(record.label ?? "").trim().replace(/\s+/g, " ").slice(0, 48);
+  return { host, port, user, label };
+}
+
+function sanitizeSshFolders(value: SshFolder[] | undefined): SshFolder[] {
+  if (!Array.isArray(value)) return [];
+  return value.slice(0, 40).flatMap((folder) => {
+    if (!folder || typeof folder.name !== "string" || typeof folder.id !== "string") return [];
+    const name = folder.name.trim().slice(0, 48);
+    if (!name) return [];
+    const entries = (Array.isArray(folder.entries) ? folder.entries : [])
+      .map(readSshFavorite)
+      .filter((item): item is SshFavorite => item != null)
+      .slice(0, 40);
+    return [{ id: folder.id, name, collapsed: folder.collapsed !== false, entries }];
   });
 }
 
@@ -140,6 +192,7 @@ function persist(state: MonitorState) {
     focusMs: state.focusMs,
     capacity: state.capacity,
     folders: state.folders,
+    sshFolders: state.sshFolders,
   };
   window.localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
 }
@@ -151,6 +204,7 @@ export const useMonitor = create<MonitorState>((set, get) => ({
   focusMs: 60 * 60 * 1000,
   capacity: 10,
   folders: [],
+  sshFolders: [],
   hydrated: false,
   hydrate: () => {
     if (get().hydrated || typeof window === "undefined") return;
@@ -178,6 +232,7 @@ export const useMonitor = create<MonitorState>((set, get) => ({
         focusMs: normalizeFocus(saved.focusMs),
         capacity: clampCapacity(saved.capacity),
         folders: sanitizeFolders(saved.folders),
+        sshFolders: sanitizeSshFolders(saved.sshFolders),
         hydrated: true,
       });
     } catch {
@@ -271,6 +326,60 @@ export const useMonitor = create<MonitorState>((set, get) => ({
   toggleFolder: (id) => {
     set({
       folders: get().folders.map((folder) => (folder.id === id ? { ...folder, collapsed: !folder.collapsed } : folder)),
+    });
+    persist(get());
+  },
+  addSshFolder: (raw) => {
+    const name = raw.trim().replace(/\s+/g, " ");
+    if (name.length < 1 || name.length > 48) return "Nom de dossier : 1 à 48 caractères.";
+    const sshFolders = get().sshFolders;
+    if (sshFolders.length >= 40) return "40 dossiers maximum.";
+    if (sshFolders.some((folder) => folder.name.toLowerCase() === name.toLowerCase())) return "Ce dossier existe déjà.";
+    set({ sshFolders: [...sshFolders, { id: crypto.randomUUID(), name, collapsed: false, entries: [] }] });
+    persist(get());
+    return null;
+  },
+  removeSshFolder: (id) => {
+    set({ sshFolders: get().sshFolders.filter((folder) => folder.id !== id) });
+    persist(get());
+  },
+  addSshFavorite: (folderId, rawHost, rawPort, rawUser, note) => {
+    let host: string;
+    try {
+      host = normalizeHost(rawHost);
+    } catch (error) {
+      return error instanceof Error ? error.message : "Hôte invalide.";
+    }
+    const port = Number(rawPort.trim() || "22");
+    if (!Number.isInteger(port) || port < 1 || port > 65535) return "Port : un nombre entre 1 et 65535.";
+    const user = rawUser.trim();
+    if (!user || user.length > 64 || /[\s\u0000-\u001f]/.test(user)) return "Indiquez l’identifiant.";
+    const label = note.trim().replace(/\s+/g, " ").slice(0, 48);
+    const folder = get().sshFolders.find((item) => item.id === folderId);
+    if (!folder) return "Dossier introuvable.";
+    if (folder.entries.some((item) => item.host === host && item.port === port && item.user === user)) return "Déjà dans ce dossier.";
+    if (folder.entries.length >= 40) return "40 connexions maximum dans ce dossier.";
+    set({
+      sshFolders: get().sshFolders.map((item) =>
+        item.id === folderId ? { ...item, collapsed: false, entries: [...item.entries, { host, port, user, label }] } : item,
+      ),
+    });
+    persist(get());
+    return null;
+  },
+  removeSshFavorite: (folderId, host, port, user) => {
+    set({
+      sshFolders: get().sshFolders.map((folder) =>
+        folder.id === folderId
+          ? { ...folder, entries: folder.entries.filter((item) => item.host !== host || item.port !== port || item.user !== user) }
+          : folder,
+      ),
+    });
+    persist(get());
+  },
+  toggleSshFolder: (id) => {
+    set({
+      sshFolders: get().sshFolders.map((folder) => (folder.id === id ? { ...folder, collapsed: !folder.collapsed } : folder)),
     });
     persist(get());
   },
